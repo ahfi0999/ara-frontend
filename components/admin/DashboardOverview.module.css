@@ -256,3 +256,89 @@
     min-height: 0;
   }
 }
+
+/* Keep the complete 16-card overview above the fold on desktop/laptop screens.
+   Adapt to the available content width, including an expanded sidebar. */
+@container (min-width: 761px) {
+  .caption {
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .quadrants {
+    gap: 14px;
+  }
+  .section {
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .header {
+    min-height: 32px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .heading {
+    gap: 8px;
+  }
+  .heading p {
+    display: none;
+  }
+  .overview .heading h2 {
+    font-size: 18px !important;
+  }
+  .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .manage {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .metrics {
+    gap: 8px;
+  }
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+  .overview .card h3 {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    font-size: 12px !important;
+  }
+  .value {
+    margin: 0;
+    font-size: 26px;
+    max-width: 8ch;
+  }
+  .detail {
+    /* Retain the definition for screen readers; mouse users get the title tooltip. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .provisional {
+    min-height: 14px;
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+}

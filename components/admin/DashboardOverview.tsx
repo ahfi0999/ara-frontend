@@ -113,7 +113,7 @@ export default function DashboardOverview({ data }: { data: Overview }) {
             </header>
             <div className={styles.metrics}>
               {section.metrics.map(([label, value, description]) => (
-                <div key={String(label)} className={styles.card}>
+                <div key={String(label)} className={styles.card} title={String(description)}>
                   <h3>{label}</h3>
                   <p className={styles.value}>{Number(value).toLocaleString('en-US')}</p>
                   <p className={styles.detail}>{description}</p>
