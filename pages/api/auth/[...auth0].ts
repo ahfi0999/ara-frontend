@@ -32,6 +32,7 @@ export default handleAuth({
     return handleLogin(req, res, {
       authorizationParams: {
         audience: process.env.NEXT_PUBLIC_AUTH0_API_APP_IDENTIFIER,
+        scope: Array.from(new Set(`${process.env.AUTH0_SCOPE || 'openid profile email'} offline_access`.split(/\s+/))).join(' '),
         ...(hint ? { login_hint: hint } : {}),
       },
       returnTo: '/dashboard',
