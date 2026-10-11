@@ -8,11 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@crm/lib/link";
 import { Icon } from "@crm/components/ui/Icon";
 import { cn } from "@crm/lib/cn";
-import { askEdify, getEdifySession } from "@crm/lib/api";
-import { EdifyAnswer as EdifyAnswerCard } from "@crm/components/agents/EdifyAnswer";
-import type { EdifyAnswer } from "@crm/lib/types";
+import { askFiona, getFionaSession } from "@crm/lib/api";
+import { FionaAnswer as FionaAnswerCard } from "@crm/components/agents/FionaAnswer";
+import type { FionaAnswer } from "@crm/lib/types";
 
-const SESSION_KEY = "edify:home:sessionId";
+const SESSION_KEY = "fiona:home:sessionId";
 
 const QUICK_PROMPTS: { icon: "send" | "clock" | "chart" | "star"; label: string }[] = [
   { icon: "send",  label: "Draft follow-ups for hot leads" },
@@ -21,12 +21,12 @@ const QUICK_PROMPTS: { icon: "send" | "clock" | "chart" | "star"; label: string 
   { icon: "star",  label: "Find leads at risk of churn" },
 ];
 
-export function EdifyCommandBox() {
+export function FionaCommandBox() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Conversation in chronological order (oldest → newest), inverted on render.
-  const [messages, setMessages] = useState<EdifyAnswer[]>([]);
+  const [messages, setMessages] = useState<FionaAnswer[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(true);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function EdifyCommandBox() {
         return;
       }
       try {
-        const data = await getEdifySession(cached);
+        const data = await getFionaSession(cached);
         if (cancelled) return;
         if (data) {
           setSessionId(data.session.id);
@@ -74,7 +74,7 @@ export function EdifyCommandBox() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      const out = await askEdify(text, sessionId, ctrl.signal);
+      const out = await askFiona(text, sessionId, ctrl.signal);
       if (abortRef.current !== ctrl) return;
       setMessages((m) => [...m, out]);
       setPendingQuestion(null);
@@ -140,9 +140,9 @@ export function EdifyCommandBox() {
               New chat
             </button>
             <Link
-              href="/agents/edify"
+              href="/agents/fiona"
               className="rounded-full border border-rule bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink2 hover:border-brand-violet hover:text-brand-violet"
-              title="Open full Edify chat"
+              title="Open full Fiona chat"
             >
               All chats →
             </Link>
@@ -181,7 +181,7 @@ export function EdifyCommandBox() {
             )}
             <div className="flex-1" />
             <div className="flex items-center gap-2 text-[13px] font-medium text-mute">
-              Edify Agent
+              Fiona Assistant
             </div>
             {busy ? (
               <button
@@ -240,7 +240,7 @@ export function EdifyCommandBox() {
             const isLatest = i === messages.length - 1;
             const editable = isLatest && !busy && !pendingQuestion;
             return (
-              <EdifyMessageCard
+              <FionaMessageCard
                 key={entry.messageId}
                 entry={entry}
                 editable={editable}
@@ -267,10 +267,10 @@ function Spinner() {
   );
 }
 
-function EdifyMessageCard({
+function FionaMessageCard({
   entry, editable, isEditing, onStartEdit, onCancelEdit, onSubmitEdit,
 }: {
-  entry: EdifyAnswer;
+  entry: FionaAnswer;
   editable: boolean;
   isEditing: boolean;
   onStartEdit: () => void;
@@ -312,14 +312,14 @@ function EdifyMessageCard({
   }
 
   return (
-    <div className="group/edify relative">
-      <EdifyAnswerCard entry={entry} />
+    <div className="group/fiona relative">
+      <FionaAnswerCard entry={entry} />
       {editable && (
         <button
           type="button"
           onClick={onStartEdit}
           title="Edit & resend"
-          className="absolute right-3 top-3 rounded-md border border-rule bg-paper px-2 py-0.5 text-[10.5px] font-semibold text-mute opacity-0 transition hover:border-brand-violet hover:text-brand-violet group-hover/edify:opacity-100"
+          className="absolute right-3 top-3 rounded-md border border-rule bg-paper px-2 py-0.5 text-[10.5px] font-semibold text-mute opacity-0 transition hover:border-brand-violet hover:text-brand-violet group-hover/fiona:opacity-100"
         >
           Edit
         </button>
@@ -340,7 +340,7 @@ function PendingTurn({ question }: { question: string }) {
         <div className="flex-1 space-y-2 pt-0.5">
           <div className="flex items-center gap-2 text-[12.5px] text-mute">
             <Spinner />
-            <span>Edify is thinking…</span>
+            <span>Fiona is thinking…</span>
           </div>
           <div className="h-2.5 w-[78%] animate-pulse rounded bg-warm2" />
           <div className="h-2.5 w-[64%] animate-pulse rounded bg-warm2" />

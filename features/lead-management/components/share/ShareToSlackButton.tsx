@@ -160,7 +160,7 @@ function ShareToSlackDialog({
         {stage.name === "pick-kind" && (
           <>
             {/* Encourage the user to connect their own Slack account so
-                posts appear as them rather than @edify_os. Hidden once
+                posts appear as them rather than the Fiona bot. Hidden once
                 they've connected. */}
             {!userConnected && (
               <div className="mb-4 flex items-center justify-between gap-3 rounded-[12px] border border-brand-violet/40 bg-brand-violet/[.06] px-4 py-3">

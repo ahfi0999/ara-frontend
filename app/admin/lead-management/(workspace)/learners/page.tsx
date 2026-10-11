@@ -21,7 +21,7 @@ export default async function LearnersPage() {
   return (
     <>
       <Topbar
-        crumb={<>Edify CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Learners</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Learners</b></>}
         status={`${learners.length} total`}
         centerSlot={
           // Search rides in the Topbar (it navigates to a record), but the list

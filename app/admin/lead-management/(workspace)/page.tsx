@@ -5,7 +5,7 @@ import { getActivityFeed, getAgentRuns, getCurrentUser, getSummary } from "@crm/
 import { avatarGradClass } from "@crm/lib/ui";
 import { cn } from "@crm/lib/cn";
 import { InlineApproveButtons } from "@crm/components/feed/InlineApproveButtons";
-import { EdifyCommandBox } from "@crm/components/agents/EdifyCommandBox";
+import { FionaCommandBox } from "@crm/components/agents/FionaCommandBox";
 
 function timeAgo(iso: string): string {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -33,7 +33,7 @@ export default async function AgentHome() {
   return (
     <>
       <Topbar
-        crumb={<>Edify CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Agent Home</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Agent Home</b></>}
         status={`${liveAgentCount} agent${liveAgentCount === 1 ? "" : "s"} live`}
       />
 
@@ -56,8 +56,8 @@ export default async function AgentHome() {
           </Link>
         </p>
 
-        {/* COMMAND BOX + QUICK CHIPS — interactive Edify chat assistant */}
-        {canRunAgents && <EdifyCommandBox />}
+        {/* COMMAND BOX + QUICK CHIPS — interactive Fiona chat assistant */}
+        {canRunAgents && <FionaCommandBox />}
 
         {/* ACTIVE AGENTS */}
         {canReadAgents && agentCards.length > 0 && (

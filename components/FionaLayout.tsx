@@ -48,7 +48,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
   const { user } = useUser();
 
   // Identity comes from the Auth0 session. Previously this shell rendered a
-  // hardcoded "Alex Morgan / alex.m@digitallync.com" with a stock photo, so
+  // hardcoded "Alex Morgan / alex.m@fionasolutions.com" with a stock photo, so
   // every signed-in learner saw somebody else's name on every page.
   const displayName = user?.name ?? user?.nickname ?? user?.email ?? '';
   const displayEmail = user?.email ?? '';

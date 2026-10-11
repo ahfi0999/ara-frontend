@@ -3,18 +3,18 @@ import { notFound } from "@crm/lib/navigation-server";
 import { Topbar } from "@crm/components/shell/Topbar";
 import { Icon, type IconName } from "@crm/components/ui/Icon";
 import { cn } from "@crm/lib/cn";
-import { getAgentCatalog, getAgentRunHistory, getEdifySession, getEdifySessions, getForecastLatest, getLeads } from "@crm/lib/api";
+import { getAgentCatalog, getAgentRunHistory, getFionaSession, getFionaSessions, getForecastLatest, getLeads } from "@crm/lib/api";
 import { requirePagePermission } from "@crm/lib/guards";
 import { OutreachPanel } from "@crm/components/agents/OutreachPanel";
 import { ScoringPanel } from "@crm/components/agents/ScoringPanel";
 import { NbaPanel } from "@crm/components/agents/NbaPanel";
 import { ForecastPanel } from "@crm/components/agents/ForecastPanel";
-import { EdifyPanel } from "@crm/components/agents/EdifyPanel";
+import { FionaPanel } from "@crm/components/agents/FionaPanel";
 import { NotAvailablePanel } from "@crm/components/agents/NotAvailablePanel";
 import { AgentRunHistory } from "@crm/components/agents/AgentRunHistory";
 
 const GLYPH: Record<string, { bg: string; icon: IconName }> = {
-  edify:      { bg: "bg-grad",          icon: "spark" },
+  fiona:      { bg: "bg-grad",          icon: "spark" },
   outreach:   { bg: "bg-brand-magenta", icon: "spark" },
   scoring:    { bg: "bg-brand-violet",  icon: "star"  },
   nba:        { bg: "bg-brand-violet",  icon: "star"  },
@@ -44,24 +44,24 @@ export default async function AgentDetailPage({
   await requirePagePermission("agents.read");
   const { key } = await params;
   const { session: sessionFromUrl } = await searchParams;
-  const [catalog, runs, leads, forecast, edifySessions] = await Promise.all([
+  const [catalog, runs, leads, forecast, fionaSessions] = await Promise.all([
     getAgentCatalog(),
     getAgentRunHistory(key, 10),
     getLeads(),
     key === "forecast" ? getForecastLatest() : Promise.resolve(null),
-    key === "edify" ? getEdifySessions(50) : Promise.resolve([]),
+    key === "fiona" ? getFionaSessions(50) : Promise.resolve([]),
   ]);
 
-  // For Edify, pre-load one session if requested OR the most recent one.
-  let edifyActiveId: string | null = null;
-  let edifyMessages: import("@crm/lib/types").EdifyAnswer[] = [];
-  if (key === "edify") {
-    const targetId = sessionFromUrl ?? edifySessions[0]?.id ?? null;
+  // For Fiona, pre-load one session if requested OR the most recent one.
+  let fionaActiveId: string | null = null;
+  let fionaMessages: import("@crm/lib/types").FionaAnswer[] = [];
+  if (key === "fiona") {
+    const targetId = sessionFromUrl ?? fionaSessions[0]?.id ?? null;
     if (targetId) {
-      const data = await getEdifySession(targetId);
+      const data = await getFionaSession(targetId);
       if (data) {
-        edifyActiveId = data.session.id;
-        edifyMessages = data.messages;
+        fionaActiveId = data.session.id;
+        fionaMessages = data.messages;
       }
     }
   }
@@ -137,11 +137,11 @@ export default async function AgentDetailPage({
           <NbaPanel leads={leads} />
         ) : key === "forecast" ? (
           <ForecastPanel initial={forecast} />
-        ) : key === "edify" ? (
-          <EdifyPanel
-            initialSessions={edifySessions}
-            initialActiveId={edifyActiveId}
-            initialMessages={edifyMessages}
+        ) : key === "fiona" ? (
+          <FionaPanel
+            initialSessions={fionaSessions}
+            initialActiveId={fionaActiveId}
+            initialMessages={fionaMessages}
           />
         ) : (
           // Live agent we don't have a panel for yet (shouldn't happen, but

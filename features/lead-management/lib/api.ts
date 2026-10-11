@@ -10,7 +10,7 @@ import type {
   Course, CourseInput, CreateLeadInput, CurrentUser,
   Case, CaseDashboard, CaseDetail, CaseResolutionCode,
   InteraktConfig, InteraktSyncOutcome, InteraktBulkResult,
-  CreateCaseInput, DeletedLead, EdifyAnswer, EdifySessionSummary, EnrolmentStatus,
+  CreateCaseInput, DeletedLead, FionaAnswer, FionaSessionSummary, EnrolmentStatus,
   Enrollment, EnrollmentRecord, EnrollmentSummary, EventRsvp, FeedItem,
   ForecastSnapshot, GroupsResponse, InboundEvent, Lead, LeadTask, LeadTaskKind, LeadTaskStatus,
   LeaveDay, LeaveHalfDay, LeaveKind, LearnerBoardSummary, LearnerFeeInput, LearnerRecord, LearnerSummary,
@@ -1035,17 +1035,17 @@ export async function getForecastLatest(): Promise<ForecastSnapshot | null> {
   }
 }
 
-export async function askEdify(
+export async function askFiona(
   question: string,
   sessionId: string | null,
   signal?: AbortSignal,
-): Promise<EdifyAnswer> {
-  return await post<EdifyAnswer>("/agents/edify/ask", { question, sessionId }, signal);
+): Promise<FionaAnswer> {
+  return await post<FionaAnswer>("/agents/fiona/ask", { question, sessionId }, signal);
 }
 
-export async function getEdifySessions(limit = 50): Promise<EdifySessionSummary[]> {
+export async function getFionaSessions(limit = 50): Promise<FionaSessionSummary[]> {
   try {
-    const { sessions } = await get<{ sessions: EdifySessionSummary[] }>(`/agents/edify/sessions?limit=${limit}`);
+    const { sessions } = await get<{ sessions: FionaSessionSummary[] }>(`/agents/fiona/sessions?limit=${limit}`);
     return sessions;
   } catch (err) {
     if ((err as Error).message.includes("→ 401")) return [];
@@ -1053,12 +1053,12 @@ export async function getEdifySessions(limit = 50): Promise<EdifySessionSummary[
   }
 }
 
-export async function getEdifySession(
+export async function getFionaSession(
   sessionId: string,
-): Promise<{ session: EdifySessionSummary; messages: EdifyAnswer[] } | null> {
+): Promise<{ session: FionaSessionSummary; messages: FionaAnswer[] } | null> {
   try {
-    return await get<{ session: EdifySessionSummary; messages: EdifyAnswer[] }>(
-      `/agents/edify/sessions/${encodeURIComponent(sessionId)}`,
+    return await get<{ session: FionaSessionSummary; messages: FionaAnswer[] }>(
+      `/agents/fiona/sessions/${encodeURIComponent(sessionId)}`,
     );
   } catch (err) {
     if ((err as Error).message.includes("→ 404")) return null;
@@ -1067,12 +1067,12 @@ export async function getEdifySession(
   }
 }
 
-export async function renameEdifySession(sessionId: string, title: string): Promise<void> {
-  await send<void>("PATCH", `/agents/edify/sessions/${encodeURIComponent(sessionId)}`, { title });
+export async function renameFionaSession(sessionId: string, title: string): Promise<void> {
+  await send<void>("PATCH", `/agents/fiona/sessions/${encodeURIComponent(sessionId)}`, { title });
 }
 
-export async function deleteEdifySession(sessionId: string): Promise<void> {
-  await send<void>("DELETE", `/agents/edify/sessions/${encodeURIComponent(sessionId)}`);
+export async function deleteFionaSession(sessionId: string): Promise<void> {
+  await send<void>("DELETE", `/agents/fiona/sessions/${encodeURIComponent(sessionId)}`);
 }
 
 // ── Leaves ─────────────────────────────────────────────────────────────────

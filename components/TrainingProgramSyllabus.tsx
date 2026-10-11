@@ -66,7 +66,6 @@ function TrainingProgramSyllabus(props: TrainingProgramSyllabusProps) {
           }}
           chevronPosition="right"
           value={props.openChapters.map((id) => String(id))}
-          defaultValue={[String(idSchema.parse(props.trainingProgram.modules.at(-1)!.id))]}
           variant="contained"
           onChange={(values) => props.toggleChapter(values.map((value) => idSchema.parse(value)))}
         >

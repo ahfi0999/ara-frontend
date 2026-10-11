@@ -20,7 +20,7 @@ export default async function LeadsPage() {
   return (
     <>
       <Topbar
-        crumb={<>Edify CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Leads</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Leads</b></>}
         status="Scoring live"
         centerSlot={
           // Empty mount point. Search rides in the Topbar rather than the

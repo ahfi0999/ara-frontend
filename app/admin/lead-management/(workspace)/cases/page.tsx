@@ -20,7 +20,7 @@ export default async function CasesPage() {
   return (
     <>
       <Topbar
-        crumb={<>Edify CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Cases</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Cases</b></>}
         status={`${cases.length} total`}
         centerSlot={
           // Search rides in the Topbar (it navigates to a record), but the list
