@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { withPageAuthRequired } from '../../lib/page-auth';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionIcon,
@@ -14,6 +14,7 @@ import {
   Loader,
   Modal,
   Pagination,
+  PasswordInput,
   rem,
   ScrollArea,
   Select,
@@ -30,11 +31,13 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronRight,
+  IconEdit,
   IconKey,
   IconRefresh,
   IconSearch,
   IconShield,
   IconShieldCheck,
+  IconTrash,
   IconUserCheck,
   IconUserCircle,
   IconUserPlus,
@@ -301,6 +304,99 @@ function AssignRoleModal({
   );
 }
 
+function UpdateUserModal({
+  user,
+  roles,
+  opened,
+  onClose,
+  onSaved,
+}: {
+  user: UserData | null;
+  roles: { id: string; name: string }[];
+  opened: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState({ name: '', email: '', password: '', roleId: '' });
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        name: user.name || '',
+        email: user.email || '',
+        password: '',
+        roleId: user.role?.roleId || '',
+      });
+    }
+  }, [user]);
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      await http.patch(`/api/users/${encodeURIComponent(user!.id)}`, {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        ...(form.password ? { password: form.password } : {}),
+        ...(form.roleId ? { roleId: form.roleId } : {}),
+      });
+    },
+    onSuccess: () => {
+      notify({ type: 'success', message: `User ${form.email} updated successfully.` });
+      onSaved();
+      onClose();
+    },
+    onError: (error: any) =>
+      notify({ type: 'error', message: error.response?.data?.message || 'Failed to update user' }),
+  });
+
+  if (!user) return null;
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Edit User" centered size="sm">
+      <Stack spacing="sm">
+        <TextInput
+          label="Name"
+          required
+          value={form.name}
+          onChange={(event) => setForm((value) => ({ ...value, name: event.currentTarget.value }))}
+        />
+        <TextInput
+          label="Email"
+          type="email"
+          required
+          value={form.email}
+          onChange={(event) => setForm((value) => ({ ...value, email: event.currentTarget.value }))}
+        />
+        <PasswordInput
+          label="New password"
+          placeholder="Leave blank to keep current password"
+          value={form.password}
+          onChange={(event) => setForm((value) => ({ ...value, password: event.currentTarget.value }))}
+        />
+        <Select
+          label="Primary role"
+          data={roles.map((role) => ({ value: role.id, label: role.name }))}
+          value={form.roleId || null}
+          onChange={(value) => setForm((current) => ({ ...current, roleId: value || '' }))}
+          placeholder="Select a role"
+        />
+        <Group position="right" mt="md">
+          <Button variant="subtle" color="gray" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={mutation.isPending}
+            disabled={!form.name.trim() || !form.email.trim() || (form.password.length > 0 && form.password.length < 8)}
+            onClick={() => mutation.mutate()}
+            color="cyan"
+          >
+            Save changes
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function UsersRolesPage() {
@@ -312,6 +408,9 @@ export default function UsersRolesPage() {
   const [page, setPage] = useState(0);
   const [selectedUser, setUser] = useState<UserData | null>(null);
   const [modalOpen, setModal] = useState(false);
+  const [editUser, setEditUser] = useState<UserData | null>(null);
+  const [editModalOpen, setEditModal] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   // Fetch users with roles
   const usersQuery = useQuery({
@@ -353,6 +452,21 @@ export default function UsersRolesPage() {
   const openAssign = (user: UserData) => {
     setUser(user);
     setModal(true);
+  };
+
+  const deleteUser = async (user: UserData) => {
+    if (!window.confirm(`Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`)) return;
+    setDeletingUserId(user.id);
+    try {
+      await http.delete(`/api/users/${encodeURIComponent(user.id)}`);
+      notify({ type: 'success', message: `${user.email} was deleted.` });
+      await queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
+      await queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+    } catch (error: any) {
+      notify({ type: 'error', message: error.response?.data?.message || 'Failed to delete user' });
+    } finally {
+      setDeletingUserId(null);
+    }
   };
 
   const roleFilterOptions = [
@@ -579,6 +693,30 @@ export default function UsersRolesPage() {
                               <IconShieldCheck size={14} />
                             </ActionIcon>
                           </Tooltip>
+                          <Tooltip label="Edit User">
+                            <ActionIcon
+                              size="sm"
+                              variant="light"
+                              color="teal"
+                              onClick={() => {
+                                setEditUser(user);
+                                setEditModal(true);
+                              }}
+                            >
+                              <IconEdit size={14} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="Delete User">
+                            <ActionIcon
+                              size="sm"
+                              variant="light"
+                              color="red"
+                              loading={deletingUserId === user.id}
+                              onClick={() => deleteUser(user)}
+                            >
+                              <IconTrash size={14} />
+                            </ActionIcon>
+                          </Tooltip>
                           <Tooltip label="View Profile">
                             <ActionIcon
                               size="sm"
@@ -623,6 +761,16 @@ export default function UsersRolesPage() {
         roles={allRoles}
         opened={modalOpen}
         onClose={() => setModal(false)}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
+          queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+        }}
+      />
+      <UpdateUserModal
+        user={editUser}
+        roles={allRoles}
+        opened={editModalOpen}
+        onClose={() => setEditModal(false)}
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
           queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
