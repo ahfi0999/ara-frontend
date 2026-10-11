@@ -23,28 +23,44 @@
   gap: 24px;
 }
 .section {
-  --accent: #087cad;
-  --tint: #edf8fd;
+  --accent: #1758aa;
+  --accent-rgb: 37, 99, 235;
+  --tint: #eff6ff;
+  --card-start: #f3f8ff;
+  --card-end: #dcecff;
+  --card-border: #bad5fa;
   min-width: 0;
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: 22px;
   border: 1px solid #dbe6ed;
-  border-radius: 22px;
+  border-radius: 26px;
   background: linear-gradient(145deg, #fff, var(--tint));
   box-shadow: inset 0 1px 0 #fff, 0 4px 0 #dfe7ec, 0 12px 28px -18px #304b70;
 }
 .violet {
-  --accent: #7651b2;
-  --tint: #f5f1fc;
+  --accent: #6935aa;
+  --accent-rgb: 124, 58, 237;
+  --tint: #f7f2ff;
+  --card-start: #fbf7ff;
+  --card-end: #eadefa;
+  --card-border: #d6bef4;
 }
 .teal {
-  --accent: #157e73;
-  --tint: #eef9f6;
+  --accent: #116759;
+  --accent-rgb: 13, 148, 136;
+  --tint: #effbf7;
+  --card-start: #f2fcf8;
+  --card-end: #d3f2e8;
+  --card-border: #a9dfd0;
 }
 .amber {
-  --accent: #986217;
-  --tint: #fff8ed;
+  --accent: #875517;
+  --accent-rgb: 217, 119, 6;
+  --tint: #fff9ef;
+  --card-start: #fffaf0;
+  --card-end: #fce8c4;
+  --card-border: #f0d29e;
 }
 .header {
   display: flex;
@@ -104,6 +120,7 @@
   border-radius: 9px;
   background: #ffffffb3;
   text-decoration: none;
+  transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 .manage:hover {
   background: #fff;
@@ -124,10 +141,47 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #ffffffed;
-  border: 1px solid #e0e7ed;
-  border-radius: 14px;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #20304009, 0 7px 14px -10px #20304033;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--card-start), var(--card-end));
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 #ffffffef, 0 3px 0 rgba(var(--accent-rgb), 0.1),
+    0 8px 18px -12px rgba(var(--accent-rgb), 0.3);
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.65), rgba(var(--accent-rgb), 0.12));
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(var(--accent-rgb), 0.55);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 0 rgba(var(--accent-rgb), 0.1),
+      0 16px 28px -12px rgba(var(--accent-rgb), 0.35);
+  }
+  .manage:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(var(--accent-rgb), 0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .manage {
+    transition: none;
+  }
+  .card:hover,
+  .manage:hover {
+    transform: none;
+  }
 }
 .overview .card h3 {
   margin: 0;
