@@ -3,6 +3,15 @@ import type { TrainingProgram, Module } from './training-programs';
 
 export type EnrollmentStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED';
 export type Trend = { pct: number; up: boolean } | null;
+export type DashboardOverview = {
+  asOf: string;
+  month: string;
+  timezone: string;
+  trainee: { total: number; active: number; enrolled: number; expiring: number };
+  trainer: { metricsConfirmed: boolean; total: number; active: number; assigned: number; unassigned: number };
+  batch: { total: number; ongoing: number; upcoming: number; completed: number };
+  course: { total: number; active: number; archived: number; enrolled: number };
+};
 export type DashboardStats = {
   totalTrainees: number; activeTrainees: number; enrolledThisWeek: number;
   completions: number; trainingCertificatesIssued: number; expiringSoon: number;

@@ -7,6 +7,8 @@ import AdminLayout from '../../layouts/admin-layout';
 import { GetServerSidePropsContext } from 'next';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
+import DashboardOverview from '../../components/admin/DashboardOverview';
+import type { DashboardOverview as Overview } from '../../types/backend';
 import type { DashboardStats } from '../../types/backend';
 import {
   Text,
@@ -80,6 +82,7 @@ type RecentEnrollment = {
 type AdminPageProps = {
   totalTrainingPrograms: number;
   stats: DashboardStats;
+  overview: Overview;
   expiringUsers: ExpiringUser[];
   recentEnrollments: RecentEnrollment[];
 };
@@ -212,65 +215,6 @@ const useStyles = createStyles((theme) => ({
   },
 }));
 
-const STAT_CARDS = (stats: DashboardStats) => [
-  {
-    label: 'Total Trainees',
-    value: stats.totalTrainees,
-    suffix: 'trainees',
-    icon: IconUsers,
-    iconBg: '#e3f2fd',
-    iconColor: '#1976d2',
-    trend: stats.trends.totalTrainees,
-    trendLabel: 'vs last 30 days',
-  },
-  {
-    label: 'Active Trainees',
-    value: stats.activeTrainees,
-    suffix: 'opened a training program',
-    icon: IconUserCheck,
-    iconBg: '#e8f5e9',
-    iconColor: '#388e3c',
-    trend: stats.trends.activeTrainees,
-    trendLabel: 'vs last 30 days',
-  },
-  {
-    label: 'Enrolled This Week',
-    value: stats.enrolledThisWeek,
-    icon: IconUserPlus,
-    iconBg: '#f3e5f5',
-    iconColor: '#7b1fa2',
-    trend: stats.trends.enrolledThisWeek,
-    trendLabel: 'vs previous 7 days',
-  },
-  {
-    label: 'Training Program Completions',
-    value: stats.completions,
-    icon: IconCircleCheck,
-    iconBg: '#e0f2f1',
-    iconColor: '#00796b',
-    trend: stats.trends.completions,
-    trendLabel: 'vs previous 7 days',
-  },
-  {
-    label: 'Training Certificates Issued',
-    value: stats.trainingCertificatesIssued,
-    icon: IconCertificate,
-    iconBg: '#fff3e0',
-    iconColor: '#e65100',
-    trend: stats.trends.trainingCertificatesIssued,
-    trendLabel: 'vs previous 7 days',
-  },
-  {
-    label: 'Expiring Soon',
-    value: stats.expiringSoon,
-    icon: IconAlertTriangle,
-    iconBg: '#fff8e1',
-    iconColor: '#f57f17',
-    trend: null,
-    trendLabel: 'in next 7 days',
-  },
-];
-
 function formatRelative(iso: string) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (mins < 1) return 'just now';
@@ -309,7 +253,6 @@ export default function AdminPage(props: AdminPageProps) {
       u.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const statCards = STAT_CARDS(stats);
 
   const toggleBlockStatus = async (userId: string, currentlyBlocked: boolean) => {
     setLoadingActionId(userId);
@@ -353,13 +296,6 @@ export default function AdminPage(props: AdminPageProps) {
   // Derive display rows: use expiringUsers as "all learners" data source
   const displayRows = filteredUsers.slice(0, 5);
 
-  const today = new Date();
-  const weekAgo = new Date(today);
-  weekAgo.setDate(today.getDate() - 6);
-  const dateRange = `${weekAgo.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  })} – ${today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
   return (
     <AdminLayout>
@@ -383,56 +319,11 @@ export default function AdminPage(props: AdminPageProps) {
             root: { fontWeight: 500, fontSize: 13, color: '#495057', borderColor: '#dee2e6' },
           }}
         >
-          {dateRange}
+          {props.overview.month}
         </Badge>
       </Group>
 
-      {/* Stat cards */}
-      <SimpleGrid
-        mb="lg"
-        spacing="md"
-        cols={6}
-        breakpoints={[
-          { maxWidth: 1400, cols: 3 },
-          { maxWidth: 980, cols: 2 },
-          { maxWidth: 600, cols: 1 },
-        ]}
-      >
-        {statCards.map((card) => (
-          <Box key={card.label} className={classes.statCard}>
-            <Box className={classes.statIconBox} sx={{ backgroundColor: '#E4F5FD' }}>
-              <card.icon size={22} color="#007CB5" stroke={1.5} />
-            </Box>
-            <Box>
-              <Text className={classes.statLabel}>{card.label}</Text>
-              <Text className={classes.statValue}>{card.value.toLocaleString()}</Text>
-              {card.suffix && (
-                <Text size={11} color="dimmed">
-                  {card.suffix}
-                </Text>
-              )}
-              <Text
-                className={classes.statTrend}
-                sx={{ color: card.trend ? (card.trend.up ? '#2e7d32' : '#c62828') : '#868e96' }}
-              >
-                {card.trend ? (
-                  <>
-                    {card.trend.up ? <IconTrendingUp size={12} /> : <IconTrendingDown size={12} />}
-                    {card.trend.up ? '+' : '-'}
-                    {card.trend.pct}%
-                  </>
-                ) : null}
-                {card.trendLabel && (
-                  <Text component="span" sx={{ color: '#868e96', fontWeight: 400 }}>
-                    {card.trend ? <>&nbsp;</> : null}
-                    {card.trendLabel}
-                  </Text>
-                )}
-              </Text>
-            </Box>
-          </Box>
-        ))}
-      </SimpleGrid>
+      <DashboardOverview data={props.overview} />
 
       {/* Content */}
       <Box className={classes.mainPanel}>
@@ -654,7 +545,7 @@ export default function AdminPage(props: AdminPageProps) {
         </Box>
 
         {/* Bottom: Recent Enrollments + Expiring Learners */}
-        <SimpleGrid cols={2} spacing="md">
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 800, cols: 1 }]}>
           {/* Recent Enrollments */}
           <Box className={classes.sectionCard}>
             <Box className={classes.sectionHeader}>
