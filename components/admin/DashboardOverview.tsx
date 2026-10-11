@@ -111,11 +111,6 @@ export default function DashboardOverview({ data }: { data: Overview }) {
                 Manage <IconArrowUpRight size={16} aria-hidden="true" />
               </Link>
             </header>
-            {section.provisional && (
-              <p className={styles.provisional}>
-                Provisional metrics · Pending client confirmation
-              </p>
-            )}
             <div className={styles.metrics}>
               {section.metrics.map(([label, value, description]) => (
                 <div key={String(label)} className={styles.card}>
@@ -125,6 +120,9 @@ export default function DashboardOverview({ data }: { data: Overview }) {
                 </div>
               ))}
             </div>
+            <p className={styles.provisional} aria-hidden={!section.provisional}>
+              {section.provisional ? 'Provisional metrics · Pending client confirmation' : '\u00a0'}
+            </p>
           </section>
         ))}
       </div>
