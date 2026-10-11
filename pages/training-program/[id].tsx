@@ -50,9 +50,10 @@ import account from '../../lib/data/account';
 type TrainingProgramPageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
 function TrainingProgramPage(props: TrainingProgramPageProps) {
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
-  const [openChapters, setOpenChapters] = useState<number[]>([
-    idSchema.parse(props.trainingProgram.modules.at(-1)?.id),
-  ]);
+  const [openChapters, setOpenChapters] = useState<number[]>(() => {
+    const lastModule = props.trainingProgram.modules.at(-1);
+    return lastModule ? [lastModule.id] : [];
+  });
   const [opened, { open, close }] = useDisclosure(false);
   const rabc = useRABC();
 
@@ -177,7 +178,9 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
                     height={400}
                   />
                   <Alert icon={<IconHandClick />} color="blue">
-                    Select a topic to view the video.
+                    {props.trainingProgram.modules.length === 0
+                      ? 'No lessons are available in this training program yet. Please contact your trainer.'
+                      : 'Select a topic to view the video.'}
                   </Alert>
                 </Stack>
               </Center>
