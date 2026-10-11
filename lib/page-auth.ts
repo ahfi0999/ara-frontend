@@ -10,6 +10,12 @@ export function withPageAuthRequired<P extends Record<string, any> = Record<stri
     try {
       return options.getServerSideProps ? await options.getServerSideProps(context) : { props: {} as P };
     } catch (error) {
+      // The session cookie can outlive its API token. Re-enter Auth0's normal
+      // login flow rather than rendering a server error or using an expired token.
+      if (error && typeof error === 'object' && 'code' in error &&
+          ['ERR_EXPIRED_ACCESS_TOKEN', 'ERR_MISSING_REFRESH_TOKEN'].includes(String(error.code))) {
+        return { redirect: { destination: '/api/auth/login', permanent: false } };
+      }
       if (error instanceof PageAccessDenied) {
         return { redirect: { destination: '/unauthorized', permanent: false } };
       }
