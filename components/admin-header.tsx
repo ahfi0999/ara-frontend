@@ -1,6 +1,5 @@
 import {
   Group,
-  TextInput,
   ActionIcon,
   Avatar,
   Text,
@@ -10,49 +9,12 @@ import {
   createStyles,
   rem,
 } from '@mantine/core';
-import {
-  IconSearch,
-  IconMail,
-  IconBell,
-  IconChevronDown,
-  IconUser,
-  IconLogout,
-} from '@tabler/icons-react';
+import { IconMail, IconBell, IconChevronDown, IconUser, IconLogout } from '@tabler/icons-react';
 import Link from 'next/link';
+import AdminGlobalSearch from './admin/AdminGlobalSearch';
 import { useUser } from '@auth0/nextjs-auth0/client';
 
 const useStyles = createStyles((theme) => ({
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    backgroundColor: theme.white,
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    padding: `0 ${theme.spacing.xl}`,
-  },
-  searchInput: {
-    flex: 1,
-    maxWidth: rem(420),
-    '& input': {
-      fontSize: theme.fontSizes.sm,
-      color: theme.colors.gray[6],
-    },
-  },
-  searchWrapper: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  kbdBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: rem(2),
-    padding: `${rem(2)} ${rem(6)}`,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.gray[1],
-    fontSize: rem(11),
-    color: theme.colors.gray[6],
-    whiteSpace: 'nowrap',
-    userSelect: 'none',
-  },
   iconBtn: {
     color: theme.colors.gray[6],
     '&:hover': {
@@ -111,27 +73,7 @@ function AdminHeader() {
     >
       <Group position="apart" w="100%" spacing="md">
         {/* Search */}
-        <TextInput
-          className={classes.searchInput}
-          placeholder="Search trainees, training programs, enrollments..."
-          icon={<IconSearch size={15} color="gray" />}
-          rightSection={
-            <Box className={classes.kbdBadge}>
-              <Text>Ctrl</Text>
-              <Text>+</Text>
-              <Text>K</Text>
-            </Box>
-          }
-          rightSectionWidth={80}
-          styles={{
-            input: {
-              border: `${rem(1)} solid #e9ecef`,
-              borderRadius: 8,
-              fontSize: 13,
-              '&::placeholder': { color: '#adb5bd' },
-            },
-          }}
-        />
+        <AdminGlobalSearch />
 
         {/* Right side */}
         <Group spacing="xs" noWrap>

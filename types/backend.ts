@@ -1,6 +1,7 @@
 /** JSON contracts for FastAPI. These types have no ORM or server implementation dependency. */
 import type { TrainingProgram, Module } from './training-programs';
 
+export type UserStatus = 'Active' | 'Inactive' | 'Completed' | 'Blocked';
 export type EnrollmentStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED';
 export type Trend = { pct: number; up: boolean } | null;
 export type DashboardOverview = {
@@ -46,6 +47,7 @@ export type AdminProgramContent = Omit<TrainingProgram, 'modules' | 'trainingTas
 export type TraineeDirectoryEntry = {
   id: string; traineeId: string | null; name: string; email: string;
   enrolled: number; trainingCertificates: number; progressPct: number;
+  status: UserStatus;
   hasActive: boolean; lastActiveAt: string | null;
 };
 export type TrainerOverview = {

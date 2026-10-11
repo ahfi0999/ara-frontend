@@ -1,7 +1,5 @@
-import { useState } from 'react';
+import TraineeList from '../../components/admin/TraineeList';
 import { useRouter } from 'next/router';
-import http from '../../lib/http-client';
-import { notify } from '../../lib/notify';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import AdminLayout from '../../layouts/admin-layout';
 import { GetServerSidePropsContext } from 'next';
@@ -16,45 +14,12 @@ import {
   Title,
   Badge,
   Box,
-  Button,
-  TextInput,
-  Paper,
-  Tabs,
   Avatar,
-  ActionIcon,
-  Checkbox,
   SimpleGrid,
-  Divider,
   createStyles,
   rem,
-  Menu,
 } from '@mantine/core';
-import {
-  IconUsers,
-  IconAlertTriangle,
-  IconLock,
-  IconLockOpen,
-  IconSearch,
-  IconFilter,
-  IconDownload,
-  IconPlus,
-  IconEye,
-  IconMail,
-  IconDotsVertical,
-  IconCalendar,
-  IconUserCheck,
-  IconUserPlus,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconCertificate,
-  IconBook2,
-  IconRefreshAlert,
-  IconChevronLeft,
-  IconChevronRight,
-  IconCircleCheck,
-  IconPlayerPlay,
-} from '@tabler/icons-react';
-import { openConfirmModal } from '@mantine/modals';
+import { IconCalendar } from '@tabler/icons-react';
 
 type ExpiringUser = {
   id: string;
@@ -97,18 +62,6 @@ function relativeTime(iso: string) {
   if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
   const days = Math.round(hours / 24);
   return `${days} day${days === 1 ? '' : 's'} ago`;
-}
-
-const TRAINING_PROGRAM_COLORS: Record<string, string> = {
-  Python: 'blue',
-  'Data Science': 'cyan',
-  'AI/ML': 'blue',
-  'Full Stack': 'teal',
-  'Web Development': 'orange',
-};
-
-function trainingProgramColor(name: string) {
-  return TRAINING_PROGRAM_COLORS[name] || 'blue';
 }
 
 const useStyles = createStyles((theme) => ({
@@ -215,88 +168,10 @@ const useStyles = createStyles((theme) => ({
   },
 }));
 
-function formatRelative(iso: string) {
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min${mins === 1 ? '' : 's'} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? '' : 's'} ago`;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const colorMap: Record<string, string> = {
-    Active: 'green',
-    Inactive: 'gray',
-    Completed: 'blue',
-    Blocked: 'red',
-  };
-  return (
-    <Badge color={colorMap[status] || 'gray'} variant="light" size="sm" radius="xl">
-      {status}
-    </Badge>
-  );
-}
-
 export default function AdminPage(props: AdminPageProps) {
-  const { totalTrainingPrograms, stats, expiringUsers, recentEnrollments } = props;
+  const { expiringUsers, recentEnrollments } = props;
   const router = useRouter();
-  const { classes, cx } = useStyles();
-  const [loadingActionId, setLoadingActionId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<string | null>('all-trainees');
-
-  const filteredUsers = expiringUsers.filter(
-    (u) =>
-      u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      u.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-
-  const toggleBlockStatus = async (userId: string, currentlyBlocked: boolean) => {
-    setLoadingActionId(userId);
-    try {
-      await http.post('/api/users/block', { userId, blocked: !currentlyBlocked });
-      notify({
-        title: 'Success',
-        message: `User has been ${currentlyBlocked ? 'unblocked' : 'blocked'} successfully.`,
-        type: 'success',
-      });
-      router.replace(router.asPath);
-    } catch (err: any) {
-      notify({
-        title: 'Error',
-        message: err?.response?.data?.message || 'Failed to update user status.',
-        type: 'error',
-      });
-    } finally {
-      setLoadingActionId(null);
-    }
-  };
-
-  const confirmToggleBlock = (user: ExpiringUser) => {
-    openConfirmModal({
-      title: user.isBlocked ? 'Unblock User' : 'Block User',
-      children: (
-        <Text size="sm">
-          Are you sure you want to {user.isBlocked ? 'unblock' : 'block'}{' '}
-          <strong>{user.email}</strong>?
-          {user.isBlocked
-            ? ' They will regain access to the LMS.'
-            : ' They will immediately lose access to the LMS and will not be able to log in.'}
-        </Text>
-      ),
-      labels: { confirm: user.isBlocked ? 'Yes, Unblock' : 'Yes, Block', cancel: 'Cancel' },
-      confirmProps: { color: user.isBlocked ? 'blue' : 'red' },
-      onConfirm: () => toggleBlockStatus(user.id, user.isBlocked),
-    });
-  };
-
-  // Derive display rows: use expiringUsers as "all learners" data source
-  const displayRows = filteredUsers.slice(0, 5);
-
-
+  const { classes } = useStyles();
   return (
     <AdminLayout>
       {/* Welcome bar */}
@@ -327,221 +202,8 @@ export default function AdminPage(props: AdminPageProps) {
 
       {/* Content */}
       <Box className={classes.mainPanel}>
-        {/* Learners section */}
-        <Box className={classes.sectionCard} mb="md">
-          <Box className={classes.sectionHeader}>
-            <Group position="apart">
-              <Title order={4} weight={600}>
-                Trainees
-              </Title>
-              <Group spacing="xs">
-                <Button
-                  variant="default"
-                  size="xs"
-                  leftIcon={<IconFilter size={14} />}
-                  styles={{ root: { fontWeight: 500 } }}
-                >
-                  Filters
-                </Button>
-                <Button
-                  variant="default"
-                  size="xs"
-                  leftIcon={<IconDownload size={14} />}
-                  styles={{ root: { fontWeight: 500 } }}
-                >
-                  Export
-                </Button>
-                <Button size="xs" leftIcon={<IconPlus size={14} />} color="blue">
-                  Add Trainee
-                </Button>
-              </Group>
-            </Group>
-          </Box>
-
-          {/* Tabs */}
-          <Tabs
-            value={activeTab}
-            onTabChange={setActiveTab}
-            styles={{
-              tabsList: {
-                borderBottom: '1px solid #f1f3f5',
-                padding: '0 16px',
-                gap: 4,
-              },
-              tab: {
-                fontSize: 13,
-                fontWeight: 500,
-                color: '#868e96',
-                borderBottom: '2px solid transparent',
-                paddingTop: 10,
-                paddingBottom: 10,
-                '&[data-active]': {
-                  color: '#1971c2',
-                  borderBottomColor: '#1971c2',
-                },
-              },
-            }}
-          >
-            <Tabs.List>
-              {['All Trainees', 'Active', 'Inactive', 'Completed', 'Expiring Soon', 'Blocked'].map(
-                (t) => (
-                  <Tabs.Tab key={t} value={t.toLowerCase().replace(' ', '-')}>
-                    {t}
-                  </Tabs.Tab>
-                )
-              )}
-            </Tabs.List>
-          </Tabs>
-
-          {/* Search */}
-          <Box px="md" py="sm">
-            <TextInput
-              placeholder="Search by name, email or phone..."
-              icon={<IconSearch size={14} />}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
-              sx={{ maxWidth: 360 }}
-              size="sm"
-              styles={{ input: { borderRadius: 8 } }}
-            />
-          </Box>
-
-          {/* Table */}
-          <Box sx={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr className={classes.tableRow}>
-                  <th style={{ width: 40, paddingLeft: 16 }}>
-                    <Checkbox size="xs" />
-                  </th>
-                  <th>Trainee</th>
-                  <th>Training Programs Enrolled</th>
-                  <th>Enrollment Date</th>
-                  <th>Expiration Date</th>
-                  <th>Status</th>
-                  <th>Last Activity</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayRows.length > 0 ? (
-                  displayRows.map((user) => (
-                    <tr key={user.id} className={classes.tableRow}>
-                      <td style={{ paddingLeft: 16 }}>
-                        <Checkbox size="xs" />
-                      </td>
-                      <td>
-                        <Group spacing="sm" noWrap>
-                          <Avatar size={32} radius="xl" color="blue" src={undefined}>
-                            {user.name
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')
-                              .toUpperCase()
-                              .slice(0, 2)}
-                          </Avatar>
-                          <Box>
-                            <Text size="sm" weight={500} sx={{ lineHeight: 1.3 }}>
-                              {user.name}
-                            </Text>
-                            <Text size={11} color="dimmed">
-                              {user.email}
-                            </Text>
-                          </Box>
-                        </Group>
-                      </td>
-                      <td>
-                        <Group spacing={4} noWrap>
-                          {user.enrolledTrainingPrograms.slice(0, 2).map((c) => (
-                            <Badge
-                              key={c}
-                              size="xs"
-                              radius="sm"
-                              color={trainingProgramColor(c)}
-                              variant="light"
-                            >
-                              {c}
-                            </Badge>
-                          ))}
-                          {user.enrolledTrainingPrograms.length > 2 && (
-                            <Text size={11} color="dimmed">
-                              +{user.enrolledTrainingPrograms.length - 2}
-                            </Text>
-                          )}
-                        </Group>
-                      </td>
-                      <td>{user.createdAt}</td>
-                      <td>{user.expirationDate}</td>
-                      <td>
-                        <StatusBadge
-                          status={
-                            user.isBlocked ? 'Blocked' : user.isExpired ? 'Inactive' : 'Active'
-                          }
-                        />
-                      </td>
-                      <td>
-                        <Text size="sm" color="dimmed">
-                          {user.daysRemaining === null
-                            ? '—'
-                            : user.daysRemaining > 0
-                            ? `${user.daysRemaining} days left`
-                            : `${Math.abs(user.daysRemaining)} days ago`}
-                        </Text>
-                      </td>
-                      <td>
-                        <Group spacing={4} noWrap>
-                          <ActionIcon size="sm" variant="subtle" color="gray">
-                            <IconEye size={15} />
-                          </ActionIcon>
-                          <ActionIcon size="sm" variant="subtle" color="gray">
-                            <IconMail size={15} />
-                          </ActionIcon>
-                          <Menu withinPortal position="bottom-end">
-                            <Menu.Target>
-                              <ActionIcon size="sm" variant="subtle" color="gray">
-                                <IconDotsVertical size={15} />
-                              </ActionIcon>
-                            </Menu.Target>
-                            <Menu.Dropdown>
-                              <Menu.Item
-                                icon={
-                                  user.isBlocked ? (
-                                    <IconLockOpen size={14} />
-                                  ) : (
-                                    <IconLock size={14} />
-                                  )
-                                }
-                                color={user.isBlocked ? 'blue' : 'red'}
-                                onClick={() => confirmToggleBlock(user)}
-                              >
-                                {user.isBlocked ? 'Unblock' : 'Block'}
-                              </Menu.Item>
-                            </Menu.Dropdown>
-                          </Menu>
-                        </Group>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center' }}>
-                      <Text color="dimmed" size="sm">
-                        No trainees found.
-                      </Text>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </Box>
-
-          {/* Showing count - the Auth0 fetch is capped at 50, so there is
-                no second page to offer yet. */}
-          <Group position="apart" px="md" py="sm" sx={{ borderTop: '1px solid #f1f3f5' }}>
-            <Text size="sm" color="dimmed">
-              Showing {displayRows.length} of {filteredUsers.length} trainees
-            </Text>
-          </Group>
+        <Box mb="md">
+          <TraineeList onStatusChanged={() => router.replace(router.asPath)} />
         </Box>
 
         {/* Bottom: Recent Enrollments + Expiring Learners */}

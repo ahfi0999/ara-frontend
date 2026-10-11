@@ -96,7 +96,7 @@ export function LearnerDescription({
         onKeyDown={onKeyDown}
         rows={4}
         className="w-full resize-y rounded-md border border-rule bg-paper px-2.5 py-2 text-[13px] leading-[1.5] text-ink focus:border-brand-violet focus:outline-none focus:ring-1 focus:ring-brand-violet/20"
-        placeholder="Where does this learner stand? What did they say in the last call?"
+        placeholder="Where does this trainee stand? What did they say in the last call?"
       />
       <div className="mt-1 text-[10.5px] text-hint">
         Enter for newline · Ctrl+Enter to save · Esc to cancel

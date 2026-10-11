@@ -49,7 +49,7 @@ function countBadge(active: number, total: number): React.ReactNode {
 
 const COLUMNS: ColumnDef[] = [
   {
-    key: "learner", label: "Learner", width: "minmax(200px, 2.2fr)",
+    key: "learner", label: "Trainee", width: "minmax(200px, 2.2fr)",
     render: (l) => (
       <div className="flex min-w-0 items-center gap-3">
         <div className={cn("flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white", avatarGradClass[gradFor(l.name)])}>
@@ -140,7 +140,7 @@ const COLUMNS: ColumnDef[] = [
     csv: (l) => l.placementStatus ?? "",
   },
   {
-    key: "learnerSince", label: "Learner since", width: "130px", align: "right",
+    key: "learnerSince", label: "Trainee since", width: "130px", align: "right",
     render: (l) => <span className="font-mono text-[11px] text-mute">{fmtDate(l.learnerSince)}</span>,
     csv: (l) => l.learnerSince ?? "",
   },
@@ -256,7 +256,7 @@ export function LearnersListView({
             <div className="px-[22px] py-12 text-center text-[13px] text-mute">
               {hasActiveFilter ? (
                 <>
-                  No learners match the current filter.
+                  No trainees match the current filter.
                   {onClearFilter && (
                     <button type="button" onClick={onClearFilter} className="ml-2 font-semibold text-brand-violet hover:underline">
                       Clear
@@ -264,7 +264,7 @@ export function LearnersListView({
                   )}
                 </>
               ) : (
-                "No learners yet. Convert an enrollment from its record page to start."
+                "No trainees yet. Convert an enrollment from its record page to start."
               )}
             </div>
           ) : (

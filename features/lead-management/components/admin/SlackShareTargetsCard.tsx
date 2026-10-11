@@ -14,7 +14,7 @@ import type { ShareSurface, SlackShareTarget } from "@crm/lib/types";
 
 const SURFACE_LABELS: Record<ShareSurface, { title: string; hint: string }> = {
   leads:    { title: "Leads",    hint: "Sales pipeline records — lead pages." },
-  learners: { title: "Learners", hint: "Enrolled learner profiles." },
+  learners: { title: "Trainees", hint: "Enrolled trainee profiles." },
   cases:    { title: "Cases",    hint: "Support cases — case detail page." },
 };
 

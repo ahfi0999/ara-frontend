@@ -205,7 +205,7 @@ export function BatchesChartView({ rows, range }: { rows: BatchBoardRow[]; range
       </Card>
 
       {/* 3 — Attendance */}
-      <Card title="Average attendance" subtitle="BATCHES · LEARNER ATTENDANCE">
+      <Card title="Average attendance" subtitle="BATCHES · TRAINEE ATTENDANCE">
         <AvgGauge value={avgAttendance} label="attendance" />
       </Card>
 

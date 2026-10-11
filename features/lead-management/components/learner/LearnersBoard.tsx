@@ -74,7 +74,7 @@ function buildFields(rows: LearnerSummary[]): FilterField[] {
   const cities   = unique(rows.map((r) => r.city));
   const batches  = unique(rows.map((r) => r.batchCode));
   return [
-    { key: "name",            label: "Learner",         type: "text",   get: (l: LearnerSummary) => l.name },
+    { key: "name",            label: "Trainee",         type: "text",   get: (l: LearnerSummary) => l.name },
     { key: "email",           label: "Email",           type: "text",   get: (l: LearnerSummary) => l.email },
     { key: "phone",           label: "Phone",           type: "text",   get: (l: LearnerSummary) => l.phone },
     { key: "city",            label: "City",            type: "enum",   options: cities.map((c) => ({ value: c, label: c })),     get: (l: LearnerSummary) => l.city },
@@ -87,7 +87,7 @@ function buildFields(rows: LearnerSummary[]): FilterField[] {
     { key: "batchCode",       label: "Batch",           type: "enum",   options: batches.map((b) => ({ value: b, label: b })),    get: (l: LearnerSummary) => l.batchCode },
     { key: "activeCourses",   label: "Active courses",  type: "number", get: (l: LearnerSummary) => l.activeCourses },
     { key: "activeBatches",   label: "Active batches",  type: "number", get: (l: LearnerSummary) => l.activeBatches },
-    { key: "learnerSince",    label: "Learner since",   type: "date",   get: (l: LearnerSummary) => l.learnerSince },
+    { key: "learnerSince",    label: "Trainee since",   type: "date",   get: (l: LearnerSummary) => l.learnerSince },
   ];
 }
 
@@ -376,7 +376,7 @@ function KpiRow({ summary }: { summary: LearnerBoardSummary }) {
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <KpiCard
-        cap="Total learners"
+        cap="Total trainees"
         value={String(summary.totalLearners)}
         sub="Everyone enrolled"
         icon="users"
@@ -384,7 +384,7 @@ function KpiRow({ summary }: { summary: LearnerBoardSummary }) {
       <KpiCard
         cap="In batch"
         value={String(summary.activeInBatch)}
-        sub={`${summary.totalLearners > 0 ? Math.round((summary.activeInBatch / summary.totalLearners) * 100) : 0}% of learners`}
+        sub={`${summary.totalLearners > 0 ? Math.round((summary.activeInBatch / summary.totalLearners) * 100) : 0}% of trainees`}
         icon="graduation-cap"
         accent="text-state-ok"
       />
@@ -679,7 +679,7 @@ export function LearnersSearchBox({ rows }: { rows: LearnerSummary[] }) {
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => query.trim() && setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search learners by name, program, batch, advisor…"
+          placeholder="Search trainees by name, program, batch, advisor…"
           className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-hint outline-none"
         />
         {query && (
@@ -691,7 +691,7 @@ export function LearnersSearchBox({ rows }: { rows: LearnerSummary[] }) {
       {open && query.trim() && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[400px] overflow-y-auto rounded-[12px] border border-rule bg-paper py-1 shadow-card">
           {matches.length === 0 ? (
-            <div className="px-4 py-4 text-center text-[12.5px] text-mute">No learners match “{query.trim()}”.</div>
+            <div className="px-4 py-4 text-center text-[12.5px] text-mute">No trainees match “{query.trim()}”.</div>
           ) : (
             matches.map((l, i) => (
               <button

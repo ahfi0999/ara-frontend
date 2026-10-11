@@ -272,7 +272,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
                 Ask Edify anything about your CRM.
               </div>
               <p className="mt-2 max-w-[460px] text-[13px] text-mute">
-                Reads leads, learners, cases, batches, programs, users, agents — everything in your tenant.
+                Reads leads, trainees, cases, batches, programs, users, agents — everything in your tenant.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-1.5">
                 {QUICK_PROMPTS.map((p) => (

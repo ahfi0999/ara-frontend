@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import {
   Alert,
+  Group,
+  Table,
+  TextInput,
   Button,
   Checkbox,
   MultiSelect,
@@ -15,6 +18,8 @@ import { useRouter } from 'next/router';
 import AdminLayout from '../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
+import UserStatusFilter, { UserStatusBadge } from '../../components/admin/UserStatusFilter';
+import type { UserStatus } from '../../types/backend';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 
@@ -27,7 +32,7 @@ type Profile = {
   batchAssignments: { trainingBatchId: number }[];
 };
 type Props = {
-  trainers: { value: string; label: string }[];
+  trainers: { value: string; label: string; status: UserStatus }[];
   programs: { value: string; label: string }[];
   batches: { value: string; label: string }[];
   profiles: Profile[];
@@ -42,6 +47,18 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
   const [programIds, setProgramIds] = useState<string[]>([]);
   const [batchIds, setBatchIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const requestedUserId = typeof router.query.userId === 'string' ? router.query.userId : '';
+  useEffect(() => {
+    if (requestedUserId && trainers.some((trainer) => trainer.value === requestedUserId))
+      selectTrainer(requestedUserId);
+  }, [requestedUserId, trainers, profiles]);
+  const filtered = trainers.filter(
+    (trainer) =>
+      (!status || trainer.status === status) &&
+      (trainer.label + ' ' + trainer.value).toLowerCase().includes(search.trim().toLowerCase())
+  );
   function selectTrainer(id: string | null) {
     setUserId(id);
     const profile = profiles.find((item) => item.userId === id);
@@ -79,6 +96,68 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
       title="Trainers"
       subtitle="Maintain trainer profiles and control access to assigned training."
     >
+      <Paper p="lg" withBorder radius="md" mb="lg" sx={{ overflowX: 'auto' }}>
+        <Group mb="md">
+          <TextInput
+            aria-label="Search trainers"
+            placeholder="Search trainers"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+          <UserStatusFilter value={status} onChange={setStatus} />
+          {(search || status) && (
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setSearch('');
+                setStatus('');
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </Group>
+        <Text size="xs" color="dimmed" mb="md">
+          Blocked overrides profile status. Trainer completion is not tracked, so Completed has no
+          matches.
+        </Text>
+        <Table highlightOnHover>
+          <thead>
+            <tr>
+              <th>Trainer</th>
+              <th>Status</th>
+              <th>Profile</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((trainer) => (
+              <tr key={trainer.value}>
+                <td>{trainer.label}</td>
+                <td>
+                  <UserStatusBadge status={trainer.status} />
+                </td>
+                <td>
+                  <Button
+                    size="xs"
+                    variant={userId === trainer.value ? 'filled' : 'light'}
+                    onClick={() => selectTrainer(trainer.value)}
+                  >
+                    Manage
+                  </Button>
+                </td>
+              </tr>
+            ))}
+            {!filtered.length && (
+              <tr>
+                <td colSpan={3}>No trainers match these filters.</td>
+              </tr>
+            )}
+          </tbody>
+        </Table>
+        <Text size="xs" color="dimmed" mt="sm">
+          {filtered.length} trainers
+        </Text>
+      </Paper>
       <Paper p="xl" withBorder radius="md">
         <Stack>
           {trainers.length === 0 && (
@@ -117,7 +196,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
             disabled={!userId}
           />
           <MultiSelect
-            label="Whole training programs"
+            label="Courses"
             data={programs}
             searchable
             value={programIds}
@@ -125,7 +204,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
             disabled={!userId}
           />
           <MultiSelect
-            label="Individual training batches"
+            label="Batches"
             data={batches}
             searchable
             value={batchIds}

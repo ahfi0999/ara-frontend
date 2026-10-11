@@ -146,7 +146,7 @@ const COLUMNS: ColumnDef[] = [
     csv: (b) => b.startDate ?? "",
   },
   {
-    key: "learners", label: "Learners", width: "120px",
+    key: "learners", label: "Trainees", width: "120px",
     render: (b) => <FillBar value={b.activeCount} total={b.seats} />,
     csv: (b) => `${b.activeCount}${b.seats != null ? `/${b.seats}` : ""}`,
   },

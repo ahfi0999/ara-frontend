@@ -213,7 +213,7 @@ export function EnrollmentsChartView({ rows, range }: { rows: Enrollment[]; rang
           <Icon name="info" size={22} strokeWidth={1.8} className="text-hint" />
           <div className="text-[13px] font-semibold text-ink2">Not available yet</div>
           <div className="max-w-[280px] text-[11.5px] text-mute">
-            Measuring time-to-batch needs the batch-assignment timestamp per learner, which this list doesn’t carry. It’ll light up once the enrolment row exposes it.
+            Measuring time-to-batch needs the batch-assignment timestamp per trainee, which this list doesn’t carry. It’ll light up once the enrolment row exposes it.
           </div>
         </div>
       </Card>

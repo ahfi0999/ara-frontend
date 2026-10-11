@@ -49,7 +49,7 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     {
       title: 'Batch',
       icon: IconCalendar,
-      href: '/admin/training-batches',
+      href: '/admin/batches',
       tone: 'teal',
       description: 'A clear view of every batch lifecycle.',
       metrics: [

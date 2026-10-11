@@ -586,7 +586,7 @@ export default function CRMPage({
 
   return (
     <AdminLayout
-      title="CRM"
+      title="Client"
       subtitle="Manage trainee enrolment, fees, payment status and proof of payment."
       actionButton={
         <Group>

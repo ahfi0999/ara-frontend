@@ -49,7 +49,12 @@ const useStyles = createStyles((theme) => ({
   },
   navItem: {
     fontFamily: "var(--fiona-display, 'Fiona Display'), serif",
-    '& .mantine-Text-root': { fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 1.25 },
+    '& .mantine-Text-root': {
+      fontFamily: 'inherit',
+      fontSize: 'inherit',
+      fontWeight: 'inherit',
+      lineHeight: 1.25,
+    },
     display: 'flex',
     alignItems: 'center',
     width: '100%',
@@ -132,27 +137,37 @@ type NavSection = {
 
 const sections: NavSection[] = [
   {
-    label: 'Main',
+    label: 'Overview',
+    items: [{ label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' }],
+  },
+  {
+    label: 'Trainee',
     items: [
-      { label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' },
-      {
-        label: 'Trainees',
-        icon: IconUsers,
-        sub: [
-          { label: 'All Trainees', href: '/admin/trainees/manage-user' },
-          { label: 'Trainee Directory', href: '/admin/trainee-directory' },
-        ],
-      },
-      { label: 'Batch Management', icon: IconStack2, href: '/admin/training-batches' },
-      { label: 'Courses', icon: IconBook2, href: '/admin/training-programs' },
-      { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
+      { label: 'Trainees', icon: IconUsers, href: '/admin/trainee-directory' },
+      { label: 'Create User', icon: IconUsers, href: '/admin/trainees/create-user' },
+      { label: 'Manage User', icon: IconUserShield, href: '/admin/trainees/manage-user' },
     ],
+  },
+  {
+    label: 'Trainer',
+    items: [{ label: 'Trainers', icon: IconUsers, href: '/admin/trainers' }],
+  },
+  {
+    label: 'Batch',
+    items: [
+      { label: 'Batches', icon: IconStack2, href: '/admin/batches' },
+      { label: 'Bulk Enrollment', icon: IconUsers, href: '/admin/training-batches' },
+    ],
+  },
+  {
+    label: 'Course',
+    items: [{ label: 'Courses', icon: IconBook2, href: '/admin/training-programs' }],
   },
   {
     label: 'Management',
     items: [
-      { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
-      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
+      { label: 'Client', icon: IconAddressBook, href: '/admin/crm' },
+      { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
       { label: 'Lead Management', icon: IconUsers, href: '/admin/lead-management' },
       // A "Certificates" item pointed at /admin/certificates, which does not
       // exist. Restore it when that page is built.
@@ -189,8 +204,9 @@ function NavItem({ item, collapsed }: { item: NavItemDef; collapsed: boolean }) 
   const pathname = usePathname();
   const [open, setOpen] = useState(item.sub?.some((s) => pathname === s.href) ?? false);
 
-  const isActive = item.href ? pathname === item.href ||
-    (item.href === '/admin/lead-management' && pathname?.startsWith(`${item.href}/`)) : false;
+  const isActive = item.href
+    ? pathname === item.href || (item.href !== '/admin' && pathname?.startsWith(`${item.href}/`))
+    : false;
   const hasSub = Array.isArray(item.sub) && item.sub.length > 0;
 
   const iconEl = item.dot ? (
@@ -261,6 +277,8 @@ function NavItem({ item, collapsed }: { item: NavItemDef; collapsed: boolean }) 
       <UnstyledButton
         component={Link}
         href={item.href!}
+        aria-label={item.label}
+        aria-current={isActive ? 'page' : undefined}
         target={item.external ? '_blank' : undefined}
         rel={item.external ? 'noopener noreferrer' : undefined}
         className={cx(classes.navItem, { [classes.navItemActive]: isActive })}
@@ -353,6 +371,7 @@ function AdminSideNav({ collapsed, onToggle }: AdminSideNavProps) {
           <UnstyledButton
             className={classes.collapseBtn}
             onClick={onToggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             sx={collapsed ? { justifyContent: 'center', padding: `${rem(8)} 0` } : undefined}
           >
             {collapsed ? (

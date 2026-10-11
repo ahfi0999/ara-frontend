@@ -51,7 +51,7 @@ export function UnassignCourseButton({
         title={`Unassign ${courseName}?`}
         body={
           <>
-            <p className="mb-1.5">This removes the course from the learner.</p>
+            <p className="mb-1.5">This removes the course from the trainee.</p>
             {batchCount > 0 && (
               <p className="text-state-warn">
                 {batchCount} batch{batchCount === 1 ? "" : "es"} under this course will also be removed.

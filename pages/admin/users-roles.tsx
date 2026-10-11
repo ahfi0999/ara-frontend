@@ -47,6 +47,12 @@ import {
 import Link from 'next/link';
 import AdminLayout from '../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
+import UserStatusFilter, {
+  STATUS_HELP,
+  UserStatusBadge,
+} from '../../components/admin/UserStatusFilter';
+import type { UserStatus } from '../../types/backend';
+import { useDebouncedValue } from '@mantine/hooks';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 
@@ -69,6 +75,7 @@ type UserData = {
   picture: string;
   lastLogin: string;
   blocked: boolean;
+  status: UserStatus;
   emailVerified: boolean;
   createdAt: string;
   role: UserRole;
@@ -370,7 +377,9 @@ function UpdateUserModal({
           label="New password"
           placeholder="Leave blank to keep current password"
           value={form.password}
-          onChange={(event) => setForm((value) => ({ ...value, password: event.currentTarget.value }))}
+          onChange={(event) =>
+            setForm((value) => ({ ...value, password: event.currentTarget.value }))
+          }
         />
         <Select
           label="Primary role"
@@ -385,7 +394,11 @@ function UpdateUserModal({
           </Button>
           <Button
             loading={mutation.isPending}
-            disabled={!form.name.trim() || !form.email.trim() || (form.password.length > 0 && form.password.length < 8)}
+            disabled={
+              !form.name.trim() ||
+              !form.email.trim() ||
+              (form.password.length > 0 && form.password.length < 8)
+            }
             onClick={() => mutation.mutate()}
             color="cyan"
           >
@@ -405,6 +418,8 @@ export default function UsersRolesPage() {
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [debouncedSearch] = useDebouncedValue(search, 400);
   const [page, setPage] = useState(0);
   const [selectedUser, setUser] = useState<UserData | null>(null);
   const [modalOpen, setModal] = useState(false);
@@ -414,11 +429,12 @@ export default function UsersRolesPage() {
 
   // Fetch users with roles
   const usersQuery = useQuery({
-    queryKey: ['users-with-roles', search, roleFilter, page],
+    queryKey: ['users-with-roles', debouncedSearch, roleFilter, statusFilter, page],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
-        ...(search ? { search } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        ...(statusFilter ? { status: statusFilter } : {}),
         ...(roleFilter ? { role: roleFilter } : {}),
       });
       const res = await http.get<ListResponse>(`/api/users/list-with-roles?${params}`);
@@ -441,11 +457,12 @@ export default function UsersRolesPage() {
   const allRoles = usersQuery.data?.roles ?? [];
   const total = usersQuery.data?.total ?? 0;
   const totalPages = Math.ceil(total / 25);
-  const hasFilters = search || roleFilter;
+  const hasFilters = search || roleFilter || statusFilter;
 
   const clearFilters = () => {
     setSearch('');
     setRoleFilter('');
+    setStatusFilter('');
     setPage(0);
   };
 
@@ -455,13 +472,16 @@ export default function UsersRolesPage() {
   };
 
   const deleteUser = async (user: UserData) => {
-    if (!window.confirm(`Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`))
+      return;
     setDeletingUserId(user.id);
     try {
       await http.delete(`/api/users/${encodeURIComponent(user.id)}`);
       notify({ type: 'success', message: `${user.email} was deleted.` });
       await queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
       await queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
     } catch (error: any) {
       notify({ type: 'error', message: error.response?.data?.message || 'Failed to delete user' });
     } finally {
@@ -505,6 +525,8 @@ export default function UsersRolesPage() {
               onClick={() => {
                 queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
                 queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+                queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
+                queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
               }}
             >
               <IconRefresh size={18} />
@@ -585,6 +607,13 @@ export default function UsersRolesPage() {
             sx={{ width: 160 }}
             clearable
           />
+          <UserStatusFilter
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setPage(0);
+            }}
+          />
           {hasFilters && (
             <Button
               variant="subtle"
@@ -597,21 +626,38 @@ export default function UsersRolesPage() {
           )}
         </Group>
 
-        <Box className={classes.tableCard}>
+        <Text size="xs" color="dimmed" mb="sm">
+          {STATUS_HELP}
+        </Text>
+        {usersQuery.isError && (
+          <Text color="red" role="alert">
+            Unable to load users. Use Refresh to try again.
+          </Text>
+        )}
+        <Box className={classes.tableCard} sx={{ overflowX: 'auto' }}>
           <Table highlightOnHover verticalSpacing="sm">
             <thead>
               <tr>
                 <th>User</th>
                 <th>Email</th>
                 <th>Role</th>
+                <th>Status</th>
                 <th>Last Login</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {usersQuery.isLoading ? (
+              {usersQuery.isError ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
+                    <Text align="center" color="red" py="lg">
+                      User records could not be loaded.
+                    </Text>
+                  </td>
+                </tr>
+              ) : usersQuery.isFetching || search !== debouncedSearch ? (
+                <tr>
+                  <td colSpan={6}>
                     <Center py="xl">
                       <Loader size="sm" />
                     </Center>
@@ -619,7 +665,7 @@ export default function UsersRolesPage() {
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <Center py="xl">
                       <Stack align="center" spacing="xs">
                         <IconUsers size={36} color="#9aa0a6" />
@@ -669,6 +715,9 @@ export default function UsersRolesPage() {
                             No role
                           </Badge>
                         )}
+                      </td>
+                      <td>
+                        <UserStatusBadge status={user.status} />
                       </td>
                       <td>
                         <Text size="xs" color="dimmed">
@@ -764,6 +813,8 @@ export default function UsersRolesPage() {
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
           queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+          queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
         }}
       />
       <UpdateUserModal
@@ -774,6 +825,8 @@ export default function UsersRolesPage() {
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
           queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+          queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
         }}
       />
     </AdminLayout>

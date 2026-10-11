@@ -118,7 +118,7 @@ export function BatchDetail({
         <div className="mb-6 flex flex-wrap items-center gap-2.5">
           <Link href="/learners" className="btn-grad">
             <Icon name="user-plus" size={14} strokeWidth={2} />
-            Assign learners
+            Assign trainees
           </Link>
           <MaterializeSessionsButton batchId={detail.id} onDone={reload} />
           <button
@@ -156,7 +156,7 @@ export function BatchDetail({
           <div className="acard">
             <SectionLabel>Delivery</SectionLabel>
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-              <StatTile label="Learners" value={`${detail.activeCount}${detail.seats != null ? `/${detail.seats}` : ""}`} />
+              <StatTile label="Trainees" value={`${detail.activeCount}${detail.seats != null ? `/${detail.seats}` : ""}`} />
               <StatTile label="Sessions" value={`${detail.sessionsDelivered}/${detail.sessionsTotal}`} />
               <StatTile label="Coverage" value={fmtPct(detail.coveragePct)} warn={coverageWarn} />
               <StatTile label="Attendance" value={fmtPct(detail.attendancePct)} warn={attendanceWarn} />
@@ -207,7 +207,7 @@ export function BatchDetail({
           <div className="acard">
             <SectionLabel>Risk</SectionLabel>
             <div className="grid grid-cols-2 gap-3.5">
-              <StatTile label="At-risk learners" value={String(detail.atRisk)} warn={detail.atRisk > 0} />
+              <StatTile label="At-risk trainees" value={String(detail.atRisk)} warn={detail.atRisk > 0} />
               <StatTile label="Moved out" value={String(detail.movedOut)} />
             </div>
           </div>
@@ -223,7 +223,7 @@ export function BatchDetail({
                   <WarnPill>Not assigned</WarnPill>
                 )}
               </RowNode>
-              <LinkRow k="Learners" href="/learners" label={`${detail.activeCount} assigned →`} />
+              <LinkRow k="Trainees" href="/learners" label={`${detail.activeCount} assigned →`} />
               <LinkRow k="Cases" href="/cases" label="View in Cases →" />
             </div>
           </div>
