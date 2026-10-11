@@ -19,3 +19,12 @@ test('authorized page results are preserved', async () => {
   const page = withPageAuthRequired({ getServerSideProps: async () => ({ props: { ok: true } }) });
   expect(await page({} as any)).toEqual({ props: { ok: true } });
 });
+
+test.each(['ERR_EXPIRED_ACCESS_TOKEN', 'ERR_MISSING_REFRESH_TOKEN'])(
+  '%s starts a fresh login instead of crashing or returning protected data', async code => {
+    const page = withPageAuthRequired({ getServerSideProps: async () => {
+      throw Object.assign(new Error('Token unavailable'), { code });
+    } });
+    expect(await page({} as any)).toEqual({ redirect: { destination: '/api/auth/login', permanent: false } });
+  }
+);
