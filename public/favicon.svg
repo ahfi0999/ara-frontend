@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-label="Fiona Solutions">
+  <title>Fiona Solutions</title>
+  <rect width="1200" height="1200" rx="168" fill="#000"/>
+  <path fill="#fff" d="M141 1037V411C141 240 278 103 449 103h641L903 270H491c-92 0-166 65-166 147h452L571 597H325v257l-184 183Z"/>
+  <path fill="#08aef0" d="M112 1142l164-158h410c117 0 208-45 208-158H385l176-164h301c23 0 35-19 35-44V417h-70l265-236v673c0 179-102 288-297 288H112Z"/>
+  <path fill="#000" d="M325 417h452L571 597H325V417Zm0 180h246L385 826h510c0 113-91 158-208 158H276l-135 130V1037l184-183V597Z"/>
+  <path fill="#000" d="m571 597 332-327h187L778 417H897v201c0 25-12 44-35 44H561l-176 164-109 158v-130l295-257Z"/>
+</svg>

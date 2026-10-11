@@ -1,0 +1,49 @@
+"use client";
+import { useState } from 'react';
+import { UserProvider } from '@auth0/nextjs-auth0/client';
+import { MantineProvider } from '@mantine/core';
+import AdminSideNav from '../../../../components/AdminSideNav';
+import AdminHeader from '../../../../components/admin-header';
+import theme from '../../../../theme';
+import Link from '@crm/lib/link';
+import { usePathname } from '@crm/lib/navigation';
+import { buildNavItems, filterNavItems, isActive } from './navItems';
+import { NotificationProvider } from './NotificationProvider';
+import { NotificationToaster } from './NotificationToaster';
+import type { CurrentUser, RecentRun, SummaryResponse } from '@crm/lib/types';
+
+export function AppShellClient({ currentUser, summary, children }: {
+  recentRuns: RecentRun[]; currentUser: CurrentUser | null;
+  summary: SummaryResponse; children: React.ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+  const items = filterNavItems(buildNavItems(summary), currentUser);
+  return (
+    <UserProvider>
+      <MantineProvider theme={{ ...theme, colorScheme: 'light' }}>
+        <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#fff' }}>
+          <AdminSideNav collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
+          <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+            <AdminHeader />
+            <div className="border-b border-rule bg-paper px-5 py-3">
+              <h1 className="mb-2 text-lg font-semibold">Lead Management</h1>
+              <nav aria-label="Lead Management" className="fiona-workspace-nav flex gap-1 overflow-x-auto">
+                {items.map(item => <Link key={item.href} href={item.href}
+                  className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm ${isActive(pathname, item.href) ? 'bg-warm2 font-semibold text-brand-violet' : 'text-mute hover:bg-warm'}`}>
+                  {item.label}
+                </Link>)}
+              </nav>
+            </div>
+            <main className="relative min-h-0 flex-1 overflow-y-auto bg-canvas">
+              <NotificationProvider enabled={currentUser?.permissions.includes('messaging.read') ?? false}>
+                <NotificationToaster />
+                {children}
+              </NotificationProvider>
+            </main>
+          </div>
+        </div>
+      </MantineProvider>
+    </UserProvider>
+  );
+}

@@ -1,0 +1,73 @@
+# Fiona frontend
+
+Next.js 15 + React + TypeScript. This folder is an independent repository root.
+It contains the LMS and Lead Management UI, styles, browser-session handling and
+HTTP adapters to FastAPI. It needs no database connection, Prisma, Python, or
+backend source checkout.
+
+## Run locally
+
+Use Node.js 22 or 24 and npm. The committed `.npmrc` retains the existing UI
+library peer-dependency compatibility setting; use the committed package-lock.
+
+```sh
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+In PowerShell use `Copy-Item .env.example .env`. Fill in your own values.
+The frontend is at http://localhost:3001. Set `FASTAPI_INTERNAL_URL` to the
+backend service URL reachable from the Next.js server, locally http://127.0.0.1:8000.
+The backend can be on another computer; these repositories do not need to be adjacent.
+
+Configure the Auth0 Regular Web Application with callback
+`http://localhost:3001/api/auth/callback`, logout URL and web origin
+`http://localhost:3001`. Use your deployed HTTPS origin in production.
+Generate `AUTH0_SECRET` with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+`NEXT_PUBLIC_AUTH0_API_APP_IDENTIFIER` must equal the backend `AUTH0_AUDIENCE`.
+The issuer must also match. All four portals share this sign-in and use permissions.
+
+## Responsibilities
+
+- Pages, components, forms, layout, styles, and presentation-only permission checks.
+- Next.js encrypts the browser login session and forwards its access token to FastAPI.
+- `pages/api`, the Lead Management route handler, and `lib/backend-api.ts` are
+  session/HTTP adapters. They contain no database access or provider business logic.
+- FastAPI independently validates tokens and permissions and performs every business operation.
+- Browser provider OAuth callbacks bind state to the browser; FastAPI exchanges provider tokens.
+
+Keep the Auth0 web client secret and session secret server-side in this repository's
+local environment. They support login, not Auth0 administration. Database passwords,
+Auth0 Management credentials, email/AI/storage/provider credentials belong only to
+backend configuration. Never prefix secrets with `NEXT_PUBLIC_`.
+AWS bucket/region here describe public image hosts; no AWS access keys are required.
+
+## Checks and production
+
+```sh
+npm run check:boundaries
+npm run jest -- --runInBand
+npm run typecheck
+npm run build
+npm start
+```
+
+Do not build into a directory used by a running Next process. Use a different
+`FIONA_BUILD_DIR` when preparing a replacement build, then start that build.
+`contracts/lead-routes.json` is the checked-in backend route contract used by frontend
+adapter tests. Update it with backend route changes; tests require no sibling checkout.
+
+## Share this repository
+
+Create the repository from this folder only. Commit source, package.json,
+package-lock.json, .npmrc, .env.example and configuration. `.gitignore` excludes
+real env files, dependencies, generated builds, caches and logs. Do not share the
+parent workspace, original beta, or migration archive as the frontend repository.
+Inspect staged files before the first commit. No remote repository is created by setup.
+
+The code separation is complete for these responsibilities; authenticated browser
+acceptance for every portal and live provider integrations still needs validation.
+
+Local configuration uses a single `.env` file. `.env.example` is an empty setup
+template and is not loaded at runtime. Avoid creating a second `.env.local` override.

@@ -1,0 +1,292 @@
+{
+  "features/lead-management/server/routes/me.ts": [
+    "GET /api/lead-management/me",
+    "GET /api/lead-management/me/view-preferences",
+    "PATCH /api/lead-management/me/view-preferences"
+  ],
+  "features/lead-management/server/routes/users.ts": [
+    "GET /api/lead-management/users"
+  ],
+  "features/lead-management/server/routes/advisors.ts": [
+    "GET /api/lead-management/advisors",
+    "POST /api/lead-management/advisors",
+    "PATCH /api/lead-management/advisors/{advisor_id}"
+  ],
+  "features/lead-management/server/routes/stacks.ts": [
+    "GET /api/lead-management/stacks",
+    "POST /api/lead-management/stacks",
+    "PATCH /api/lead-management/stacks/{item_id}"
+  ],
+  "features/lead-management/server/routes/courses.ts": [
+    "GET /api/lead-management/courses",
+    "POST /api/lead-management/courses",
+    "PATCH /api/lead-management/courses/{item_id}"
+  ],
+  "features/lead-management/server/routes/programs.ts": [
+    "GET /api/lead-management/programs",
+    "POST /api/lead-management/programs",
+    "PATCH /api/lead-management/programs/{program_id}"
+  ],
+  "features/lead-management/server/routes/cohorts.ts": [
+    "GET /api/lead-management/cohorts",
+    "POST /api/lead-management/cohorts",
+    "PATCH /api/lead-management/cohorts/{cohort_id}"
+  ],
+  "features/lead-management/server/routes/catalog.ts": [
+    "GET /api/lead-management/catalog"
+  ],
+  "features/lead-management/server/routes/summary.ts": [
+    "GET /api/lead-management/summary"
+  ],
+  "features/lead-management/server/routes/views.ts": [
+    "GET /api/lead-management/views",
+    "POST /api/lead-management/views",
+    "PATCH /api/lead-management/views/{view_id}",
+    "DELETE /api/lead-management/views/{view_id}"
+  ],
+  "features/lead-management/server/routes/groups.ts": [
+    "GET /api/lead-management/groups"
+  ],
+  "features/lead-management/server/routes/activity.ts": [
+    "GET /api/lead-management/activity"
+  ],
+  "features/lead-management/server/routes/leaves.ts": [
+    "GET /api/lead-management/leaves",
+    "POST /api/lead-management/leaves",
+    "PATCH /api/lead-management/leaves/{leave_id}",
+    "DELETE /api/lead-management/leaves/{leave_id}"
+  ],
+  "features/lead-management/server/routes/message-templates.ts": [
+    "GET /api/lead-management/message-templates",
+    "POST /api/lead-management/message-templates",
+    "PATCH /api/lead-management/message-templates/{template_id}",
+    "DELETE /api/lead-management/message-templates/{template_id}"
+  ],
+  "features/lead-management/server/routes/pipeline.ts": [
+    "GET /api/lead-management/pipeline"
+  ],
+  "features/lead-management/server/routes/party-consent.ts": [
+    "GET /api/lead-management/party/{party_id}/consent",
+    "PUT /api/lead-management/party/{party_id}/consent/{channel}"
+  ],
+  "features/lead-management/server/routes/records.ts": [
+    "GET /api/lead-management/records/{reference}"
+  ],
+  "features/lead-management/server/routes/tasks.ts": [
+    "GET /api/lead-management/tasks",
+    "POST /api/lead-management/tasks",
+    "PATCH /api/lead-management/tasks/{task_id}",
+    "DELETE /api/lead-management/tasks/{task_id}"
+  ],
+  "features/lead-management/server/routes/batches.ts": [
+    "GET /api/lead-management/batches/sessions"
+  ],
+  "features/lead-management/server/routes/events.ts": [
+    "GET /api/lead-management/events",
+    "POST /api/lead-management/events",
+    "GET /api/lead-management/events/{event_id}",
+    "PATCH /api/lead-management/events/{event_id}",
+    "DELETE /api/lead-management/events/{event_id}",
+    "POST /api/lead-management/events/{event_id}/invitees",
+    "POST /api/lead-management/events/{event_id}/respond"
+  ],
+  "features/lead-management/server/routes/approvals.ts": [
+    "POST /api/lead-management/approvals/{approval_id}/decide"
+  ],
+  "features/lead-management/server/routes/learners.ts": [
+    "GET /api/lead-management/learners",
+    "GET /api/lead-management/learners/summary",
+    "GET /api/lead-management/learners/{party_id}",
+    "POST /api/lead-management/learners/{party_id}/courses",
+    "POST /api/lead-management/learners/{party_id}/batches",
+    "PATCH /api/lead-management/learners/{party_id}/courses/{assignment_id}",
+    "DELETE /api/lead-management/learners/{party_id}/courses/{assignment_id}",
+    "PATCH /api/lead-management/learners/{party_id}/batches/{assignment_id}",
+    "DELETE /api/lead-management/learners/{party_id}/batches/{assignment_id}",
+    "PATCH /api/lead-management/learners/{party_id}/fee"
+  ],
+  "features/lead-management/server/routes/enrollments.ts": [
+    "GET /api/lead-management/enrollments",
+    "GET /api/lead-management/enrollments/summary",
+    "GET /api/lead-management/enrollments/{reference}",
+    "POST /api/lead-management/enrollments/{reference}/verify-payment",
+    "POST /api/lead-management/enrollments/{reference}/convert",
+    "PATCH /api/lead-management/enrollments/{reference}/fee"
+  ],
+  "features/lead-management/server/routes/convert.ts": [
+    "POST /api/lead-management/leads/{reference}/enroll",
+    "POST /api/lead-management/leads/{reference}/convert"
+  ],
+  "features/lead-management/server/routes/batchBoard.ts": [
+    "GET /api/lead-management/batches/board",
+    "GET /api/lead-management/batches/summary",
+    "GET /api/lead-management/batches/board-sessions",
+    "GET /api/lead-management/batches/{cohort_id}/detail",
+    "POST /api/lead-management/batches/{cohort_id}/sessions/materialize",
+    "GET /api/lead-management/batches/{cohort_id}/sessions",
+    "PATCH /api/lead-management/batches/sessions/{session_id}",
+    "GET /api/lead-management/batches/sessions/{session_id}/attendance",
+    "PUT /api/lead-management/batches/sessions/{session_id}/attendance"
+  ],
+  "features/lead-management/server/routes/cases.ts": [
+    "GET /api/lead-management/cases",
+    "POST /api/lead-management/cases",
+    "GET /api/lead-management/cases/dashboard",
+    "GET /api/lead-management/cases/{reference}",
+    "PATCH /api/lead-management/cases/{reference}",
+    "POST /api/lead-management/cases/{reference}/comments",
+    "POST /api/lead-management/cases/{reference}/close",
+    "POST /api/lead-management/cases/{reference}/reopen"
+  ],
+  "features/lead-management/server/routes/leads.ts": [
+    "GET /api/lead-management/leads",
+    "PATCH /api/lead-management/leads/{reference}",
+    "POST /api/lead-management/leads/bulk",
+    "POST /api/lead-management/leads/{reference}/notes",
+    "PATCH /api/lead-management/leads/{reference}/notes/{activity_id}",
+    "POST /api/lead-management/leads/{reference}/comms",
+    "GET /api/lead-management/leads/deleted",
+    "POST /api/lead-management/leads/{reference}/restore",
+    "DELETE /api/lead-management/leads/{reference}",
+    "POST /api/lead-management/leads/bulk-delete",
+    "POST /api/lead-management/leads",
+    "DELETE /api/lead-management/leads/{reference}/purge",
+    "POST /api/lead-management/leads/{reference}/sync-interakt",
+    "POST /api/lead-management/leads/sync-interakt"
+  ],
+  "features/lead-management/server/routes/integrations.ts": [
+    "GET /api/lead-management/integrations/interakt",
+    "PUT /api/lead-management/integrations/interakt",
+    "GET /api/lead-management/integrations/slack/rules",
+    "POST /api/lead-management/integrations/slack/rules",
+    "PATCH /api/lead-management/integrations/slack/rules/{rule_id}",
+    "DELETE /api/lead-management/integrations/slack/rules/{rule_id}",
+    "POST /api/lead-management/integrations/slack/rules/{rule_id}/test",
+    "GET /api/lead-management/integrations/slack/deliveries",
+    "GET /api/lead-management/integrations/slack/share-targets",
+    "POST /api/lead-management/integrations/slack/share-targets",
+    "DELETE /api/lead-management/integrations/slack/share-targets/{surface}",
+    "GET /api/lead-management/integrations/slack/workspace",
+    "POST /api/lead-management/integrations/slack/workspace",
+    "POST /api/lead-management/integrations/slack/workspace/test",
+    "POST /api/lead-management/integrations/slack/directory/refresh",
+    "GET /api/lead-management/integrations/slack/directory",
+    "GET /api/lead-management/integrations/slack/my-status",
+    "GET /api/lead-management/integrations/slack/my-directory"
+  ],
+  "features/lead-management/server/routes/share-slack-user.ts": [
+    "GET /api/lead-management/share-slack/workspace-status",
+    "GET /api/lead-management/share-slack/my-status",
+    "GET /api/lead-management/share-slack/directory"
+  ],
+  "features/lead-management/server/routes/share.ts": [
+    "GET /api/lead-management/share/slack/preview/{surface}/{reference}",
+    "POST /api/lead-management/share/slack/{surface}/{reference}"
+  ],
+  "features/lead-management/server/routes/templates.ts": [
+    "GET /api/lead-management/templates",
+    "POST /api/lead-management/templates",
+    "POST /api/lead-management/templates/sync",
+    "GET /api/lead-management/templates/{content_sid}",
+    "POST /api/lead-management/templates/{content_sid}/submit"
+  ],
+  "features/lead-management/server/routes/slack-oauth.ts": [
+    "GET /api/lead-management/auth/{provider}/authorize-url",
+    "POST /api/lead-management/auth/{provider}/callback",
+    "POST /api/lead-management/auth/{provider}/disconnect"
+  ],
+  "features/lead-management/server/routes/google-oauth.ts": [
+    "GET /api/lead-management/auth/{provider}/authorize-url",
+    "POST /api/lead-management/auth/{provider}/callback",
+    "POST /api/lead-management/auth/{provider}/disconnect",
+    "GET /api/lead-management/auth/google/status"
+  ],
+  "features/lead-management/server/routes/parties.ts": [
+    "GET /api/lead-management/parties/duplicates",
+    "POST /api/lead-management/parties/duplicates/scan",
+    "POST /api/lead-management/parties/duplicates/{candidate_id}/dismiss",
+    "POST /api/lead-management/parties/merge"
+  ],
+  "features/lead-management/server/routes/campaigns.ts": [
+    "GET /api/lead-management/campaigns",
+    "POST /api/lead-management/campaigns",
+    "GET /api/lead-management/campaigns/audience-fields",
+    "POST /api/lead-management/campaigns/preview",
+    "POST /api/lead-management/campaigns/{campaign_id}/schedule",
+    "POST /api/lead-management/campaigns/{campaign_id}/{action}",
+    "GET /api/lead-management/campaigns/{campaign_id}",
+    "GET /api/lead-management/campaigns/{campaign_id}/recipients",
+    "GET /api/lead-management/campaigns/triggers/list",
+    "POST /api/lead-management/campaigns/triggers",
+    "PATCH /api/lead-management/campaigns/triggers/{trigger_id}",
+    "DELETE /api/lead-management/campaigns/triggers/{trigger_id}"
+  ],
+  "features/lead-management/server/routes/exotel.ts": [
+    "POST /api/lead-management/exotel/call"
+  ],
+  "features/lead-management/server/routes/media.ts": [
+    "GET /api/lead-management/media/upload-path",
+    "POST /api/lead-management/media/upload-token",
+    "GET /api/lead-management/media/folders",
+    "POST /api/lead-management/media/folders",
+    "PATCH /api/lead-management/media/folders/{folder_id}",
+    "DELETE /api/lead-management/media/folders/{folder_id}",
+    "GET /api/lead-management/media/assets",
+    "POST /api/lead-management/media/assets",
+    "PATCH /api/lead-management/media/assets/{asset_id}",
+    "DELETE /api/lead-management/media/assets/{asset_id}",
+    "GET /api/lead-management/media/proxy/{asset_id}",
+    "GET /api/lead-management/media/fetch/{asset_id}"
+  ],
+  "features/lead-management/server/routes/twilio.ts": [
+    "GET /api/lead-management/twilio/inbound-events",
+    "GET /api/lead-management/twilio/conversations",
+    "GET /api/lead-management/twilio/conversations/counts",
+    "GET /api/lead-management/twilio/conversations/{conversation_id}",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/read",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/notes",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/calls",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/assign",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/promote-to-lead",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/ai-draft",
+    "POST /api/lead-management/twilio/send",
+    "POST /api/lead-management/twilio/conversations/{conversation_id}/messages"
+  ],
+  "features/lead-management/server/routes/twilio-webhook.ts": [
+    "POST /api/lead-management/webhooks/twilio"
+  ],
+  "features/lead-management/server/routes/intake.ts": [
+    "POST /api/lead-management/leads/intake"
+  ],
+  "features/lead-management/server/routes/website-chat.ts": [
+    "POST /api/lead-management/website-chat/poll",
+    "POST /api/lead-management/website-chat/send"
+  ],
+  "features/lead-management/server/routes/gmail.ts": [
+    "POST /api/lead-management/gmail/send"
+  ],
+  "features/lead-management/server/routes/exotel-webhook.ts": [
+    "GET /api/lead-management/webhooks/exotel/status",
+    "POST /api/lead-management/webhooks/exotel/status",
+    "GET /api/lead-management/webhooks/exotel/inbound",
+    "POST /api/lead-management/webhooks/exotel/inbound"
+  ],
+  "features/lead-management/server/routes/agents.ts": [
+    "GET /api/lead-management/agents/runs",
+    "GET /api/lead-management/agents/recent",
+    "GET /api/lead-management/agents/catalog",
+    "GET /api/lead-management/agents/forecast/latest",
+    "GET /api/lead-management/agents/{key}/runs",
+    "GET /api/lead-management/agents/edify/sessions",
+    "GET /api/lead-management/agents/edify/sessions/{session_id}",
+    "PATCH /api/lead-management/agents/edify/sessions/{session_id}",
+    "DELETE /api/lead-management/agents/edify/sessions/{session_id}",
+    "PATCH /api/lead-management/agents/{key}",
+    "POST /api/lead-management/agents/scoring/score/{reference}",
+    "POST /api/lead-management/agents/nba/suggest/{reference}",
+    "POST /api/lead-management/agents/outreach/draft/{reference}",
+    "POST /api/lead-management/agents/scoring/score-all",
+    "POST /api/lead-management/agents/forecast/run",
+    "POST /api/lead-management/agents/edify/ask"
+  ]
+}

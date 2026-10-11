@@ -1,0 +1,27 @@
+/* One presentation layer for Pages Router, App Router, and portal dialogs. */
+@font-face { font-family:'Fiona Sans'; src:url('/fonts/inter-tight.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
+@font-face { font-family:'Fiona Display'; src:url('/fonts/instrument-serif.ttf') format('truetype'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Fiona Mono'; src:url('/fonts/jetbrains-mono.ttf') format('truetype'); font-weight:100 800; font-display:swap; }
+:root { --fiona-body:'Fiona Sans',sans-serif; --fiona-display:'Fiona Display',Georgia,serif; --fiona-label:'Fiona Mono',monospace; --fiona-blue:#007cb5; --fiona-cyan:#00aeef; --fiona-ink:#101c30; --fiona-muted:#526174; --fiona-border:#dceaf2; --fiona-canvas:#f5fafd; }
+body { font-family:var(--fiona-body)!important; color:var(--fiona-ink); }
+.fiona-workspace-nav a { font-family:var(--fiona-display); font-size:16px; font-weight:400; }
+.mantine-NavLink-label { font-family:var(--fiona-display); font-size:16px; font-weight:400; }
+input,select,textarea,button { font-family:var(--fiona-body); }
+h1,h2,h3,h4,h5,h6,.mantine-Title-root,.mantine-Modal-title,.mantine-Drawer-title { font-family:var(--fiona-display)!important; font-weight:400!important; font-synthesis:none; letter-spacing:-.025em; color:var(--fiona-ink); }
+h1,.mantine-Title-root:is(h1) { font-size:clamp(28px,2vw,32px); line-height:1.1; }
+h2,.mantine-Title-root:is(h2) { font-size:clamp(26px,2vw,30px); line-height:1.15; }
+h3,h4,.mantine-Modal-title,.mantine-Drawer-title { font-size:22px; line-height:1.2; }
+h5,h6 { font-size:20px; line-height:1.25; }
+.mantine-Text-root,.mantine-Input-input,.mantine-Button-root,.mantine-Tabs-tab,.mantine-Menu-item { font-family:var(--fiona-body); }
+.mantine-InputWrapper-label,table th,.mono-cap { font-family:var(--fiona-label)!important; font-size:11px; font-weight:400; letter-spacing:.07em; }
+.mantine-Input-input { border-color:var(--fiona-border); border-radius:11px; }
+.mantine-Input-input:focus { border-color:var(--fiona-cyan); box-shadow:0 0 0 3px #00aeef14; }
+.mantine-Paper-root,.mantine-Modal-content,.mantine-Menu-dropdown { border-color:var(--fiona-border); border-radius:16px; }
+.mantine-Modal-content,.mantine-Drawer-content { color:var(--fiona-ink); }
+.mantine-Button-root,.btn,.btn-primary,.btn-grad { border-radius:11px; transition:transform .16s ease,box-shadow .16s ease; }
+.btn-primary,.btn-grad { background:linear-gradient(180deg,#0095d0,#007cb5)!important; color:white; border:1px solid #007cb5; box-shadow:0 1px 0 #07577d,0 3px 7px #007cb51a; }
+.mantine-Button-root:not(:disabled):hover,.btn:not(:disabled):hover,.btn-primary:not(:disabled):hover,.btn-grad:not(:disabled):hover { transform:translateY(-1px); box-shadow:0 2px 0 #07577d24,0 4px 8px #007cb51a; }
+.mantine-Button-root:not(:disabled):active,.btn:not(:disabled):active,.btn-primary:not(:disabled):active,.btn-grad:not(:disabled):active { transform:translateY(1px); box-shadow:0 1px 0 #07577d; }
+button:focus-visible,a:focus-visible { outline:2px solid #00aeef; outline-offset:3px; }
+table th { color:var(--fiona-muted); background:#f2f9fd; }
+@media(prefers-reduced-motion:reduce) { .mantine-Button-root,.btn,.btn-primary,.btn-grad { transition:none!important; transform:none!important; } }

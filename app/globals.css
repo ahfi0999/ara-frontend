@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #101C30;
+  --ink2: #304358;
+  --mute: #526174;
+  --hint: #8899AB;
+  --paper: #ffffff;
+  --canvas: #F5FAFD;
+  --warm: #FFFFFF;
+  --warm2: #E4F5FD;
+  --rule: #DCEAF2;
+  --rule2: #C4DCE9;
+  --blue: #007CB5;
+  --violet: #008BC7;
+  --magenta: #00AEEF;
+  --ochre: #c69a3a;
+  --ok: #2e9e6a;
+  --warn: #d9534f;
+  --amber: #e08a1e;
+  --grad: linear-gradient(120deg, #007CB5 0%, #008BC7 52%, #00AEEF 100%);
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  /* --font-sans is set by next/font in layout.tsx; the stack after it is the
+     swap-in fallback. */
+  font-family: var(--font-sans), "Inter Tight", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(14, 10, 20, 0.04) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 60% 40%, #000 40%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at 60% 40%, #000 40%, transparent 85%);
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule2); border-radius: 999px; }
+
+/* Horizontal scroller with no scrollbar taking up height.
+ *
+ * Used by the leads toolbar's filter track. A classic scrollbar is laid out
+ * *inside* its container, so an 8px-tall horizontal bar makes the scroller 8px
+ * taller than the pinned buttons on either side of it — and because the row is
+ * centre-aligned, the pills inside end up sitting visibly higher than the view
+ * switcher and Export/Columns. Removing the bar keeps every zone on one line.
+ *
+ * The overflow is still reachable: trackpads scroll it natively, and the track
+ * translates a vertical wheel into horizontal scroll (see LeadsBoard). */
+.scroll-x-clean {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* legacy Edge */
+}
+.scroll-x-clean::-webkit-scrollbar { display: none; }
+
+@layer components {
+  .grad-text {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .mono-cap {
+    font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-[10px] border border-rule2 bg-paper px-4 py-[10px] text-[13px] font-semibold text-ink transition hover:bg-warm;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-[10px] border-transparent bg-ink px-4 py-[10px] text-[13px] font-semibold text-white transition hover:bg-[#241a2e];
+  }
+  .btn-grad {
+    @apply inline-flex items-center gap-2 rounded-[10px] border-0 bg-grad px-4 py-[10px] text-[13px] font-semibold text-white shadow-glow;
+  }
+  .acard {
+    @apply rounded-[14px] border border-rule bg-paper p-[18px];
+  }
+}
+
+/* Conic score rings — Tailwind can't express the dynamic conic-gradient cleanly */
+.ring-hot { background: conic-gradient(#00AEEF var(--p, 86%), #E4F5FD 0); }
+.ring-warm { background: conic-gradient(#E08A1E var(--p, 60%), #E4F5FD 0); }
+.ring-cold { background: conic-gradient(#526174 var(--p, 34%), #E4F5FD 0); }
+
+/* Timeline rail */
+.tl-rail {
+  position: relative;
+  padding-left: 30px;
+}
+.tl-rail::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  bottom: 8px;
+  width: 1.5px;
+  background: linear-gradient(180deg, var(--blue), var(--violet), var(--magenta), var(--rule));
+}
+.tl-node {
+  position: relative;
+  padding: 0 0 22px 6px;
+}
+.tl-node::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--canvas);
+  border: 2px solid var(--violet);
+}
+.tl-node.ai::before {
+  background: var(--violet);
+  box-shadow: 0 0 10px rgba(0,139,199, 0.5);
+}
+.tl-node.human::before { border-color: var(--blue); }
+
+/* NBA dark card aurora */
+.nba-aurora::before {
+  content: "";
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 300px;
+  height: 300px;
+  background: var(--grad);
+  opacity: 0.35;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.live-dot { animation: pulse-soft 2s infinite; }
+
+/* Inbound-notification toast (NotificationToaster) — slides in from the right,
+ * slides out when its 5s window ends. The bell count is separate and persists;
+ * this is only the transient popup. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(28px) scale(0.98); }
+  to   { opacity: 1; transform: translateX(0)    scale(1); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(28px); }
+}
+.toast-enter { animation: toast-in 220ms cubic-bezier(.16,1,.3,1) both; }
+.toast-leave { animation: toast-out 200ms ease-in both; }
+
+/* Rail tooltips are rendered via portal in IconRail.tsx (RailTooltip).
+ * The old .rail-tip / .rail-btn CSS classes used to live here, but they
+ * relied on absolute positioning inside the rail — which gets clipped once
+ * the rail has overflow:auto. The portal-based version doesn't need any CSS. */
