@@ -11,7 +11,6 @@ import theme from '../theme';
 import { UserProvider } from '@auth0/nextjs-auth0/client';
 import { ModalsProvider } from '@mantine/modals';
 import modals from '../lib/modals';
-import Chatwoot from '../components/Chatwoot';
 import '../styles/global.css';
 import '../styles/fiona-system.css';
 import account from '../lib/data/account';
@@ -42,7 +41,6 @@ export default function App(props: AppProps) {
               </ModalsProvider>
             </MantineProvider>
             <ReactQueryDevtools initialIsOpen={false} />
-            <Chatwoot />
           </QueryClientProvider>
         </UserProvider>
       </main>

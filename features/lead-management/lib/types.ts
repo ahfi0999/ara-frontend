@@ -501,38 +501,38 @@ export interface ForecastSnapshot {
   tokensOut: number | null;
 }
 
-// ─── Edify chat assistant ──────────────────────────────────────────────────
+// ─── Fiona chat assistant ──────────────────────────────────────────────────
 
-export type EdifyCitationKind =
+export type FionaCitationKind =
   | "lead" | "learner" | "case" | "program" | "cohort" | "user" | "agent";
 
-export interface EdifyCitation {
-  kind: EdifyCitationKind;
+export interface FionaCitation {
+  kind: FionaCitationKind;
   ref: string;
   label: string;
 }
 
-export type EdifySuggestedActionKind =
+export type FionaSuggestedActionKind =
   | "draft_outreach" | "rescore_lead" | "refresh_nba" | "rescore_all" | "run_forecast";
 
-export interface EdifySuggestedAction {
-  action: EdifySuggestedActionKind;
+export interface FionaSuggestedAction {
+  action: FionaSuggestedActionKind;
   leadNumber?: string;
   label: string;
   rationale: string;
 }
 
-export interface EdifyAnswer {
+export interface FionaAnswer {
   messageId: string;
   sessionId: string;
   question: string;
   answer: string;
-  citations: EdifyCitation[];
-  suggestedAction: EdifySuggestedAction | null;
+  citations: FionaCitation[];
+  suggestedAction: FionaSuggestedAction | null;
   askedAt: string;
 }
 
-export interface EdifySessionSummary {
+export interface FionaSessionSummary {
   id: string;
   title: string | null;
   createdAt: string;

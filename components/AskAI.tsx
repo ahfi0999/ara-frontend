@@ -36,7 +36,7 @@ function AskAI() {
     // eslint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: ['ask_ai'],
     queryFn: async () => {
-      const res = await http.post<{ answer: string }>('/api/utils/kona-ai', {
+      const res = await http.post<{ answer: string }>('/api/utils/fiona-ai', {
         question,
       });
       return res.data;

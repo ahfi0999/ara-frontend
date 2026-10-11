@@ -8,7 +8,7 @@
 //   - URLs with http(s):// or www.  → <a target="_blank" rel="noreferrer">
 //     - hostname stays visible; long paths are truncated in display but
 //       the href stays full.
-//   - Bare domains like "digitaledify.ai" are LEFT AS TEXT — the false-
+//   - Bare domains like "fionasolutions.com" are LEFT AS TEXT — the false-
 //     positive rate is too high (e.g. "test.something you'll see").
 //   - Emails → <a href="mailto:">
 //   - +E.164 phone numbers or 10+ digit runs → <a href="tel:">

@@ -26,7 +26,7 @@ export default async function BatchDetailPage({ params }: { params: Promise<{ id
           <Topbar
             crumb={
               <>
-                Edify CRM <span className="text-hint">/</span>{" "}
+                Fiona CRM <span className="text-hint">/</span>{" "}
                 <Link href="/batches" className="cursor-pointer hover:text-ink">Batches</Link>
                 <span className="text-hint">/</span> <b className="font-semibold text-ink">Not found</b>
               </>
@@ -53,7 +53,7 @@ export default async function BatchDetailPage({ params }: { params: Promise<{ id
       <Topbar
         crumb={
           <>
-            Edify CRM <span className="text-hint">/</span>{" "}
+            Fiona CRM <span className="text-hint">/</span>{" "}
             <Link href="/batches" className="cursor-pointer hover:text-ink">Batches</Link>
             <span className="text-hint">/</span> <b className="font-semibold text-ink">{detail.code ?? detail.name}</b>
           </>
