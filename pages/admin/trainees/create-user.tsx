@@ -33,6 +33,7 @@ import {
 } from '@tabler/icons-react';
 import { GetServerSidePropsContext } from 'next';
 import { normalizeRoleName } from '../../../lib/auth0/terminology';
+import TraineeProfileFields, { emptyProfile } from '../../../components/admin/TraineeProfileFields';
 
 interface Props {
   roles: { id: string; name: string }[];
@@ -42,6 +43,7 @@ export default function CreateUserPage({ roles }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [profile, setProfile] = useState({ ...emptyProfile });
 
   const [form, setForm] = useState({
     name: '',
@@ -53,6 +55,7 @@ export default function CreateUserPage({ roles }: Props) {
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
+  const isTrainee = roles.find((role) => role.id === form.roleId)?.name === 'trainee';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +63,10 @@ export default function CreateUserPage({ roles }: Props) {
     setError('');
 
     try {
-      const response = await http.post('/api/users/create', form);
+      const response = await http.post('/api/users/create', {
+        ...form,
+        ...(isTrainee ? { name: `${profile.firstName} ${profile.lastName}`, profile } : {}),
+      });
       notify({
         title: 'Success',
         message: response.data.traineeId
@@ -68,6 +74,10 @@ export default function CreateUserPage({ roles }: Props) {
           : 'User created successfully',
         type: 'success',
       });
+      if (isTrainee) {
+        await router.push(`/admin/trainees/manage-user?email=${encodeURIComponent(form.email)}`);
+        return;
+      }
       // Reset form
       setForm({
         name: '',
@@ -133,26 +143,33 @@ export default function CreateUserPage({ roles }: Props) {
 
           {/* Form Section */}
           <form onSubmit={handleSubmit}>
-            <Grid align="center" mb={20}>
-              <Grid.Col span={12} sm={4}>
-                <Text weight={600} size="sm" color="#1c2e46">
-                  Full Name <span style={{ color: 'red' }}>*</span>
-                </Text>
-              </Grid.Col>
-              <Grid.Col span={12} sm={8}>
-                <TextInput
-                  required
-                  placeholder="John Doe"
-                  icon={<IconUser size="1rem" stroke={1.5} color="#adb5bd" />}
-                  value={form.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  radius="md"
-                  styles={{
-                    input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
-                  }}
-                />
-              </Grid.Col>
-            </Grid>
+            {isTrainee && (
+              <Box mb="lg">
+                <TraineeProfileFields value={profile} onChange={setProfile} />
+              </Box>
+            )}
+            {!isTrainee && (
+              <Grid align="center" mb={20}>
+                <Grid.Col span={12} sm={4}>
+                  <Text weight={600} size="sm" color="#1c2e46">
+                    Full Name <span style={{ color: 'red' }}>*</span>
+                  </Text>
+                </Grid.Col>
+                <Grid.Col span={12} sm={8}>
+                  <TextInput
+                    required
+                    placeholder="John Doe"
+                    icon={<IconUser size="1rem" stroke={1.5} color="#adb5bd" />}
+                    value={form.name}
+                    onChange={(e) => handleChange('name', e.target.value)}
+                    radius="md"
+                    styles={{
+                      input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
+                    }}
+                  />
+                </Grid.Col>
+              </Grid>
+            )}
 
             <Grid align="center" mb={20}>
               <Grid.Col span={12} sm={4}>
@@ -198,7 +215,8 @@ export default function CreateUserPage({ roles }: Props) {
                 <Group spacing={6} mt={6}>
                   <IconInfoCircle size="0.9rem" color="#339af0" stroke={1.5} />
                   <Text size="xs" color="dimmed" weight={500}>
-                    The user will be required to change this password on first login.
+                    Share credentials securely. The user can reset the password from the sign-in
+                    page.
                   </Text>
                 </Group>
               </Grid.Col>
@@ -255,7 +273,10 @@ export const getServerSideProps = withPageAuthRequired({
     // You can secure this page using the same permission as import users
     await checkAuthorizationForPage(context, 'create:users');
 
-    const roles = await backendForPage<{ id: string; name: string }[]>(context, '/api/lms/users/role-options');
+    const roles = await backendForPage<{ id: string; name: string }[]>(
+      context,
+      '/api/lms/users/role-options'
+    );
     return { props: { roles } };
   },
 });

@@ -9,7 +9,7 @@ const colors: Record<UserStatus, string> = {
   Blocked: 'red',
 };
 export const STATUS_HELP =
-  'Blocked: blocked account. Trainees: Active with a current enrollment; Completed when all enrollments are completed; otherwise Inactive. Trainers: Active or Inactive by profile; completion is not tracked.';
+  'Blocked: identity block or expired access with no current enrollment. Manual holds are Inactive. Trainees are Active with current enrollment; Completed uses existing course-completion records. Trainers use their profile status.';
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {
   return (

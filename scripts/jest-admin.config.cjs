@@ -4,6 +4,6 @@ module.exports = {
   watchman: false,
   testEnvironment: 'jsdom',
   moduleFileExtensions: ['js', 'jsx', 'ts', 'tsx', 'json', 'node', 'cjs'],
-  testMatch: ['<rootDir>/scripts/__tests__/admin-navigation.test.cjs'],
+  testMatch: ['<rootDir>/scripts/__tests__/admin-*.test.cjs'],
   transform: { '^.+\\.tsx?$': '<rootDir>/scripts/jest-ts-transform.cjs' },
 };

@@ -9,75 +9,173 @@ export type DashboardOverview = {
   month: string;
   timezone: string;
   trainee: { total: number; active: number; enrolled: number; expiring: number };
-  trainer: { metricsConfirmed: boolean; total: number; active: number; assigned: number; unassigned: number };
+  trainer: {
+    metricsConfirmed: boolean;
+    total: number;
+    active: number;
+    assigned: number;
+    unassigned: number;
+  };
   batch: { total: number; ongoing: number; upcoming: number; completed: number };
   course: { total: number; active: number; archived: number; enrolled: number };
 };
 export type DashboardStats = {
-  totalTrainees: number; activeTrainees: number; enrolledThisWeek: number;
-  completions: number; trainingCertificatesIssued: number; expiringSoon: number;
+  totalTrainees: number;
+  activeTrainees: number;
+  enrolledThisWeek: number;
+  completions: number;
+  trainingCertificatesIssued: number;
+  expiringSoon: number;
   totalTrainingPrograms: number;
-  trends: Record<'totalTrainees' | 'activeTrainees' | 'enrolledThisWeek' | 'completions' | 'trainingCertificatesIssued', Trend>;
+  trends: Record<
+    | 'totalTrainees'
+    | 'activeTrainees'
+    | 'enrolledThisWeek'
+    | 'completions'
+    | 'trainingCertificatesIssued',
+    Trend
+  >;
 };
 export type Activity = {
-  id: number; userId: string; name: string | null; email: string | null;
-  trainingProgramId: number; trainingProgramTitle: string; status: EnrollmentStatus;
-  progressPct: number; enrolledAt: string; completedAt: string | null;
+  id: number;
+  userId: string;
+  name: string | null;
+  email: string | null;
+  trainingProgramId: number;
+  trainingProgramTitle: string;
+  status: EnrollmentStatus;
+  progressPct: number;
+  enrolledAt: string;
+  completedAt: string | null;
 };
 export type Breakdown = {
-  total: number; completionRate: number | null;
-  active: { count: number; pct: number }; completed: { count: number; pct: number };
-  expired: { count: number; pct: number }; cancelled: { count: number; pct: number };
+  total: number;
+  completionRate: number | null;
+  active: { count: number; pct: number };
+  completed: { count: number; pct: number };
+  expired: { count: number; pct: number };
+  cancelled: { count: number; pct: number };
 };
 export type Analytics = {
-  totalWatchHours: number; trainingCertificatesIssued: number;
-  activeLast30: number; completionRate: number | null;
+  totalWatchHours: number;
+  trainingCertificatesIssued: number;
+  activeLast30: number;
+  completionRate: number | null;
 };
 export type TopTrainingProgram = {
-  id: number; title: string; enrolled: number; completions: number; completionPct: number;
+  id: number;
+  title: string;
+  enrolled: number;
+  completions: number;
+  completionPct: number;
 };
 export type ReportsResponse = { analytics: Analytics; trainingPrograms: TopTrainingProgram[] };
 export type AdminTrainingProgram = {
-  id: number; title: string; archived: boolean; updatedAt: string;
-  moduleCount: number; enrolled: number; completions: number; avgProgress: number;
+  id: number;
+  title: string;
+  archived: boolean;
+  updatedAt: string;
+  moduleCount: number;
+  enrolled: number;
+  completions: number;
+  avgProgress: number;
 };
-export type AdminProgramContent = Omit<TrainingProgram, 'modules' | 'trainingTasks' | 'resumeFiles'> & {
+export type AdminProgramContent = Omit<
+  TrainingProgram,
+  'modules' | 'trainingTasks' | 'resumeFiles'
+> & {
   modules: (Module & { updatedAt: string; _count: { topics: number } })[];
 };
 export type TraineeDirectoryEntry = {
-  id: string; traineeId: string | null; name: string; email: string;
-  enrolled: number; trainingCertificates: number; progressPct: number;
+  id: string;
+  traineeId: string | null;
+  name: string;
+  email: string;
+  enrolled: number;
+  trainingCertificates: number;
+  progressPct: number;
   status: UserStatus;
-  hasActive: boolean; lastActiveAt: string | null;
+  identityBlocked?: boolean;
+  hasActive: boolean;
+  lastActiveAt: string | null;
 };
 export type TrainerOverview = {
   profile: { name: string; bio: string; expertise: string[] } | null;
-  programs: { id: number; title: string; trainees: {
-    userId: string; name: string; progressPct: number; status: EnrollmentStatus; batchName: string | null;
-  }[] }[];
+  programs: {
+    id: number;
+    title: string;
+    trainees: {
+      userId: string;
+      name: string;
+      progressPct: number;
+      status: EnrollmentStatus;
+      batchName: string | null;
+    }[];
+  }[];
 };
 export type TraineeTrainingProgram = {
-  enrollmentId: number; trainingProgramId: number; title: string; description: string; picture: string;
-  status: EnrollmentStatus; progressPct: number; moduleCount: number; topicCount: number; topicsCompleted: number;
-  enrolledAt: string; startedAt: string | null; completedAt: string | null; expiresAt: string | null;
-  trainingCertificateSerial: string | null; trainingCertificateIssuedAt: string | null;
+  accessRestricted?: boolean;
+  enrollmentId: number;
+  trainingProgramId: number;
+  title: string;
+  description: string;
+  picture: string;
+  status: EnrollmentStatus;
+  progressPct: number;
+  moduleCount: number;
+  topicCount: number;
+  topicsCompleted: number;
+  enrolledAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  expiresAt: string | null;
+  trainingCertificateSerial: string | null;
+  trainingCertificateIssuedAt: string | null;
 };
 export type TraineeStats = {
-  totalTrainingPrograms: number; inProgress: number; completed: number;
-  trainingCertificates: number; hoursWatched: number; lastActivityAt: string | null;
+  totalTrainingPrograms: number;
+  inProgress: number;
+  completed: number;
+  trainingCertificates: number;
+  hoursWatched: number;
+  lastActivityAt: string | null;
 };
 export type ResumeTarget = {
-  trainingProgramId: number; title: string; picture: string; progressPct: number;
-  resumeTopicId: number | null; resumeTopicTitle: string | null; resumeModuleTitle: string | null;
+  trainingProgramId: number;
+  title: string;
+  picture: string;
+  progressPct: number;
+  resumeTopicId: number | null;
+  resumeTopicTitle: string | null;
+  resumeModuleTitle: string | null;
   lastPositionSec: number;
 } | null;
 export type TrainingProgress = {
-  trainingProgramId: number; title: string; description: string; status: EnrollmentStatus;
-  progressPct: number; completedAt: string | null;
-  modules: { id: number; title: string; topicCount: number; completedCount: number;
-    allComplete: boolean; inProgress: boolean;
-    topics: { id: number; title: string; completed: boolean; started: boolean; secondsWatched: number }[];
+  trainingProgramId: number;
+  title: string;
+  description: string;
+  status: EnrollmentStatus;
+  progressPct: number;
+  completedAt: string | null;
+  modules: {
+    id: number;
+    title: string;
+    topicCount: number;
+    completedCount: number;
+    allComplete: boolean;
+    inProgress: boolean;
+    topics: {
+      id: number;
+      title: string;
+      completed: boolean;
+      started: boolean;
+      secondsWatched: number;
+    }[];
   }[];
-  topicCount: number; topicsCompleted: number; topicsRemaining: number; hoursWatched: number;
-  trainingCertificateSerial: string | null; nextTopicId: number | null;
+  topicCount: number;
+  topicsCompleted: number;
+  topicsRemaining: number;
+  hoursWatched: number;
+  trainingCertificateSerial: string | null;
+  nextTopicId: number | null;
 };

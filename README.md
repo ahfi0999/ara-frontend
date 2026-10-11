@@ -45,6 +45,27 @@ AWS bucket/region here describe public image hosts; no AWS access keys are requi
 
 ## Checks and production
 
+### Trainee management
+
+Open **Admin → Trainee directory → Manage**, or create a trainee to continue
+directly to their management page. Required profile fields are First Name,
+Last Name, Date of Birth, Gender, Nationality and Country. Existing trainee IDs
+are preserved pending confirmation of the new country-based ID numbering policy.
+
+The page supports course/batch assignment, six-calendar-month access for new
+enrollments, dated renewals, batch changes and manual access holds with reasons.
+Expiry dates are exclusive at 00:00 UTC. Payment holds remain manual. Renewal
+does not remove a hold or identity block; review those separately.
+
+Deploy the backend's `20261011_trainee_access.sql` migration before using this UI.
+Run `npm run test:admin` for the profile, enrollment, renewal and navigation UI tests.
+
+Browser acceptance: create a disposable trainee; assign a course and matching
+batch; sign in as that trainee and check playback; apply a manual hold and verify
+the course page denies access after refresh; remove the hold and verify access
+returns. Use the isolated backend tests for expiry/renewal boundary cases without
+altering live user dates. Verify real Vimeo playback on the deployment network.
+
 ```sh
 npm run check:boundaries
 npm run jest -- --runInBand

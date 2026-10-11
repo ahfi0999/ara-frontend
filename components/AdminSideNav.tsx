@@ -137,37 +137,29 @@ type NavSection = {
 
 const sections: NavSection[] = [
   {
-    label: 'Overview',
-    items: [{ label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' }],
-  },
-  {
-    label: 'Trainee',
+    label: 'Main',
     items: [
-      { label: 'Trainees', icon: IconUsers, href: '/admin/trainee-directory' },
-      { label: 'Create User', icon: IconUsers, href: '/admin/trainees/create-user' },
-      { label: 'Manage User', icon: IconUserShield, href: '/admin/trainees/manage-user' },
-    ],
-  },
-  {
-    label: 'Trainer',
-    items: [{ label: 'Trainers', icon: IconUsers, href: '/admin/trainers' }],
-  },
-  {
-    label: 'Batch',
-    items: [
+      { label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' },
+      {
+        label: 'Trainees',
+        icon: IconUsers,
+        sub: [
+          { label: 'All Trainees', href: '/admin/trainees/manage-user' },
+          { label: 'Trainee Directory', href: '/admin/trainee-directory' },
+          { label: 'Create User', href: '/admin/trainees/create-user' },
+        ],
+      },
+      { label: 'Batch Management', icon: IconStack2, href: '/admin/training-batches' },
       { label: 'Batches', icon: IconStack2, href: '/admin/batches' },
-      { label: 'Bulk Enrollment', icon: IconUsers, href: '/admin/training-batches' },
+      { label: 'Courses', icon: IconBook2, href: '/admin/training-programs' },
+      { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
     ],
-  },
-  {
-    label: 'Course',
-    items: [{ label: 'Courses', icon: IconBook2, href: '/admin/training-programs' }],
   },
   {
     label: 'Management',
     items: [
-      { label: 'Client', icon: IconAddressBook, href: '/admin/crm' },
-      { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
+      { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
+      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
       { label: 'Lead Management', icon: IconUsers, href: '/admin/lead-management' },
       // A "Certificates" item pointed at /admin/certificates, which does not
       // exist. Restore it when that page is built.

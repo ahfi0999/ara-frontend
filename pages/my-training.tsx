@@ -79,8 +79,11 @@ function TrainingProgramThumb({
 export default function MyTrainingPage({ trainingPrograms }: Props) {
   const [activeTab, setActiveTab] = useState<string | null>('in-progress');
 
-  const inProgress = trainingPrograms.filter((c) => c.status === 'ACTIVE');
+  const inProgress = trainingPrograms.filter((c) => c.status === 'ACTIVE' && !c.accessRestricted);
   const completed = trainingPrograms.filter((c) => c.status === 'COMPLETED');
+  const unavailable = trainingPrograms.filter(
+    (c) => c.accessRestricted && c.status !== 'COMPLETED'
+  );
 
   return (
     <FionaLayout
@@ -102,7 +105,30 @@ export default function MyTrainingPage({ trainingPrograms }: Props) {
             <Tabs.Tab value="completed" icon={<IconAward size={16} />}>
               Completed ({completed.length})
             </Tabs.Tab>
+            <Tabs.Tab value="unavailable">Access unavailable ({unavailable.length})</Tabs.Tab>
           </Tabs.List>
+          <Tabs.Panel value="unavailable" pt="xl">
+            <Stack>
+              {unavailable.length ? (
+                unavailable.map((course) => (
+                  <Card key={course.enrollmentId} withBorder radius="md" p="lg">
+                    <Text weight={600}>{course.title}</Text>
+                    <Text size="sm" color="dimmed">
+                      Access is paused, expired, cancelled, or the course is archived. Contact your
+                      administrator to review access.
+                    </Text>
+                    {course.expiresAt && (
+                      <Text size="xs" mt="xs">
+                        Expiry (UTC): {course.expiresAt.slice(0, 10)}
+                      </Text>
+                    )}
+                  </Card>
+                ))
+              ) : (
+                <EmptyState message="No unavailable courses." />
+              )}
+            </Stack>
+          </Tabs.Panel>
 
           {/* In Progress */}
           <Tabs.Panel value="in-progress" pt="xl">
@@ -288,9 +314,9 @@ export const getServerSideProps = withPageAuthRequired({
 
     if (!userId) return { props: { trainingPrograms: [] } };
 
-    const { trainingPrograms } = await backendForPage<{ trainingPrograms: TraineeTrainingProgram[] }>(
-      context, '/api/lms/trainee/dashboard'
-    );
+    const { trainingPrograms } = await backendForPage<{
+      trainingPrograms: TraineeTrainingProgram[];
+    }>(context, '/api/lms/trainee/dashboard');
     return { props: { trainingPrograms } };
   },
 });

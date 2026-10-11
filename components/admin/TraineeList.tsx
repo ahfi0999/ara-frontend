@@ -65,7 +65,7 @@ export default function TraineeList({
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
   const visible = filtered.slice((currentPage - 1) * 10, currentPage * 10);
   async function toggleBlocked(row: TraineeDirectoryEntry) {
-    const blocked = row.status !== 'Blocked';
+    const blocked = !(row.identityBlocked ?? row.status === 'Blocked');
     if (
       !window.confirm(
         `${blocked ? 'Block' : 'Unblock'} ${
@@ -217,12 +217,12 @@ export default function TraineeList({
                           <Button
                             size="xs"
                             variant="subtle"
-                            color={row.status === 'Blocked' ? 'blue' : 'red'}
+                            color={row.identityBlocked ?? row.status === 'Blocked' ? 'blue' : 'red'}
                             loading={pendingId === row.id}
                             disabled={pendingId !== null}
                             onClick={() => toggleBlocked(row)}
                           >
-                            {row.status === 'Blocked' ? 'Unblock' : 'Block'}
+                            {row.identityBlocked ?? row.status === 'Blocked' ? 'Unblock' : 'Block'}
                           </Button>
                         </Group>
                       </td>

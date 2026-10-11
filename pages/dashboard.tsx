@@ -32,7 +32,6 @@ import FionaLayout from '../components/FionaLayout';
 import type { TraineeTrainingProgram, TraineeStats, ResumeTarget } from '../types/backend';
 import { backendForPage } from '../lib/backend';
 
-
 interface DashboardProps {
   trainingPrograms: TraineeTrainingProgram[];
   stats: TraineeStats;
@@ -362,7 +361,9 @@ export default function TraineeDashboard({
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
                       }}
                     >
-                      {trainingProgram.status}
+                      {trainingProgram.accessRestricted
+                        ? 'Access unavailable'
+                        : trainingProgram.status}
                     </Badge>
                   </Card.Section>
 
@@ -407,17 +408,23 @@ export default function TraineeDashboard({
                         </Text>
                       </Group>
 
-                      <Button
-                        component={Link}
-                        href={`/training-program/${trainingProgram.trainingProgramId}`}
-                        size="xs"
-                        radius="sm"
-                        color="indigo"
-                        variant="light"
-                        rightIcon={<IconArrowRight size={14} />}
-                      >
-                        Resume
-                      </Button>
+                      {trainingProgram.accessRestricted ? (
+                        <Text size="xs" color="orange">
+                          Contact admin to review access
+                        </Text>
+                      ) : (
+                        <Button
+                          component={Link}
+                          href={`/training-program/${trainingProgram.trainingProgramId}`}
+                          size="xs"
+                          radius="sm"
+                          color="indigo"
+                          variant="light"
+                          rightIcon={<IconArrowRight size={14} />}
+                        >
+                          Resume
+                        </Button>
+                      )}
                     </Group>
                   </Stack>
                 </Card>
@@ -462,7 +469,8 @@ export const getServerSideProps = withPageAuthRequired({
     }
 
     const data = await backendForPage<Omit<DashboardProps, 'userName'>>(
-      context, '/api/lms/trainee/dashboard'
+      context,
+      '/api/lms/trainee/dashboard'
     );
 
     return {
