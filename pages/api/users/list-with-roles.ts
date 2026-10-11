@@ -8,5 +8,6 @@ export default backendApi(
       role: String(req.query.role || ''),
       ...(req.query.status ? { status: String(req.query.status) } : {}),
     }),
-  ['GET']
+  ['GET'],
+  { timeoutMs: 60000 }
 );

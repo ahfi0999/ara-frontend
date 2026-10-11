@@ -12,7 +12,7 @@ export function ComingSoon({
   return (
     <>
       <Topbar
-        crumb={<>Edify CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">{title}</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">{title}</b></>}
         status="Coming soon"
       />
 

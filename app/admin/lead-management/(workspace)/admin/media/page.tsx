@@ -13,7 +13,7 @@ export default async function AdminMediaPage() {
     <>
       <Topbar
         crumb={
-          <>Edify CRM <span className="text-hint">/</span> Admin <span className="text-hint">/</span>{" "}
+          <>Fiona CRM <span className="text-hint">/</span> Admin <span className="text-hint">/</span>{" "}
           <b className="font-semibold text-ink">Media library</b></>
         }
         status="Storage"

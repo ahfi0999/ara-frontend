@@ -565,7 +565,7 @@ export default function UsersRolesPage() {
             ))}
             {(rolesQuery.data ?? []).length === 0 && (
               <Text size="sm" color="dimmed">
-                No roles found in Auth0.
+                {rolesQuery.isError ? 'Unable to load roles. Please refresh and try again.' : 'No roles found.'}
               </Text>
             )}
           </Group>
@@ -670,7 +670,7 @@ export default function UsersRolesPage() {
                       <Stack align="center" spacing="xs">
                         <IconUsers size={36} color="#9aa0a6" />
                         <Text color="dimmed" size="sm">
-                          No users found
+                          {usersQuery.isError ? 'Unable to load users. Please refresh and try again.' : 'No users found'}
                         </Text>
                         {hasFilters && (
                           <Button size="xs" variant="subtle" onClick={clearFilters}>

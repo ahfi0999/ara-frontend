@@ -277,16 +277,16 @@
     "GET /api/lead-management/agents/catalog",
     "GET /api/lead-management/agents/forecast/latest",
     "GET /api/lead-management/agents/{key}/runs",
-    "GET /api/lead-management/agents/edify/sessions",
-    "GET /api/lead-management/agents/edify/sessions/{session_id}",
-    "PATCH /api/lead-management/agents/edify/sessions/{session_id}",
-    "DELETE /api/lead-management/agents/edify/sessions/{session_id}",
+    "GET /api/lead-management/agents/fiona/sessions",
+    "GET /api/lead-management/agents/fiona/sessions/{session_id}",
+    "PATCH /api/lead-management/agents/fiona/sessions/{session_id}",
+    "DELETE /api/lead-management/agents/fiona/sessions/{session_id}",
     "PATCH /api/lead-management/agents/{key}",
     "POST /api/lead-management/agents/scoring/score/{reference}",
     "POST /api/lead-management/agents/nba/suggest/{reference}",
     "POST /api/lead-management/agents/outreach/draft/{reference}",
     "POST /api/lead-management/agents/scoring/score-all",
     "POST /api/lead-management/agents/forecast/run",
-    "POST /api/lead-management/agents/edify/ask"
+    "POST /api/lead-management/agents/fiona/ask"
   ]
 }

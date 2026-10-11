@@ -12,9 +12,9 @@ import {
   runForecast,
   runOutreachDraft,
 } from "@crm/lib/api";
-import type { EdifyAnswer as TEdifyAnswer, EdifyCitation } from "@crm/lib/types";
+import type { FionaAnswer as TFionaAnswer, FionaCitation } from "@crm/lib/types";
 
-const CITATION_STYLES: Record<EdifyCitation["kind"], { bg: string; text: string }> = {
+const CITATION_STYLES: Record<FionaCitation["kind"], { bg: string; text: string }> = {
   lead:    { bg: "bg-[rgba(0,174,239,.10)]", text: "text-brand-magenta" },
   learner: { bg: "bg-[rgba(46,158,106,.10)]", text: "text-state-ok" },
   case:    { bg: "bg-[rgba(224,138,30,.12)]", text: "text-state-amber" },
@@ -24,7 +24,7 @@ const CITATION_STYLES: Record<EdifyCitation["kind"], { bg: string; text: string 
   agent:   { bg: "bg-[rgba(0,139,199,.08)]", text: "text-brand-violet" },
 };
 
-function citationHref(c: EdifyCitation): string | null {
+function citationHref(c: FionaCitation): string | null {
   switch (c.kind) {
     case "lead":    return `/records/${c.ref}`;
     case "learner": return `/learners/${c.ref}`;
@@ -37,7 +37,7 @@ function citationHref(c: EdifyCitation): string | null {
   }
 }
 
-export function EdifyAnswer({ entry }: { entry: TEdifyAnswer }) {
+export function FionaAnswer({ entry }: { entry: TFionaAnswer }) {
   const router = useRouter();
   const [actionPhase, setActionPhase] = useState<"idle" | "running" | "done" | "error">("idle");
   const [actionError, setActionError] = useState<string | null>(null);

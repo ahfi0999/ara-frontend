@@ -5,10 +5,10 @@ import { isAllowedMutation } from './beta-session';
 /** Only verified native replacements go through this bridge. Other CRM routes keep their existing handler. */
 export function isNativeLeadPath(path: string, method = 'GET'): boolean {
   if (method === 'GET' && /^\/health\/?$/.test(path)) return true;
-  if (method === 'GET' && /^\/agents\/(?:runs|recent|catalog|forecast\/latest|[^/]+\/runs|edify\/sessions(?:\/[0-9a-fA-F-]{36})?)\/?$/.test(path)) return true;
-  if (['PATCH', 'DELETE'].includes(method) && /^\/agents\/edify\/sessions\/[0-9a-fA-F-]{36}\/?$/.test(path)) return true;
+  if (method === 'GET' && /^\/agents\/(?:runs|recent|catalog|forecast\/latest|[^/]+\/runs|fiona\/sessions(?:\/[0-9a-fA-F-]{36})?)\/?$/.test(path)) return true;
+  if (['PATCH', 'DELETE'].includes(method) && /^\/agents\/fiona\/sessions\/[0-9a-fA-F-]{36}\/?$/.test(path)) return true;
   if (method === 'PATCH' && /^\/agents\/[^/]+\/?$/.test(path)) return true;
-  if (method === 'POST' && /^\/agents\/(?:scoring\/(?:score-all|score\/[^/]+)|nba\/suggest\/[^/]+|outreach\/draft\/[^/]+|forecast\/run|edify\/ask)\/?$/.test(path)) return true;
+  if (method === 'POST' && /^\/agents\/(?:scoring\/(?:score-all|score\/[^/]+)|nba\/suggest\/[^/]+|outreach\/draft\/[^/]+|forecast\/run|fiona\/ask)\/?$/.test(path)) return true;
   if (['GET', 'POST'].includes(method) && /^\/webhooks\/exotel\/(?:status|inbound)\/?$/.test(path)) return true;
   if (method === 'POST' && /^\/gmail\/send\/?$/.test(path)) return true;
   if (method === 'POST' && /^\/(?:leads\/intake|website-chat\/(?:poll|send))\/?$/.test(path)) return true;

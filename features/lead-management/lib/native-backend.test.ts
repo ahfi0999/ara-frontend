@@ -25,7 +25,7 @@ test('only explicitly migrated route families use the native bridge', () => {
   expect(isNativeLeadPath('/programs/12345678-1234-1234-1234-123456789012')).toBe(true);
   expect(isNativeLeadPath('/programs/12345678-1234-1234-1234-123456789012/delete-all')).toBe(false);
   expect(isNativeLeadPath('/agents')).toBe(false);
-  expect(isNativeLeadPath('/agents/edify/ask', 'POST')).toBe(true);
+  expect(isNativeLeadPath('/agents/fiona/ask', 'POST')).toBe(true);
   expect(isNativeLeadPath('/agents/forecast/run', 'POST')).toBe(true);
   expect(isNativeLeadPath('/media/upload-token', 'POST')).toBe(true);
   expect(isNativeLeadPath('/media/assets', 'POST')).toBe(true);

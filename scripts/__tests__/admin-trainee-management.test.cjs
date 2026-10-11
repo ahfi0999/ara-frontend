@@ -128,10 +128,11 @@ test('course selection filters batches and enrollment sends the selected IDs', a
 test('manual hold needs confirmation and sends a reason without touching expiry', async () => {
   mount();
   jest.spyOn(window, 'confirm').mockReturnValue(true);
-  fireEvent.change(await screen.findByLabelText('Reason for access change'), {
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Reason for access change' }), {
     target: { value: 'Payment review' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Place on hold' }));
+  expect(window.confirm).toHaveBeenCalledTimes(1);
   await waitFor(() =>
     expect(fetch).toHaveBeenCalledWith(
       '/api/admin/trainee-management/hold',
@@ -163,7 +164,7 @@ test('renewal preserves the identity-block warning and reports API errors', asyn
   fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
   expect(screen.getByText(/Holds and identity blocks stay in place/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/^New expiry date/), { target: { value: '2028-01-01' } });
-  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Renewed' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Renewed' } });
   fetch.mockImplementation(async () => ({
     ok: false,
     json: async () => ({ message: 'This batch is full' }),

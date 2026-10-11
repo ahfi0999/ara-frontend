@@ -1,20 +1,20 @@
 "use client";
 
-// Full Edify chat page — Claude-like layout: sidebar of past sessions on the
+// Full Fiona chat page — Claude-like layout: sidebar of past sessions on the
 // left, current conversation on the right. Sessions persist in the DB.
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@crm/components/ui/Icon";
 import { cn } from "@crm/lib/cn";
 import {
-  askEdify,
-  deleteEdifySession,
-  getEdifySession,
-  getEdifySessions,
-  renameEdifySession,
+  askFiona,
+  deleteFionaSession,
+  getFionaSession,
+  getFionaSessions,
+  renameFionaSession,
 } from "@crm/lib/api";
-import { EdifyAnswer as EdifyAnswerCard } from "@crm/components/agents/EdifyAnswer";
-import type { EdifyAnswer, EdifySessionSummary } from "@crm/lib/types";
+import { FionaAnswer as FionaAnswerCard } from "@crm/components/agents/FionaAnswer";
+import type { FionaAnswer, FionaSessionSummary } from "@crm/lib/types";
 
 const QUICK_PROMPTS = [
   "How many hot leads do we have?",
@@ -25,20 +25,20 @@ const QUICK_PROMPTS = [
 ];
 
 interface Props {
-  initialSessions: EdifySessionSummary[];
+  initialSessions: FionaSessionSummary[];
   initialActiveId: string | null;
-  initialMessages: EdifyAnswer[];
+  initialMessages: FionaAnswer[];
 }
 
-export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }: Props) {
-  const [sessions, setSessions] = useState<EdifySessionSummary[]>(initialSessions);
+export function FionaPanel({ initialSessions, initialActiveId, initialMessages }: Props) {
+  const [sessions, setSessions] = useState<FionaSessionSummary[]>(initialSessions);
   const [activeId, setActiveId] = useState<string | null>(initialActiveId);
-  const [messages, setMessages] = useState<EdifyAnswer[]>(initialMessages);
+  const [messages, setMessages] = useState<FionaAnswer[]>(initialMessages);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   // The user's just-asked question, shown as a pending bubble while we wait
   // for the assistant. Kept separate from `messages` so we don't have to fake
-  // an EdifyAnswer with empty fields in the list.
+  // an FionaAnswer with empty fields in the list.
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [editingLatest, setEditingLatest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
     cancelPending();
     setError(null);
     try {
-      const data = await getEdifySession(id);
+      const data = await getFionaSession(id);
       if (!data) {
         // Session missing on server — drop from list.
         setSessions((s) => s.filter((x) => x.id !== id));
@@ -98,7 +98,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
     setBusy(false);
   }
 
-  // Core ask-Edify flow. `dropLast` is set by the edit-and-resend path so the
+  // Core ask-Fiona flow. `dropLast` is set by the edit-and-resend path so the
   // previous Q+A is replaced rather than appended-to.
   async function submit(question: string, opts: { dropLast?: boolean } = {}) {
     const text = question.trim();
@@ -115,7 +115,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      const out = await askEdify(text, activeId, ctrl.signal);
+      const out = await askFiona(text, activeId, ctrl.signal);
       // If a different request landed first, ignore late results.
       if (abortRef.current !== ctrl) return;
       setMessages((m) => [...m, out]);
@@ -124,7 +124,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
         setActiveId(out.sessionId);
         // Refresh the sidebar list so the new (or freshly-touched) session
         // bubbles to the top.
-        const list = await getEdifySessions(50);
+        const list = await getFionaSessions(50);
         setSessions(list);
       } else {
         // Touch last_at locally for instant ordering.
@@ -162,7 +162,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
     const trimmed = next.trim();
     if (!trimmed) return;
     try {
-      await renameEdifySession(id, trimmed);
+      await renameFionaSession(id, trimmed);
       setSessions((s) => s.map((x) => (x.id === id ? { ...x, title: trimmed } : x)));
     } catch (err) {
       setError((err as Error).message);
@@ -172,7 +172,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
   async function onDelete(id: string) {
     if (!confirm("Delete this chat? This can't be undone.")) return;
     try {
-      await deleteEdifySession(id);
+      await deleteFionaSession(id);
       setSessions((s) => s.filter((x) => x.id !== id));
       if (activeId === id) startNewChat();
     } catch (err) {
@@ -269,7 +269,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
           {messages.length === 0 && !pendingQuestion ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="font-serif text-[26px] leading-tight tracking-[-.01em]">
-                Ask Edify anything about your CRM.
+                Ask Fiona anything about your CRM.
               </div>
               <p className="mt-2 max-w-[460px] text-[13px] text-mute">
                 Reads leads, trainees, cases, batches, programs, users, agents — everything in your tenant.
@@ -294,7 +294,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
                 const isLatest = i === messages.length - 1;
                 const editable = isLatest && !busy && !pendingQuestion;
                 return (
-                  <EdifyMessageCard
+                  <FionaMessageCard
                     key={entry.messageId}
                     entry={entry}
                     editable={editable}
@@ -326,7 +326,7 @@ export function EdifyPanel({ initialSessions, initialActiveId, initialMessages }
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={messages.length === 0 ? "Ask Edify anything…" : "Ask a follow-up…"}
+              placeholder={messages.length === 0 ? "Ask Fiona anything…" : "Ask a follow-up…"}
               disabled={busy}
               className="flex-1 rounded-[12px] border border-rule bg-paper px-4 py-2.5 text-[13.5px] text-ink placeholder:text-hint focus:border-brand-violet focus:outline-none focus:ring-2 focus:ring-brand-violet/20 disabled:opacity-60"
             />
@@ -375,12 +375,12 @@ function Spinner() {
   );
 }
 
-// Wrapper around EdifyAnswerCard that lets the user edit + resend the LATEST
+// Wrapper around FionaAnswerCard that lets the user edit + resend the LATEST
 // question. We render either the card or an in-place editor for the question.
-function EdifyMessageCard({
+function FionaMessageCard({
   entry, editable, isEditing, onStartEdit, onCancelEdit, onSubmitEdit,
 }: {
-  entry: EdifyAnswer;
+  entry: FionaAnswer;
   editable: boolean;
   isEditing: boolean;
   onStartEdit: () => void;
@@ -423,14 +423,14 @@ function EdifyMessageCard({
   }
 
   return (
-    <div className="group/edify relative">
-      <EdifyAnswerCard entry={entry} />
+    <div className="group/fiona relative">
+      <FionaAnswerCard entry={entry} />
       {editable && (
         <button
           type="button"
           onClick={onStartEdit}
           title="Edit & resend"
-          className="absolute right-3 top-3 rounded-md border border-rule bg-paper px-2 py-0.5 text-[10.5px] font-semibold text-mute opacity-0 transition hover:border-brand-violet hover:text-brand-violet group-hover/edify:opacity-100"
+          className="absolute right-3 top-3 rounded-md border border-rule bg-paper px-2 py-0.5 text-[10.5px] font-semibold text-mute opacity-0 transition hover:border-brand-violet hover:text-brand-violet group-hover/fiona:opacity-100"
         >
           Edit
         </button>
@@ -453,7 +453,7 @@ function PendingTurn({ question }: { question: string }) {
         <div className="flex-1 space-y-2 pt-0.5">
           <div className="flex items-center gap-2 text-[12.5px] text-mute">
             <Spinner />
-            <span>Edify is thinking…</span>
+            <span>Fiona is thinking…</span>
           </div>
           <div className="h-2.5 w-[78%] animate-pulse rounded bg-warm2" />
           <div className="h-2.5 w-[64%] animate-pulse rounded bg-warm2" />
