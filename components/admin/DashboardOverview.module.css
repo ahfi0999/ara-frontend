@@ -37,6 +37,13 @@
   border-radius: 26px;
   background: linear-gradient(145deg, #fff, var(--tint));
   box-shadow: inset 0 1px 0 #fff, 0 4px 0 #dfe7ec, 0 12px 28px -18px #304b70;
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.section:hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 rgba(var(--accent-rgb), 0.12),
+    0 18px 34px -18px rgba(var(--accent-rgb), 0.4);
 }
 .violet {
   --accent: #6935aa;
@@ -160,24 +167,30 @@
   height: 3px;
   border-radius: 0 0 6px 6px;
   background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.65), rgba(var(--accent-rgb), 0.12));
+  transition: height 220ms ease;
 }
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(var(--accent-rgb), 0.55);
-    box-shadow: inset 0 1px 0 #fff, 0 4px 0 rgba(var(--accent-rgb), 0.1),
-      0 16px 28px -12px rgba(var(--accent-rgb), 0.35);
-  }
-  .manage:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 12px rgba(var(--accent-rgb), 0.12);
-  }
+.card:hover {
+  z-index: 1;
+  transform: translateY(-6px) scale(1.015);
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(var(--accent-rgb), 0.12),
+    0 18px 30px -10px rgba(var(--accent-rgb), 0.4);
+}
+.card:hover::before {
+  height: 5px;
+}
+.manage:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(var(--accent-rgb), 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
+  .section,
   .card,
+  .card::before,
   .manage {
     transition: none;
   }
+  .section:hover,
   .card:hover,
   .manage:hover {
     transform: none;
