@@ -77,7 +77,7 @@ jobs:
   deploy:
     name: Deploy frontend
     needs: [promotion, test]
-    if: github.event_name != 'pull_request' && github.ref_name == 'dev' && vars.VERCEL_CD_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref_name == 'dev' && vars.VERCEL_DEV_CD_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ github.ref_name }}
