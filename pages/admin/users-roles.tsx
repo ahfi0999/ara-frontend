@@ -40,12 +40,12 @@ import {
   IconTrash,
   IconUserCheck,
   IconUserCircle,
-  IconUserPlus,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import AdminLayout from '../../layouts/admin-layout';
+import { confirmAction } from '../../lib/confirm-action';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import UserStatusFilter, {
   STATUS_HELP,
@@ -472,7 +472,12 @@ export default function UsersRolesPage() {
   };
 
   const deleteUser = async (user: UserData) => {
-    if (!window.confirm(`Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`))
+    if (
+      !(await confirmAction(
+        `Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`,
+        'Delete user'
+      ))
+    )
       return;
     setDeletingUserId(user.id);
     try {
@@ -532,14 +537,6 @@ export default function UsersRolesPage() {
               <IconRefresh size={18} />
             </ActionIcon>
           </Tooltip>
-          <Button
-            component={Link}
-            href="/admin/trainees/create-user"
-            leftIcon={<IconUserPlus size={16} />}
-            color="cyan"
-          >
-            Create User
-          </Button>
         </Group>
       </Group>
 
@@ -565,7 +562,9 @@ export default function UsersRolesPage() {
             ))}
             {(rolesQuery.data ?? []).length === 0 && (
               <Text size="sm" color="dimmed">
-                {rolesQuery.isError ? 'Unable to load roles. Please refresh and try again.' : 'No roles found.'}
+                {rolesQuery.isError
+                  ? 'Unable to load roles. Please refresh and try again.'
+                  : 'No roles found.'}
               </Text>
             )}
           </Group>
@@ -670,7 +669,9 @@ export default function UsersRolesPage() {
                       <Stack align="center" spacing="xs">
                         <IconUsers size={36} color="#9aa0a6" />
                         <Text color="dimmed" size="sm">
-                          {usersQuery.isError ? 'Unable to load users. Please refresh and try again.' : 'No users found'}
+                          {usersQuery.isError
+                            ? 'Unable to load users. Please refresh and try again.'
+                            : 'No users found'}
                         </Text>
                         {hasFilters && (
                           <Button size="xs" variant="subtle" onClick={clearFilters}>

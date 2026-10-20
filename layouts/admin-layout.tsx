@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Box, Group, Text, Title } from '@mantine/core';
+import { useState, useEffect } from 'react';
+import { Box } from '@mantine/core';
+import { useRouter } from 'next/router';
+import PageHeader from '../components/ui/PageHeader';
 import AdminHeader from '../components/admin-header';
 import useRABC from '../hooks/useRABC';
-import { useRouter } from 'next/router';
 import { notify } from '../lib/notify';
-import { useEffect } from 'react';
 import AdminSideNav from '../components/AdminSideNav';
 import styles from '../styles/admin-shell.module.css';
 
@@ -17,6 +17,7 @@ type AdminLayoutProps = {
   actionButton?: React.ReactNode;
   breadcrumbs?: { title: string; href: string }[];
   noPadding?: boolean;
+  dashboard?: boolean;
 };
 
 function AdminLayout(props: AdminLayoutProps) {
@@ -37,8 +38,15 @@ function AdminLayout(props: AdminLayoutProps) {
 
   return (
     <Box className={styles.shell}>
+      <a href="#admin-content" className="ui-skip-link">
+        Skip to content
+      </a>
       {/* Sidebar */}
-      <AdminSideNav collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+      <AdminSideNav
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+        dashboard={props.dashboard}
+      />
 
       {/* Right column: header + scrollable content */}
       <Box
@@ -46,6 +54,8 @@ function AdminLayout(props: AdminLayoutProps) {
       >
         <AdminHeader />
         <Box
+          id="admin-content"
+          tabIndex={-1}
           sx={{
             flex: 1,
             overflow: 'hidden',
@@ -57,23 +67,14 @@ function AdminLayout(props: AdminLayoutProps) {
           {props.noPadding ? (
             props.children
           ) : (
-            <Box className={styles.content}>
+            <Box className={`${styles.content} ${props.dashboard ? styles.dashboardCanvas : ''}`}>
               {(props.title || props.actionButton) && (
-                <Group position="apart" align="flex-start" mb="lg" spacing="md">
-                  <Box sx={{ minWidth: 0 }}>
-                    {props.title && (
-                      <Title order={2} weight={700} sx={{ letterSpacing: '-0.02em' }}>
-                        {props.title}
-                      </Title>
-                    )}
-                    {props.subtitle && (
-                      <Text size="sm" color="dimmed" mt={4}>
-                        {props.subtitle}
-                      </Text>
-                    )}
-                  </Box>
-                  {props.actionButton}
-                </Group>
+                <PageHeader
+                  title={props.title}
+                  subtitle={props.subtitle}
+                  actions={props.actionButton}
+                  breadcrumbs={props.breadcrumbs}
+                />
               )}
               {props.children}
             </Box>

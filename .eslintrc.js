@@ -1,7 +1,6 @@
 module.exports = {
   extends: [
     'react-app',
-    'react-app/jest',
     'mantine',
     'plugin:@next/next/recommended',
     'plugin:jest/recommended',

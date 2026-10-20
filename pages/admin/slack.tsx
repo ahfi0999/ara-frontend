@@ -1,8 +1,9 @@
-import { withPageAuthRequired } from '../../lib/page-auth';
 import { Button, Group, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { IconBrandSlack, IconExternalLink } from '@tabler/icons-react';
+import { withPageAuthRequired } from '../../lib/page-auth';
 import AdminLayout from '../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
+import { StatusBadge } from '../../components/ui/Patterns';
 
 type Props = {
   slackUrl: string;
@@ -24,6 +25,12 @@ export default function SlackPage({ slackUrl, oauthConfigured }: Props) {
                 Sign in to Slack and authorize access from this LMS workspace.
               </Text>
             </div>
+          </Group>
+          <Group>
+            <StatusBadge status={oauthConfigured ? 'OAuth configured' : 'Setup required'} />
+            <Text size="xs" color="dimmed">
+              Configuration status only; connection is confirmed in Slack.
+            </Text>
           </Group>
           <Text size="sm">
             {oauthConfigured

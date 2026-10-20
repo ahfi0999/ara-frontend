@@ -17,7 +17,15 @@ export type DashboardOverview = {
     unassigned: number;
   };
   batch: { total: number; ongoing: number; upcoming: number; completed: number };
-  course: { total: number; active: number; archived: number; enrolled: number };
+  course: {
+    total: number;
+    live: number;
+    running: number;
+    upcoming: number;
+    active: number;
+    archived: number;
+    enrolled: number;
+  };
 };
 export type DashboardStats = {
   totalTrainees: number;

@@ -17,6 +17,10 @@ afterEach(() => { global.fetch = originalFetch; });
 const request = (method = 'GET', origin?: string) => ({ method, url: 'http://localhost:3001/admin/lead-management/api/users', headers: { get: () => origin || null } } as unknown as Request);
 
 test('only explicitly migrated route families use the native bridge', () => {
+  expect(isNativeLeadPath('/dashboard-alerts', 'GET')).toBe(true);
+  expect(isNativeLeadPath('/lms-attendance', 'GET')).toBe(true);
+  expect(isNativeLeadPath('/dashboard-alerts', 'POST')).toBe(false);
+  expect(isNativeLeadPath('/lms-attendance', 'POST')).toBe(false);
   expect(isNativeLeadPath('/gmail/send', 'POST')).toBe(true);
   expect(isNativeLeadPath('/leads/intake', 'POST')).toBe(true);
   expect(isNativeLeadPath('/website-chat/poll', 'POST')).toBe(true);

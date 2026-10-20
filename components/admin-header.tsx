@@ -1,18 +1,8 @@
-import {
-  Group,
-  ActionIcon,
-  Avatar,
-  Text,
-  Box,
-  Indicator,
-  Menu,
-  createStyles,
-  rem,
-} from '@mantine/core';
-import { IconMail, IconBell, IconChevronDown, IconUser, IconLogout } from '@tabler/icons-react';
+import { Group, ActionIcon, Avatar, Text, Box, Menu, createStyles, rem } from '@mantine/core';
+import { IconMail, IconChevronDown, IconUser, IconLogout } from '@tabler/icons-react';
 import Link from 'next/link';
-import AdminGlobalSearch from './admin/AdminGlobalSearch';
 import { useUser } from '@auth0/nextjs-auth0/client';
+import AdminGlobalSearch from './admin/AdminGlobalSearch';
 
 const useStyles = createStyles((theme) => ({
   iconBtn: {
@@ -40,8 +30,8 @@ const useStyles = createStyles((theme) => ({
     lineHeight: 1.2,
   },
   userEmail: {
-    fontSize: rem(11),
-    color: theme.colors.gray[5],
+    fontSize: rem(12),
+    color: 'var(--ui-muted)',
     lineHeight: 1.2,
   },
 }));
@@ -62,13 +52,14 @@ function AdminHeader() {
   return (
     <Box
       sx={{
-        height: 64,
+        minHeight: 64,
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
         backgroundColor: 'white',
         borderBottom: '1px solid #e9ecef',
         padding: '0 24px',
+        '@media (max-width: 48em)': { padding: '12px', '& > div': { gap: 8 } },
       }}
     >
       <Group position="apart" w="100%" spacing="md">
@@ -77,25 +68,33 @@ function AdminHeader() {
 
         {/* Right side */}
         <Group spacing="xs" noWrap>
-          <ActionIcon className={classes.iconBtn} size={36} radius="md" variant="subtle">
+          <ActionIcon
+            component={Link}
+            href="/admin/email-center"
+            aria-label="Email"
+            className={classes.iconBtn}
+            size={40}
+            radius="md"
+            variant="subtle"
+          >
             <IconMail size={20} />
           </ActionIcon>
 
-          <Indicator label="8" size={16} color="red" offset={4}>
-            <ActionIcon className={classes.iconBtn} size={36} radius="md" variant="subtle">
-              <IconBell size={20} />
-            </ActionIcon>
-          </Indicator>
-
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
-              <Box className={classes.userBox}>
+              <Box
+                component="button"
+                type="button"
+                aria-label="Account menu"
+                className={classes.userBox}
+                sx={{ background: 'transparent', border: 0 }}
+              >
                 <Avatar src={user?.picture} radius="xl" size={36} color="blue">
                   {initials}
                 </Avatar>
-                <Box>
+                <Box sx={{ '@media (max-width: 48em)': { display: 'none' } }}>
                   <Text className={classes.userName}>{user?.name || 'Admin'}</Text>
-                  <Text className={classes.userEmail}>{user?.email || 'admin@mail.com'}</Text>
+                  {user?.email && <Text className={classes.userEmail}>{user.email}</Text>}
                 </Box>
                 <IconChevronDown size={14} color="#868e96" style={{ marginLeft: 2 }} />
               </Box>

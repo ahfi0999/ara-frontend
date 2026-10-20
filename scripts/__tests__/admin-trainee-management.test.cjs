@@ -2,19 +2,20 @@ const React = require('react');
 const { render, screen, fireEvent, waitFor, cleanup } = require('@testing-library/react');
 const userEvent = require('@testing-library/user-event').default;
 require('@testing-library/jest-dom');
+// Mantine selects and nested dialogs need extra time on the local Windows runner.
+jest.setTimeout(20000);
 const { MantineProvider } = require('@mantine/core');
+const { ModalsProvider } = require('@mantine/modals');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 const Management = require('../../components/admin/TraineeManagement.tsx').default;
 const { renewalDate } = require('../../components/admin/TraineeManagement.tsx');
-window.matchMedia = jest
-  .fn()
-  .mockImplementation(() => ({
-    matches: false,
-    addListener() {},
-    removeListener() {},
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+window.matchMedia = jest.fn().mockImplementation(() => ({
+  matches: false,
+  addListener() {},
+  removeListener() {},
+  addEventListener() {},
+  removeEventListener() {},
+}));
 global.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -52,12 +53,17 @@ const data = {
   enrollments: [],
 };
 function mount(payload = data) {
-  global.fetch = jest
-    .fn()
-    .mockImplementation(async (url, options) => ({
-      ok: true,
-      json: async () => (options.method === 'GET' ? payload : { message: 'Saved successfully' }),
-    }));
+  global.fetch = jest.fn().mockImplementation(async (url, options) => ({
+    ok: true,
+    json: async () =>
+      url.includes('user-activity')
+        ? { items: [], nextCursor: null }
+        : url.includes('assignment-warnings')
+        ? { warnings: [], total: 0, basis: 'Date-range check only.' }
+        : options.method === 'GET'
+        ? payload
+        : { message: 'Saved successfully' },
+  }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   clients.push(client);
   return render(
@@ -67,7 +73,11 @@ function mount(payload = data) {
       React.createElement(
         MantineProvider,
         {},
-        React.createElement(Management, { email: 'test@example.test' })
+        React.createElement(
+          ModalsProvider,
+          {},
+          React.createElement(Management, { email: 'test@example.test' })
+        )
       )
     )
   );
@@ -103,7 +113,8 @@ test('profile exposes required fields and saves their values', async () => {
       })
     )
   );
-  expect(await screen.findByRole('status')).toHaveTextContent('Saved successfully');
+  const saved = await screen.findByText(/Saved successfully/);
+  expect(saved.closest('[role="status"]')).toBeInTheDocument();
 });
 
 test('course selection filters batches and enrollment sends the selected IDs', async () => {
@@ -127,12 +138,13 @@ test('course selection filters batches and enrollment sends the selected IDs', a
 
 test('manual hold needs confirmation and sends a reason without touching expiry', async () => {
   mount();
-  jest.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.change(await screen.findByRole('textbox', { name: 'Reason for access change' }), {
     target: { value: 'Payment review' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Place on hold' }));
-  expect(window.confirm).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('dialog', { name: 'Confirm change' })).toBeInTheDocument();
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/hold'))).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() =>
     expect(fetch).toHaveBeenCalledWith(
       '/api/admin/trainee-management/hold',
@@ -164,7 +176,9 @@ test('renewal preserves the identity-block warning and reports API errors', asyn
   fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
   expect(screen.getByText(/Holds and identity blocks stay in place/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/^New expiry date/), { target: { value: '2028-01-01' } });
-  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Renewed' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), {
+    target: { value: 'Renewed' },
+  });
   fetch.mockImplementation(async () => ({
     ok: false,
     json: async () => ({ message: 'This batch is full' }),

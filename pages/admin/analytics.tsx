@@ -1,25 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GetServerSidePropsContext } from 'next';
-import { withPageAuthRequired } from '../../lib/page-auth';
-import {
-  Text,
-  Paper,
-  Group,
-  Stack,
-  SimpleGrid,
-  Badge,
-  Table,
-  Title,
-  Progress,
-  Box,
-} from '@mantine/core';
+import { Text, Paper, Group, Stack, SimpleGrid, Badge, Title, Progress, Box } from '@mantine/core';
 import { IconTrendingUp, IconClock, IconAward } from '@tabler/icons-react';
+import { withPageAuthRequired } from '../../lib/page-auth';
 import AdminLayout from '../../layouts/admin-layout';
 import FionaLayout from '../../components/FionaLayout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import type { Analytics, TopTrainingProgram } from '../../types/backend';
 import { backendForPage } from '../../lib/backend';
-
+import { DataTable, EmptyState, FilterToolbar, SearchField } from '../../components/ui/Patterns';
 
 type Props = {
   reporterView?: boolean;
@@ -33,10 +22,18 @@ export default function AnalyticsPage({
   reporterView = false,
 }: Props) {
   const Layout = reporterView ? FionaLayout : AdminLayout;
+  const [search, setSearch] = useState('');
+  const rankedPrograms = topTrainingPrograms.map((program, index) => ({
+    ...program,
+    rank: index + 1,
+  }));
+  const visiblePrograms = rankedPrograms.filter((program) =>
+    program.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
   return (
     <Layout
-      title="Analytics & Platform Reports"
-      subtitle="Track learning engagement, completion velocity, and top training program performance."
+      title="Reports"
+      subtitle="Learning engagement and completion, based on recorded platform activity."
     >
       <Stack spacing="xl">
         <SimpleGrid cols={3} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
@@ -94,19 +91,36 @@ export default function AnalyticsPage({
 
         {/* Top Performing Courses Table */}
         <Paper p="xl" radius="md" withBorder className="fiona-card">
-          <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+          <Title order={2} size="h3" mb="xs">
             Top Performing Training Programs
           </Title>
           <Text size="xs" color="dimmed" mb="lg">
-            Ranked by completed enrollments.
+            Ranked by completed enrollments. Watch time and certificates are cumulative; active
+            trainees covers the last 30 days.
           </Text>
 
-          {topTrainingPrograms.length === 0 ? (
-            <Text size="sm" color="dimmed" py="lg" align="center">
-              No training programs with enrollments yet.
+          <FilterToolbar label="Report filters">
+            <SearchField
+              aria-label="Search report courses"
+              placeholder="Find a training program"
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+            />
+            <Text size="sm" color="dimmed">
+              {visiblePrograms.length} of {topTrainingPrograms.length} ranked programs
             </Text>
+          </FilterToolbar>
+          {visiblePrograms.length === 0 ? (
+            <EmptyState
+              title="No training programs to display"
+              description={
+                search
+                  ? 'Try another training program title.'
+                  : 'Performance will appear as enrollments are recorded.'
+              }
+            />
           ) : (
-            <Table highlightOnHover verticalSpacing="md">
+            <DataTable label="Training program performance" highlightOnHover verticalSpacing="md">
               <thead>
                 <tr>
                   <th>Rank</th>
@@ -117,11 +131,11 @@ export default function AnalyticsPage({
                 </tr>
               </thead>
               <tbody>
-                {topTrainingPrograms.map((c, idx) => (
+                {visiblePrograms.map((c) => (
                   <tr key={c.id}>
                     <td>
                       <Badge color="indigo" variant="filled" size="sm">
-                        #{idx + 1}
+                        #{c.rank}
                       </Badge>
                     </td>
                     <td>
@@ -146,13 +160,19 @@ export default function AnalyticsPage({
                             {c.completionPct}%
                           </Text>
                         </Group>
-                        <Progress value={c.completionPct} color="green" size="sm" radius="xl" />
+                        <Progress
+                          aria-label={`${c.title} completion rate`}
+                          value={c.completionPct}
+                          color="green"
+                          size="sm"
+                          radius="xl"
+                        />
                       </Box>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </DataTable>
           )}
         </Paper>
       </Stack>
@@ -165,7 +185,8 @@ export const getServerSideProps = withPageAuthRequired({
     await checkAuthorizationForPage(context, 'admin:dashboards');
 
     const { analytics, trainingPrograms: topTrainingPrograms } = await backendForPage<{
-      analytics: Analytics; trainingPrograms: TopTrainingProgram[];
+      analytics: Analytics;
+      trainingPrograms: TopTrainingProgram[];
     }>(context, '/api/lms/reports');
 
     return { props: { analytics, topTrainingPrograms } };

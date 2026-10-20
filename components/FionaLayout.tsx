@@ -3,9 +3,6 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import {
-  AppShell,
-  Navbar,
-  Header,
   Group,
   Text,
   UnstyledButton,
@@ -13,9 +10,7 @@ import {
   Avatar,
   Menu,
   ActionIcon,
-  Badge,
   Box,
-  Flex,
   Stack,
   Divider,
 } from '@mantine/core';
@@ -28,11 +23,13 @@ import {
   IconBell,
   IconLogout,
   IconChevronRight,
-  IconSparkles,
   IconShieldCheck,
 } from '@tabler/icons-react';
 import useRABC from '../hooks/useRABC';
 import { getPortalHome } from '../lib/auth0/access-policy';
+import PageHeader from './ui/PageHeader';
+import Logo from './Logo';
+import { sidebarPalette } from '../theme/sidebar';
 
 interface FionaLayoutProps {
   children: ReactNode;
@@ -87,13 +84,23 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       ];
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#F5FAFD' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        minHeight: '100vh',
+        backgroundColor: 'var(--ui-canvas)',
+        '@media (max-width: 48em)': { flexDirection: 'column' },
+      }}
+    >
+      <a href="#portal-content" className="ui-skip-link">
+        Skip to content
+      </a>
       {/* Sidebar Navigation */}
       <Box
         sx={{
           width: 260,
-          backgroundColor: '#0F172A',
-          color: '#FFFFFF',
+          backgroundColor: sidebarPalette.background,
+          color: sidebarPalette.text,
           display: 'flex',
           flexDirection: 'column',
           position: 'fixed',
@@ -101,17 +108,19 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
           bottom: 0,
           left: 0,
           zIndex: 100,
-          boxShadow: '4px 0 24px rgba(0,0,0,0.1)',
+          borderRight: `1px solid ${sidebarPalette.border}`,
+          boxShadow: '4px 0 24px rgba(38,54,83,0.03)',
+          '& a:focus-visible': {
+            outline: `3px solid ${sidebarPalette.focus}`,
+            outlineOffset: -2,
+          },
+          '@media (max-width: 48em)': { position: 'static', width: '100%' },
         }}
       >
         {/* Brand Header */}
-        <Box p="lg" sx={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box p="lg" sx={{ borderBottom: `1px solid ${sidebarPalette.border}` }}>
           <Box sx={{ display: 'inline-block' }}>
-            <img
-              src="/brand-logo-on-dark.svg"
-              alt="Fiona Solutions"
-              style={{ height: 32, objectFit: 'contain', display: 'block' }}
-            />
+            <Logo width={176} height={88} />
           </Box>
         </Box>
 
@@ -120,7 +129,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
           <Text
             size="xs"
             weight={700}
-            color="gray.6"
+            color={sidebarPalette.muted}
             px="sm"
             py="xs"
             sx={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
@@ -137,27 +146,33 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
                 key={item.href}
                 component={Link}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
                   padding: '10px 14px',
                   borderRadius: 8,
-                  color: isActive ? '#FFFFFF' : '#94A3B8',
-                  backgroundColor: isActive ? 'rgba(0, 174, 239, 0.18)' : 'transparent',
-                  borderLeft: isActive ? '3px solid #00AEEF' : '3px solid transparent',
+                  color: isActive ? sidebarPalette.accent : sidebarPalette.text,
+                  backgroundColor: isActive ? sidebarPalette.active : 'transparent',
+                  borderLeft: `3px solid ${isActive ? sidebarPalette.accent : 'transparent'}`,
                   fontFamily: 'var(--fiona-display)',
                   fontSize: 16,
                   fontWeight: 400,
-                  '& .mantine-Text-root': { fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit' },
-                  transition: 'all 0.15s ease',
+                  '& .mantine-Text-root': {
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                    fontWeight: 'inherit',
+                  },
+                  transition: 'background-color 0.15s ease, color 0.15s ease',
+                  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
                   '&:hover': {
-                    backgroundColor: isActive ? 'rgba(0, 174, 239, 0.24)' : 'rgba(255,255,255,0.05)',
-                    color: '#FFFFFF',
+                    backgroundColor: isActive ? sidebarPalette.active : sidebarPalette.hover,
+                    color: sidebarPalette.accent,
                   },
                 }}
               >
-                <Icon size={20} color={isActive ? '#40B9F5' : '#94A3B8'} />
+                <Icon size={20} />
                 <Text size="sm">{item.label}</Text>
               </UnstyledButton>
             );
@@ -165,12 +180,12 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
 
           {canSeeAdminPortal ? (
             <>
-              <Divider my="sm" color="rgba(255,255,255,0.08)" />
+              <Divider my="sm" color={sidebarPalette.border} />
 
               <Text
                 size="xs"
                 weight={700}
-                color="gray.6"
+                color={sidebarPalette.muted}
                 px="sm"
                 py="xs"
                 sx={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
@@ -187,39 +202,40 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
                   justifyContent: 'space-between',
                   padding: '10px 14px',
                   borderRadius: 8,
-                  color: '#CBD5E1',
-                  backgroundColor: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  transition: 'all 0.15s ease',
+                  color: sidebarPalette.text,
+                  backgroundColor: 'transparent',
+                  border: `1px solid ${sidebarPalette.border}`,
+                  transition: 'background-color 0.15s ease, color 0.15s ease',
+                  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
                   '&:hover': {
-                    backgroundColor: 'rgba(255,255,255,0.08)',
-                    color: '#FFFFFF',
+                    backgroundColor: sidebarPalette.hover,
+                    color: sidebarPalette.accent,
                   },
                 }}
               >
                 <Group spacing="xs">
-                  <IconShieldCheck size={18} color="#40B9F5" />
+                  <IconShieldCheck size={18} color={sidebarPalette.accent} />
                   <Text size="sm" weight={600}>
                     Admin Portal
                   </Text>
                 </Group>
-                <IconChevronRight size={14} color="#64748B" />
+                <IconChevronRight size={14} color={sidebarPalette.muted} />
               </UnstyledButton>
             </>
           ) : null}
         </Stack>
 
         {/* User Card Footer */}
-        <Box p="md" sx={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box p="md" sx={{ borderTop: `1px solid ${sidebarPalette.border}` }}>
           <Group spacing="sm">
             <Avatar src={avatarSrc} radius="xl" size="md">
               {displayName ? displayName.charAt(0).toUpperCase() : null}
             </Avatar>
             <Stack spacing={0} sx={{ flex: 1, minWidth: 0 }}>
-              <Text size="sm" weight={600} color="#FFFFFF" truncate>
+              <Text size="sm" weight={600} color={sidebarPalette.text} truncate>
                 {displayName}
               </Text>
-              <Text size="xs" color="gray.5" truncate>
+              <Text size="xs" color={sidebarPalette.muted} truncate>
                 {displayEmail}
               </Text>
             </Stack>
@@ -235,6 +251,8 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
+          minWidth: 0,
+          '@media (max-width: 48em)': { marginLeft: 0 },
         }}
       >
         {/* Top Header */}
@@ -250,16 +268,20 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
             position: 'sticky',
             top: 0,
             zIndex: 90,
+            gap: 12,
+            '@media (max-width: 48em)': { padding: 16, height: 'auto', flexWrap: 'wrap' },
           }}
         >
           <Group spacing="lg">
             <TextInput
+              aria-label="Search training programs, lessons and resources"
               placeholder="Search training programs, lessons, resources..."
               icon={<IconSearch size={18} color="#94A3B8" />}
               variant="filled"
               radius="md"
               sx={{
                 width: 340,
+                maxWidth: '100%',
                 '& input': {
                   backgroundColor: '#F1F5F9',
                   border: '1px solid transparent',
@@ -274,6 +296,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
 
           <Group spacing="md">
             <ActionIcon
+              aria-label="Notifications"
               size="lg"
               radius="md"
               variant="subtle"
@@ -326,25 +349,18 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
 
         {/* Page Header (if title specified) */}
         {title && (
-          <Box px={32} pt={28} pb={0}>
-            <Text
-              size="xl"
-              weight={800}
-              color="slate.9"
-              sx={{ fontFamily: "'Instrument Serif', serif" }}
-            >
-              {title}
-            </Text>
-            {subtitle && (
-              <Text size="sm" color="dimmed" mt={4}>
-                {subtitle}
-              </Text>
-            )}
+          <Box px="lg" pt="lg" pb={0}>
+            <PageHeader title={title} subtitle={subtitle} />
           </Box>
         )}
 
         {/* Dynamic Page Children */}
-        <Box p={32} sx={{ flex: 1 }}>
+        <Box
+          id="portal-content"
+          tabIndex={-1}
+          p="lg"
+          sx={{ flex: 1, minWidth: 0, '@media (max-width: 48em)': { padding: 16 } }}
+        >
           {children}
         </Box>
       </Box>

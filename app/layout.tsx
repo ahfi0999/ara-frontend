@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import "./globals.css";
-import "../styles/fiona-system.css";
+import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import './globals.css';
+import '../styles/fiona-system.css';
+import { browserIcon, browserTitle } from '../lib/branding';
 
 export const metadata: Metadata = {
-  title: "Lead Management | Fiona Solutions",
-  description: "Fiona Solutions Lead Management",
+  title: browserTitle,
+  description: 'Ara Solutions learning management system',
+  icons: { icon: { url: browserIcon, type: 'image/png' } },
 };
 
 // The design system is drawn in these three faces — Inter Tight for body,
@@ -16,22 +18,22 @@ export const metadata: Metadata = {
 // Bundled fonts avoid a network dependency during builds and expose
 // exposes each as a CSS variable that tailwind.config + globals.css consume.
 const interTight = localFont({
-  src: "./fonts/inter-tight.ttf",
-  weight: "100 900",
-  variable: "--font-sans",
-  display: "swap",
+  src: './fonts/inter-tight.ttf',
+  weight: '100 900',
+  variable: '--font-sans',
+  display: 'swap',
 });
 const instrumentSerif = localFont({
-  src: "./fonts/instrument-serif.ttf",
-  weight: "400",
-  variable: "--font-serif",
-  display: "swap",
+  src: './fonts/instrument-serif.ttf',
+  weight: '400',
+  variable: '--font-serif',
+  display: 'swap',
 });
 const jetbrainsMono = localFont({
-  src: "./fonts/jetbrains-mono.ttf",
-  weight: "100 800",
-  variable: "--font-mono",
-  display: "swap",
+  src: './fonts/jetbrains-mono.ttf',
+  weight: '100 800',
+  variable: '--font-mono',
+  display: 'swap',
 });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -41,9 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${interTight.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-canvas font-sans text-ink antialiased">
-        {children}
-      </body>
+      <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }

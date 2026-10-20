@@ -9,6 +9,8 @@ export function notify(options: ShowNotificationOptions) {
         icon: <IconCheck />,
         color: 'teal',
         title: 'Success',
+        autoClose: 5000,
+        role: 'status',
         ...options,
       });
       break;
@@ -17,6 +19,8 @@ export function notify(options: ShowNotificationOptions) {
         icon: <IconExclamationCircle />,
         color: 'red',
         title: 'Error',
+        autoClose: false,
+        role: 'alert',
         ...options,
       });
       break;
@@ -25,6 +29,8 @@ export function notify(options: ShowNotificationOptions) {
         icon: <IconInfoCircle />,
         color: 'blue',
         title: 'Info',
+        autoClose: 5000,
+        role: 'status',
         ...options,
       });
       break;
@@ -33,6 +39,8 @@ export function notify(options: ShowNotificationOptions) {
         icon: <IconExclamationCircle />,
         color: 'orange',
         title: 'Alert',
+        autoClose: 8000,
+        role: 'status',
         ...options,
       });
       break;

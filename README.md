@@ -20,6 +20,9 @@ In PowerShell use `Copy-Item .env.example .env`. Fill in your own values.
 The frontend is at http://localhost:3001. Set `FASTAPI_INTERNAL_URL` to the
 backend service URL reachable from the Next.js server, locally http://127.0.0.1:8000.
 The backend can be on another computer; these repositories do not need to be adjacent.
+Server-rendered page requests wait up to 60 seconds by default, including initial
+Auth0 directory reads. Set `FASTAPI_PAGE_TIMEOUT_MS` to a positive integer in
+milliseconds to adjust this limit. Hosting request limits still apply.
 
 Configure the Auth0 Regular Web Application with callback
 `http://localhost:3001/api/auth/callback`, logout URL and web origin
@@ -93,3 +96,25 @@ acceptance for every portal and live provider integrations still needs validatio
 Local configuration uses a single `.env` file. `.env.example` is an empty setup
 template and is not loaded at runtime. Avoid creating a second `.env.local` override.
 Development deployments are connected to Vercel.
+
+## Management profiles and alerts
+
+Trainer phone/address fields are stored in Auth0 `user_metadata.phoneNumber` and
+`user_metadata.address`; editing these fields preserves unrelated metadata.
+The trainee directory uses profile cards with course progress, certificate records,
+and CRM attendance. Attendance requires a unique active CRM learner email match in
+the signed-in tenant; missing/ambiguous matches are never shown as zero attendance.
+Attendance percentages use present + late over present + late + absent marks for
+delivered sessions (unmarked/excused sessions are excluded).
+
+Assignment warnings compare LMS batch start/end dates only. They are advisory,
+not session-time conflict guarantees; missing schedules require manual review.
+Dashboard alerts cover expiry within 7 days, trainers with no direct batch
+assignment, batches starting within 30 days, and overdue open CRM follow-up tasks.
+LMS and CRM alerts fail independently.
+
+Account activity reuses the existing `TraineeAccessAudit` table, including trainer
+events. It records the verified actor, not a client-supplied identity, and excludes
+passwords/contact values. Historical changes without audit records cannot be
+reconstructed. No schema migration is required beyond the existing trainee-access
+migration.

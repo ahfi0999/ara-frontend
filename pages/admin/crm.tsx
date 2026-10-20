@@ -39,6 +39,7 @@ import {
 } from '@tabler/icons-react';
 import CRMOnboarding from '../../components/CRMOnboarding';
 import AdminLayout from '../../layouts/admin-layout';
+import { confirmAction } from '../../lib/confirm-action';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
 import http from '../../lib/http-client';
@@ -948,9 +949,9 @@ export default function CRMPage({
                             color="red"
                             variant="light"
                             loading={deleteMutation.isPending}
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                window.confirm(
+                                await confirmAction(
                                   `Delete CRM record for ${record.firstName} ${record.lastName}? The login and enrollment will remain.`
                                 )
                               )
@@ -997,8 +998,10 @@ export const getServerSideProps = withPageAuthRequired({
     await checkAuthorizationForPage(context, 'admin:dashboards');
     const query = new URLSearchParams({
       page: String(Math.max(1, Math.floor(Number(context.query.page) || 1))),
-      search: String(context.query.search || ''), paymentStatus: String(context.query.paymentStatus || 'all'),
-      status: String(context.query.status || 'all'), followUp: String(context.query.followUp || 'all'),
+      search: String(context.query.search || ''),
+      paymentStatus: String(context.query.paymentStatus || 'all'),
+      status: String(context.query.status || 'all'),
+      followUp: String(context.query.followUp || 'all'),
     });
     const props = await backendForPage<Props>(context, '/api/lms/crm/overview?' + query);
     return { props };

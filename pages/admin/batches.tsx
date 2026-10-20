@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { Badge, Box, Button, Group, Paper, Select, Table, Text, TextInput } from '@mantine/core';
+import { Button, Paper, Select, SimpleGrid, Text } from '@mantine/core';
+import MetricCard from '../../components/ui/MetricCard';
+import {
+  DataTable,
+  EmptyState,
+  FilterToolbar,
+  SearchField,
+  StatusBadge,
+} from '../../components/ui/Patterns';
 import AdminLayout from '../../layouts/admin-layout';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
@@ -35,10 +43,35 @@ export default function BatchesPage({ batches }: Props) {
       )
   );
   return (
-    <AdminLayout title="Batches" subtitle="Browse batches and their courses.">
+    <AdminLayout
+      title="Batches"
+      subtitle="Follow batch lifecycles, course associations and enrollment volume."
+      actionButton={
+        <Button component={Link} href="/admin/training-batches" variant="light">
+          Bulk Enrollment
+        </Button>
+      }
+    >
+      <SimpleGrid cols={3} mb="lg" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+        <MetricCard
+          label="Running"
+          value={batches.filter((batch) => batch.status === 'RUNNING').length}
+          description="Batches in delivery"
+        />
+        <MetricCard
+          label="Upcoming"
+          value={batches.filter((batch) => batch.status === 'UPCOMING').length}
+          description="Scheduled to begin"
+        />
+        <MetricCard
+          label="Completed"
+          value={batches.filter((batch) => batch.status === 'COMPLETED').length}
+          description="Finished batches"
+        />
+      </SimpleGrid>
       <Paper p="lg" radius="md" withBorder>
-        <Group mb="md">
-          <TextInput
+        <FilterToolbar label="Batch filters">
+          <SearchField
             aria-label="Search batches"
             placeholder="Search batches or courses"
             value={search}
@@ -67,52 +100,48 @@ export default function BatchesPage({ batches }: Props) {
               Clear filters
             </Button>
           )}
-          <Button component={Link} href="/admin/training-batches" variant="light">
-            Bulk Enrollment
-          </Button>
-        </Group>
+        </FilterToolbar>
         <Text size="sm" color="dimmed" mb="md">
           {filtered.length} batches
         </Text>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table highlightOnHover>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Batch</th>
-                <th>Course</th>
-                <th>Status</th>
-                <th>Enrollments</th>
+        <DataTable label="Batches" highlightOnHover>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Batch</th>
+              <th>Course</th>
+              <th>Status</th>
+              <th>Enrollments</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((batch) => (
+              <tr key={batch.id}>
+                <td>{batch.id}</td>
+                <td>{batch.name}</td>
+                <td>
+                  <Link href={`/admin/training-programs/${batch.courseId}`}>
+                    {batch.courseTitle}
+                  </Link>
+                </td>
+                <td>
+                  <StatusBadge status={batch.status} />
+                </td>
+                <td>{batch.enrolled}</td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((batch) => (
-                <tr key={batch.id}>
-                  <td>{batch.id}</td>
-                  <td>{batch.name}</td>
-                  <td>
-                    <Link href={`/admin/training-programs/${batch.courseId}`}>
-                      {batch.courseTitle}
-                    </Link>
-                  </td>
-                  <td>
-                    <Badge>{batch.status}</Badge>
-                  </td>
-                  <td>{batch.enrolled}</td>
-                </tr>
-              ))}
-              {!filtered.length && (
-                <tr>
-                  <td colSpan={5}>
-                    <Text align="center" color="dimmed" py="lg">
-                      No batches match these filters.
-                    </Text>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </Table>
-        </Box>
+            ))}
+            {!filtered.length && (
+              <tr>
+                <td colSpan={5}>
+                  <EmptyState
+                    title="No batches match these filters."
+                    description="Try another course or clear the filters."
+                  />
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </DataTable>
       </Paper>
     </AdminLayout>
   );

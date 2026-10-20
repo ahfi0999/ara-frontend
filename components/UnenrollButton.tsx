@@ -15,6 +15,7 @@ function UnenrollButton(props: UnenrollButtonProps) {
     <Center>
       <Tooltip label="Unenroll user from training program">
         <ActionIcon
+          aria-label="Unenroll user from training program"
           color="red"
           loading={
             unenrollMutation.isPending &&

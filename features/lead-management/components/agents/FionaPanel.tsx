@@ -1,26 +1,27 @@
-"use client";
+'use client';
+import { confirmAction } from '../../../../lib/confirm-action';
 
 // Full Fiona chat page — Claude-like layout: sidebar of past sessions on the
 // left, current conversation on the right. Sessions persist in the DB.
 
-import { useEffect, useRef, useState } from "react";
-import { Icon } from "@crm/components/ui/Icon";
-import { cn } from "@crm/lib/cn";
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@crm/components/ui/Icon';
+import { cn } from '@crm/lib/cn';
 import {
   askFiona,
   deleteFionaSession,
   getFionaSession,
   getFionaSessions,
   renameFionaSession,
-} from "@crm/lib/api";
-import { FionaAnswer as FionaAnswerCard } from "@crm/components/agents/FionaAnswer";
-import type { FionaAnswer, FionaSessionSummary } from "@crm/lib/types";
+} from '@crm/lib/api';
+import { FionaAnswer as FionaAnswerCard } from '@crm/components/agents/FionaAnswer';
+import type { FionaAnswer, FionaSessionSummary } from '@crm/lib/types';
 
 const QUICK_PROMPTS = [
-  "How many hot leads do we have?",
-  "Which leads should I prioritise today?",
-  "Summarise the latest forecast",
-  "Show me open cases by category",
+  'How many hot leads do we have?',
+  'Which leads should I prioritise today?',
+  'Summarise the latest forecast',
+  'Show me open cases by category',
   "Who hasn't been touched in 7 days?",
 ];
 
@@ -34,7 +35,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
   const [sessions, setSessions] = useState<FionaSessionSummary[]>(initialSessions);
   const [activeId, setActiveId] = useState<string | null>(initialActiveId);
   const [messages, setMessages] = useState<FionaAnswer[]>(initialMessages);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   // The user's just-asked question, shown as a pending bubble while we wait
   // for the assistant. Kept separate from `messages` so we don't have to fake
@@ -85,7 +86,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
     setActiveId(null);
     setMessages([]);
     setError(null);
-    setQ("");
+    setQ('');
     setEditingLatest(null);
   }
 
@@ -104,7 +105,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
     const text = question.trim();
     if (!text || busy) return;
     setError(null);
-    setQ("");
+    setQ('');
     setEditingLatest(null);
     if (opts.dropLast) {
       setMessages((m) => m.slice(0, -1));
@@ -131,12 +132,17 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
         setSessions((s) => {
           const idx = s.findIndex((x) => x.id === activeId);
           if (idx === -1) return s;
-          const updated = { ...s[idx]!, lastAt: new Date().toISOString(), messageCount: s[idx]!.messageCount + 1, preview: text.slice(0, 80) };
+          const updated = {
+            ...s[idx]!,
+            lastAt: new Date().toISOString(),
+            messageCount: s[idx]!.messageCount + 1,
+            preview: text.slice(0, 80),
+          };
           return [updated, ...s.filter((_, i) => i !== idx)];
         });
       }
     } catch (err) {
-      if ((err as Error).name === "AbortError") {
+      if ((err as Error).name === 'AbortError') {
         // Stop generating — drop the pending bubble silently.
         setPendingQuestion(null);
       } else if (abortRef.current === ctrl) {
@@ -157,7 +163,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
 
   async function onRename(id: string) {
     const current = sessions.find((s) => s.id === id);
-    const next = window.prompt("Rename this chat:", current?.title ?? "");
+    const next = window.prompt('Rename this chat:', current?.title ?? '');
     if (next == null) return;
     const trimmed = next.trim();
     if (!trimmed) return;
@@ -170,7 +176,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
   }
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this chat? This can't be undone.")) return;
+    if (!(await confirmAction("Delete this chat? This can't be undone.", 'Delete chat'))) return;
     try {
       await deleteFionaSession(id);
       setSessions((s) => s.filter((x) => x.id !== id));
@@ -181,7 +187,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
   }
 
   return (
-    <div className="grid gap-4" style={{ gridTemplateColumns: "260px 1fr" }}>
+    <div className="grid gap-4" style={{ gridTemplateColumns: '260px 1fr' }}>
       {/* SIDEBAR */}
       <aside className="flex max-h-[calc(100vh-180px)] flex-col rounded-2xl border border-rule bg-paper">
         <button
@@ -205,8 +211,8 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
                 <div
                   key={s.id}
                   className={cn(
-                    "group mb-0.5 rounded-md p-2 transition",
-                    active ? "bg-warm2" : "hover:bg-warm",
+                    'group mb-0.5 rounded-md p-2 transition',
+                    active ? 'bg-warm2' : 'hover:bg-warm'
                   )}
                 >
                   <button
@@ -214,11 +220,16 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
                     onClick={() => selectSession(s.id)}
                     className="block w-full text-left"
                   >
-                    <div className={cn("truncate text-[12.5px] font-semibold", active ? "text-ink" : "text-ink2")}>
-                      {s.title ?? s.preview ?? "Untitled chat"}
+                    <div
+                      className={cn(
+                        'truncate text-[12.5px] font-semibold',
+                        active ? 'text-ink' : 'text-ink2'
+                      )}
+                    >
+                      {s.title ?? s.preview ?? 'Untitled chat'}
                     </div>
                     <div className="mono-cap mt-0.5 truncate text-[9.5px] tracking-[.04em] text-mute">
-                      {timeAgo(s.lastAt)} · {s.messageCount} msg{s.messageCount === 1 ? "" : "s"}
+                      {timeAgo(s.lastAt)} · {s.messageCount} msg{s.messageCount === 1 ? '' : 's'}
                     </div>
                   </button>
                   <div className="mt-1 flex gap-1 opacity-0 transition group-hover:opacity-100">
@@ -255,11 +266,11 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
             <Icon name="spark" size={13} strokeWidth={2} />
           </span>
           <div className="text-[13.5px] font-bold tracking-tight">
-            {activeId ? (sessions.find((s) => s.id === activeId)?.title ?? "Chat") : "New chat"}
+            {activeId ? sessions.find((s) => s.id === activeId)?.title ?? 'Chat' : 'New chat'}
           </div>
           {activeId && (
             <span className="mono-cap ml-auto text-[9.5px] tracking-[.04em] text-mute">
-              {messages.length} message{messages.length === 1 ? "" : "s"}
+              {messages.length} message{messages.length === 1 ? '' : 's'}
             </span>
           )}
         </div>
@@ -272,7 +283,8 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
                 Ask Fiona anything about your CRM.
               </div>
               <p className="mt-2 max-w-[460px] text-[13px] text-mute">
-                Reads leads, trainees, cases, batches, programs, users, agents — everything in your tenant.
+                Reads leads, trainees, cases, batches, programs, users, agents — everything in your
+                tenant.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-1.5">
                 {QUICK_PROMPTS.map((p) => (
@@ -318,7 +330,10 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
             </div>
           )}
           <form
-            onSubmit={(e) => { e.preventDefault(); submit(q); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(q);
+            }}
             className="flex items-center gap-2"
           >
             <input
@@ -326,7 +341,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={messages.length === 0 ? "Ask Fiona anything…" : "Ask a follow-up…"}
+              placeholder={messages.length === 0 ? 'Ask Fiona anything…' : 'Ask a follow-up…'}
               disabled={busy}
               className="flex-1 rounded-[12px] border border-rule bg-paper px-4 py-2.5 text-[13.5px] text-ink placeholder:text-hint focus:border-brand-violet focus:outline-none focus:ring-2 focus:ring-brand-violet/20 disabled:opacity-60"
             />
@@ -337,7 +352,9 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
                 className="inline-flex h-[42px] items-center gap-1.5 rounded-full border border-state-warn/40 bg-state-warn/10 px-3.5 text-[12.5px] font-semibold text-state-warn hover:bg-state-warn/15"
                 title="Stop generating"
               >
-                <span className="grid h-3 w-3 place-items-center"><span className="block h-2.5 w-2.5 rounded-[2px] bg-state-warn" /></span>
+                <span className="grid h-3 w-3 place-items-center">
+                  <span className="block h-2.5 w-2.5 rounded-[2px] bg-state-warn" />
+                </span>
                 Stop
               </button>
             ) : (
@@ -359,8 +376,8 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
 
 function timeAgo(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return "—";
-  if (ms < 60_000) return "just now";
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 60_000) return 'just now';
   if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
   if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
   return `${Math.floor(ms / 86_400_000)}d ago`;
@@ -368,7 +385,14 @@ function timeAgo(iso: string): string {
 
 function Spinner() {
   return (
-    <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <svg
+      className="h-3.5 w-3.5 animate-spin"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    >
       <circle cx="12" cy="12" r="9" strokeOpacity=".3" />
       <path d="M21 12a9 9 0 0 0-9-9" />
     </svg>
@@ -378,7 +402,12 @@ function Spinner() {
 // Wrapper around FionaAnswerCard that lets the user edit + resend the LATEST
 // question. We render either the card or an in-place editor for the question.
 function FionaMessageCard({
-  entry, editable, isEditing, onStartEdit, onCancelEdit, onSubmitEdit,
+  entry,
+  editable,
+  isEditing,
+  onStartEdit,
+  onCancelEdit,
+  onSubmitEdit,
 }: {
   entry: FionaAnswer;
   editable: boolean;
@@ -389,12 +418,16 @@ function FionaMessageCard({
 }) {
   const [draft, setDraft] = useState(entry.question);
   // Reset the draft if the user hops between edit / cancel.
-  useEffect(() => { setDraft(entry.question); }, [entry.question, isEditing]);
+  useEffect(() => {
+    setDraft(entry.question);
+  }, [entry.question, isEditing]);
 
   if (isEditing) {
     return (
       <div className="rounded-2xl border border-brand-violet/40 bg-paper p-4 shadow-card ring-1 ring-brand-violet/20">
-        <div className="mono-cap mb-2 text-[9.5px] font-semibold tracking-[.12em] text-brand-violet">Editing prompt</div>
+        <div className="mono-cap mb-2 text-[9.5px] font-semibold tracking-[.12em] text-brand-violet">
+          Editing prompt
+        </div>
         <textarea
           autoFocus
           value={draft}
@@ -445,11 +478,15 @@ function PendingTurn({ question }: { question: string }) {
   return (
     <div className="rounded-2xl border border-rule bg-paper p-5 shadow-card">
       <div className="mb-3 flex items-start gap-2.5">
-        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-warm2 text-[11px] font-bold text-ink2">You</span>
+        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-warm2 text-[11px] font-bold text-ink2">
+          You
+        </span>
         <div className="flex-1 text-[13.5px] font-semibold leading-snug text-ink">{question}</div>
       </div>
       <div className="flex items-start gap-2.5">
-        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-grad text-[11px] font-bold text-white">E</span>
+        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-grad text-[11px] font-bold text-white">
+          E
+        </span>
         <div className="flex-1 space-y-2 pt-0.5">
           <div className="flex items-center gap-2 text-[12.5px] text-mute">
             <Spinner />

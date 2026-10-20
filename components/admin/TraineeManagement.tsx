@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmAction } from '../../lib/confirm-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -19,6 +20,8 @@ import {
   Title,
 } from '@mantine/core';
 import TraineeProfileFields, { emptyProfile, type TraineeProfile } from './TraineeProfileFields';
+import AssignmentWarnings from './AssignmentWarnings';
+import UserActivity from './UserActivity';
 
 type Enrollment = {
   id: number;
@@ -46,6 +49,13 @@ export type TraineeManagementData = {
     capacity: number;
   }[];
   history: { action: string; detail: Record<string, unknown>; createdAt: string }[];
+  certificates?: {
+    id: number;
+    serial: string;
+    title: string;
+    issuedAt: string;
+    revokedAt: string | null;
+  }[];
 };
 const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : 'No expiry set');
 export function renewalDate(value: string | null) {
@@ -228,6 +238,11 @@ function ManagementForm({
                 value={enrolledOn}
                 onChange={(e) => setEnrolledOn(e.currentTarget.value)}
               />
+              {batch && (
+                <AssignmentWarnings
+                  preview={{ userId, role: 'trainee', trainingBatchIds: [Number(batch)] }}
+                />
+              )}
               <Button type="submit" disabled={!course} loading={pending}>
                 Enroll trainee
               </Button>
@@ -331,10 +346,10 @@ function ManagementForm({
       </Paper>
       <Paper radius="lg" p="lg" withBorder>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             if (
-              window.confirm(
+              await confirmAction(
                 `${data.manualHold ? 'Restore' : 'Pause'} course access for ${
                   data.user.email
                 }? Enrollment dates and identity blocks will not change.`
@@ -370,30 +385,7 @@ function ManagementForm({
           </Stack>
         </form>
       </Paper>
-      <Paper radius="lg" p="lg" withBorder>
-        <Title order={4} mb="sm">
-          Recent access changes
-        </Title>
-        {data.history.length ? (
-          <Stack spacing="xs">
-            {data.history.map((entry, index) => (
-              <Box key={`${entry.createdAt}-${index}`}>
-                <Text size="sm" weight={600}>
-                  {entry.action}
-                </Text>
-                <Text size="xs" color="dimmed">
-                  {entry.createdAt.slice(0, 16).replace('T', ' ')} UTC
-                  {typeof entry.detail.reason === 'string' ? ` · ${entry.detail.reason}` : ''}
-                </Text>
-              </Box>
-            ))}
-          </Stack>
-        ) : (
-          <Text color="dimmed" size="sm">
-            No changes recorded yet.
-          </Text>
-        )}
-      </Paper>
+      <UserActivity userId={userId} />
       <Modal
         opened={!!action}
         onClose={() => {
@@ -454,6 +446,16 @@ function ManagementForm({
                 value={reason}
                 onChange={(e) => setReason(e.currentTarget.value)}
               />
+              {action.kind === 'batch' && (
+                <AssignmentWarnings
+                  preview={{
+                    userId,
+                    role: 'trainee',
+                    trainingBatchIds: nextBatch ? [Number(nextBatch)] : [],
+                    replacingEnrollmentId: action.enrollment.id,
+                  }}
+                />
+              )}
               <Button type="submit" loading={pending}>
                 Confirm {action.kind === 'renew' ? 'renewal' : 'batch change'}
               </Button>
@@ -494,6 +496,8 @@ export default function TraineeManagement({ email }: { email: string }) {
             'trainee-directory',
             'users-with-roles',
             'admin-global-search',
+            'user-activity',
+            'dashboard-alerts',
           ].map((key) => client.invalidateQueries({ queryKey: [key] }))
         )
       }

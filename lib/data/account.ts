@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { accountSchema } from '../schemas/account';
 
+export const brandLogoAlt = 'ARA Solutions';
+
 const accounts = [
   {
     name: 'Fiona Solutions',
@@ -8,12 +10,12 @@ const accounts = [
     maxPasswordResetLinksADay: 3,
     contactPage: 'https://fionasolutions.com',
     connectLoginPage: 'https://connect.fionasolutions.com/auth/auth0',
-    logo: '/brand-logo.svg',
+    logo: '/ara-logo-transparent.png',
     logoDimensions: {
-      width: 190,
-      height: 32,
+      width: 120,
+      height: 60,
     },
-    landingPageImage: '/brand-logo-on-dark.svg',
+    landingPageImage: '/ara-logo-transparent.png',
   },
   {
     name: 'Fiona Solutions',
@@ -21,12 +23,12 @@ const accounts = [
     maxPasswordResetLinksADay: 3,
     contactPage: 'https://fionasolutions.com',
     connectLoginPage: 'https://connect.fionasolutions.com/auth/auth0',
-    logo: '/brand-logo.svg',
+    logo: '/ara-logo-transparent.png',
     logoDimensions: {
-      width: 190,
-      height: 32,
+      width: 120,
+      height: 60,
     },
-    landingPageImage: '/brand-logo-on-dark.svg',
+    landingPageImage: '/ara-logo-transparent.png',
   },
 ];
 

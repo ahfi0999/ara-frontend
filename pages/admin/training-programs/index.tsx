@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
-import { withPageAuthRequired } from '../../../lib/page-auth';
 import {
   Box,
   Text,
@@ -9,20 +8,24 @@ import {
   Group,
   Stack,
   Button,
-  Table,
-  Badge,
-  TextInput,
   Tabs,
   Progress,
   ActionIcon,
   Menu,
 } from '@mantine/core';
-import { IconPlus, IconSearch, IconDotsVertical, IconEdit, IconEye } from '@tabler/icons-react';
+import { IconPlus, IconDotsVertical, IconEdit, IconEye } from '@tabler/icons-react';
+import { withPageAuthRequired } from '../../../lib/page-auth';
+import {
+  DataTable,
+  EmptyState,
+  FilterToolbar,
+  SearchField,
+  StatusBadge,
+} from '../../../components/ui/Patterns';
 import AdminLayout from '../../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../../lib/auth-utils';
 import type { AdminTrainingProgram as TrainingProgram } from '../../../types/backend';
 import { backendForPage } from '../../../lib/backend';
-
 
 type Props = { trainingPrograms: TrainingProgram[] };
 
@@ -55,8 +58,8 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
 
   return (
     <AdminLayout
-      title="Training Program Repository & Management"
-      subtitle="Create, update, and manage all training programs."
+      title="Courses"
+      subtitle="Your learning catalog. Manage content, review engagement and preview the learner experience."
       actionButton={
         <Button
           component={Link}
@@ -66,14 +69,14 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
           radius="md"
           leftIcon={<IconPlus size={16} />}
         >
-          Create New Training Program
+          Create course
         </Button>
       }
     >
       <Stack spacing="xl">
         <Paper p="lg" radius="md" withBorder className="fiona-card">
           <Stack spacing="md">
-            <Group position="apart">
+            <FilterToolbar label="Course catalog filters">
               <Tabs value={activeTab} onTabChange={setActiveTab} color="indigo">
                 <Tabs.List>
                   <Tabs.Tab value="all">All Training Programs ({trainingPrograms.length})</Tabs.Tab>
@@ -82,25 +85,49 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
                 </Tabs.List>
               </Tabs>
 
-              <TextInput
+              <SearchField
+                aria-label="Search courses"
                 placeholder="Search by training program title..."
-                icon={<IconSearch size={16} />}
                 size="sm"
                 radius="md"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                sx={{ width: 280 }}
+                sx={{ minWidth: 200, flex: 1 }}
               />
-            </Group>
+            </FilterToolbar>
 
             {filtered.length === 0 ? (
-              <Text size="sm" color="dimmed" py="xl" align="center">
-                {trainingPrograms.length === 0
-                  ? 'No training programs have been created yet.'
-                  : 'No training programs match that filter.'}
-              </Text>
+              <EmptyState
+                title={
+                  trainingPrograms.length === 0
+                    ? 'Your course catalog starts here'
+                    : 'No matching courses'
+                }
+                description={
+                  trainingPrograms.length === 0
+                    ? 'Create a training program, then add its learning content.'
+                    : 'Try another title or reset the catalog filters.'
+                }
+                action={
+                  trainingPrograms.length > 0 ? (
+                    <Button
+                      variant="light"
+                      onClick={() => {
+                        setSearch('');
+                        setActiveTab('all');
+                      }}
+                    >
+                      Reset filters
+                    </Button>
+                  ) : (
+                    <Button component={Link} href="/admin/training-programs/new">
+                      Create course
+                    </Button>
+                  )
+                }
+              />
             ) : (
-              <Table highlightOnHover verticalSpacing="md">
+              <DataTable label="Course catalog" highlightOnHover verticalSpacing="md">
                 <thead>
                   <tr>
                     <th>Training Program Title</th>
@@ -115,7 +142,13 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
                   {filtered.map((trainingProgram) => (
                     <tr key={trainingProgram.id}>
                       <td>
-                        <Text size="sm" weight={700} color="slate.9">
+                        <Text
+                          component={Link}
+                          href={`/admin/training-programs/${trainingProgram.id}`}
+                          size="sm"
+                          weight={600}
+                          color="blue.7"
+                        >
                           {trainingProgram.title}
                         </Text>
                         <Text size="xs" color="dimmed" suppressHydrationWarning>
@@ -143,6 +176,7 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
                             </Text>
                           </Group>
                           <Progress
+                            aria-label={`${trainingProgram.title} average completion`}
                             value={trainingProgram.enrolled > 0 ? trainingProgram.avgProgress : 0}
                             color="indigo"
                             size="xs"
@@ -151,18 +185,16 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
                         </Box>
                       </td>
                       <td>
-                        <Badge
-                          color={trainingProgram.archived ? 'gray' : 'green'}
-                          variant="filled"
-                          size="sm"
-                        >
-                          {trainingProgram.archived ? 'Archived' : 'Published'}
-                        </Badge>
+                        <StatusBadge status={trainingProgram.archived ? 'Archived' : 'Published'} />
                       </td>
                       <td>
                         <Menu shadow="md" position="bottom-end">
                           <Menu.Target>
-                            <ActionIcon size="sm" variant="subtle">
+                            <ActionIcon
+                              size={40}
+                              variant="subtle"
+                              aria-label={`Actions for ${trainingProgram.title}`}
+                            >
                               <IconDotsVertical size={16} />
                             </ActionIcon>
                           </Menu.Target>
@@ -188,7 +220,7 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </DataTable>
             )}
           </Stack>
         </Paper>
@@ -200,7 +232,10 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
 export const getServerSideProps = withPageAuthRequired({
   getServerSideProps: async (context: GetServerSidePropsContext) => {
     await checkAuthorizationForPage(context, 'admin:dashboards');
-    const trainingPrograms = await backendForPage<TrainingProgram[]>(context, '/api/lms/admin/training-programs');
+    const trainingPrograms = await backendForPage<TrainingProgram[]>(
+      context,
+      '/api/lms/admin/training-programs'
+    );
     return { props: { trainingPrograms } };
   },
 });

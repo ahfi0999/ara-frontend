@@ -1,97 +1,143 @@
 import Link from 'next/link';
 import {
-  IconArrowUpRight,
-  IconUsers,
-  IconSchool,
-  IconCalendar,
-  IconBooks,
-} from '@tabler/icons-react';
+  ArrowUpRight,
+  Users,
+  GraduationCap,
+  CalendarDays,
+  BookOpen,
+  UserCheck,
+  UserPlus,
+  Clock3,
+  BadgeCheck,
+  UserRoundCheck,
+  UserRoundX,
+  Layers,
+  Play,
+  CalendarClock,
+  CircleCheck,
+  Library,
+  Radio,
+  CalendarPlus,
+} from 'lucide-react';
 import type { DashboardOverview as Overview } from '../../types/backend';
 import styles from './DashboardOverview.module.css';
+import MetricCard from '../ui/MetricCard';
 
 export default function DashboardOverview({ data }: { data: Overview }) {
+  const icons = [
+    Users,
+    UserCheck,
+    UserPlus,
+    Clock3,
+    GraduationCap,
+    BadgeCheck,
+    UserRoundCheck,
+    UserRoundX,
+    Layers,
+    Play,
+    CalendarClock,
+    CircleCheck,
+    Library,
+    Radio,
+    BookOpen,
+    CalendarPlus,
+  ];
   const sections = [
     {
       title: 'Trainee',
-      icon: IconUsers,
+      icon: Users,
       href: '/admin/trainee-directory',
       tone: 'blue',
       description: 'Your learning community, at a glance.',
       metrics: [
-        ['Total Trainees', data.trainee.total, 'Accounts with the Trainee role'],
-        ['Active Trainees', data.trainee.active, 'Unblocked, with an active unexpired enrollment'],
+        ['Total Trainees', data.trainee?.total, 'Accounts with the Trainee role'],
+        ['Active Trainees', data.trainee?.active, 'Unblocked, with an active unexpired enrollment'],
         [
-          'Enrolled this Month',
-          data.trainee.enrolled,
+          'Enrolled This Month',
+          data.trainee?.enrolled,
           'Unique trainees enrolled this calendar month',
         ],
         [
-          'Expiring this Month',
-          data.trainee.expiring,
+          'Expiring This Month',
+          data.trainee?.expiring,
           'Unique trainees with access expiring this calendar month',
         ],
       ],
     },
     {
       title: 'Trainer',
-      icon: IconSchool,
+      icon: GraduationCap,
       href: '/admin/trainers',
       tone: 'violet',
       description: 'Your teaching team and its assignments.',
-      provisional: !data.trainer.metricsConfirmed,
+      provisional: !data.trainer?.metricsConfirmed,
       metrics: [
-        ['Total Trainers', data.trainer.total, 'Accounts with the Trainer role'],
-        ['Active Trainers', data.trainer.active, 'Active trainer profiles with unblocked accounts'],
-        ['Assigned Trainers', data.trainer.assigned, 'Assigned to at least one course or batch'],
-        ['Unassigned Trainers', data.trainer.unassigned, 'No course or batch assignment'],
+        ['Total Trainers', data.trainer?.total, 'Accounts with the Trainer role'],
+        [
+          'Active Trainers',
+          data.trainer?.active,
+          'Active trainer profiles with unblocked accounts',
+        ],
+        ['Assigned Trainers', data.trainer?.assigned, 'Assigned to at least one batch'],
+        ['Unassigned Trainers', data.trainer?.unassigned, 'No batch assignment'],
       ],
     },
     {
       title: 'Batch',
-      icon: IconCalendar,
+      icon: CalendarDays,
       href: '/admin/batches',
       tone: 'teal',
       description: 'A clear view of every batch lifecycle.',
       metrics: [
-        ['Total Batches', data.batch.total, 'All recorded batches'],
-        ['Ongoing', data.batch.ongoing, 'Batches currently running'],
-        ['Upcoming', data.batch.upcoming, 'Batches scheduled to begin'],
-        ['Completed', data.batch.completed, 'Batches that have finished'],
+        ['Total Batches', data.batch?.total, 'All recorded batches'],
+        ['Ongoing Batches', data.batch?.ongoing, 'Batches currently running'],
+        ['Upcoming Batches', data.batch?.upcoming, 'Batches scheduled to begin'],
+        ['Completed Batches', data.batch?.completed, 'Batches that have finished'],
       ],
     },
     {
       title: 'Course',
-      icon: IconBooks,
+      icon: BookOpen,
       href: '/admin/training-programs',
       tone: 'amber',
-      description: 'Your course catalog and enrollment coverage.',
+      description: 'Your live catalog and scheduled delivery.',
       metrics: [
-        ['Total Courses', data.course.total, 'All courses in the catalog'],
-        ['Published Courses', data.course.active, 'Courses that are not archived'],
+        ['Total Courses', data.course?.total, 'All courses in the catalog'],
+        ['Live Courses', data.course?.live, 'Published courses that are not archived'],
         [
-          'Courses with Enrollments',
-          data.course.enrolled,
-          'At least one active or completed enrollment',
+          'Currently Running Courses',
+          data.course?.running,
+          'Live courses with at least one running batch',
         ],
-        ['Archived Courses', data.course.archived, 'Courses marked as archived'],
+        [
+          'Upcoming Courses',
+          data.course?.upcoming,
+          'Live courses with at least one upcoming batch',
+        ],
       ],
     },
   ];
 
   return (
     <section aria-label="Platform overview" className={styles.overview}>
+      <header className={styles.pageHeader}>
+        <h1>Dashboard</h1>
+        <p className={styles.period}>
+          <CalendarDays size={15} aria-hidden="true" />
+          {data.month || 'Period unavailable'} / {data.timezone || 'Timezone unavailable'}
+        </p>
+      </header>
       <div className={styles.caption}>
-        <span>Platform overview</span>
-        <span>
-          {data.month} · Calendar-month metrics in {data.timezone}
-        </span>
+        <span>People & learning operations</span>
+        <span>Calendar-month metrics · {data.timezone || 'Timezone unavailable'}</span>
       </div>
       <div className={styles.quadrants}>
-        {sections.map((section) => (
+        {sections.map((section, sectionIndex) => (
           <section
             key={section.title}
             aria-labelledby={`overview-${section.title}`}
-            className={`${styles.section} ${styles[section.tone]}`}
+            className={styles.section}
+            data-tone={section.tone}
           >
             <header className={styles.header}>
               <div className={styles.heading}>
@@ -108,21 +154,29 @@ export default function DashboardOverview({ data }: { data: Overview }) {
                 className={styles.manage}
                 aria-label={`Manage ${section.title}`}
               >
-                Manage <IconArrowUpRight size={16} aria-hidden="true" />
+                Manage <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             </header>
             <div className={styles.metrics}>
-              {section.metrics.map(([label, value, description]) => (
-                <div key={String(label)} className={styles.card} title={String(description)}>
-                  <h3>{label}</h3>
-                  <p className={styles.value}>{Number(value).toLocaleString('en-US')}</p>
-                  <p className={styles.detail}>{description}</p>
-                </div>
-              ))}
+              {section.metrics.map(([label, value, description], metricIndex) => {
+                const Icon = icons[sectionIndex * 4 + metricIndex];
+                return (
+                  <MetricCard
+                    key={String(label)}
+                    label={String(label)}
+                    value={value}
+                    description={String(description)}
+                    icon={<Icon size={18} strokeWidth={1.7} />}
+                    distinguishUnavailable
+                  />
+                );
+              })}
             </div>
-            <p className={styles.provisional} aria-hidden={!section.provisional}>
-              {section.provisional ? 'Provisional metrics · Pending client confirmation' : '\u00a0'}
-            </p>
+            {section.provisional && (
+              <p className={styles.provisional}>
+                Provisional metrics · Pending client confirmation
+              </p>
+            )}
           </section>
         ))}
       </div>

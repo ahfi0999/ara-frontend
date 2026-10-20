@@ -1,24 +1,23 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   TextInput,
+  Textarea,
   PasswordInput,
   Button,
-  Select,
   Container,
   Title,
   Paper,
   Alert,
   Group,
   Text,
-  ActionIcon,
   ThemeIcon,
   Grid,
   Box,
 } from '@mantine/core';
 import AdminLayout from '../../../layouts/admin-layout';
 import { withPageAuthRequired } from '../../../lib/page-auth';
-import { checkAuthorizationForPage } from '../../../lib/auth-utils';
-import { backendForPage } from '../../../lib/backend';
+import { getCreateUserProps } from '../../../lib/create-user-page';
 import { notify } from '../../../lib/notify';
 import { useRouter } from 'next/router';
 import http from '../../../lib/http-client';
@@ -32,59 +31,64 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { GetServerSidePropsContext } from 'next';
-import { normalizeRoleName } from '../../../lib/auth0/terminology';
 import TraineeProfileFields, { emptyProfile } from '../../../components/admin/TraineeProfileFields';
 
 interface Props {
   roles: { id: string; name: string }[];
+  creationRole: 'trainer' | 'trainee';
 }
 
-export default function CreateUserPage({ roles }: Props) {
+export default function CreateUserPage({ roles, creationRole }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState({ ...emptyProfile });
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const isTrainee = creationRole === 'trainee';
+  const roleLabel = isTrainee ? 'Trainee' : 'Trainer';
+  const returnPath = isTrainee ? '/admin/trainee-directory' : '/admin/trainers';
+  const roleId = roles.find((role) => role.name === creationRole)?.id || '';
 
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
-    roleId: roles.find((role) => role.name === 'trainee')?.id || '',
   });
 
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
-  const isTrainee = roles.find((role) => role.id === form.roleId)?.name === 'trainee';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!roleId) {
+      setError(`The ${roleLabel} role is not configured. Configure it before creating an account.`);
+      return;
+    }
     setLoading(true);
     setError('');
 
     try {
       const response = await http.post('/api/users/create', {
         ...form,
-        ...(isTrainee ? { name: `${profile.firstName} ${profile.lastName}`, profile } : {}),
+        roleId,
+        ...(isTrainee
+          ? { name: `${profile.firstName} ${profile.lastName}`, profile }
+          : { phone, address }),
       });
       notify({
         title: 'Success',
         message: response.data.traineeId
           ? `Trainee created: ${response.data.traineeId}`
-          : 'User created successfully',
+          : `${roleLabel} created successfully`,
         type: 'success',
       });
       if (isTrainee) {
         await router.push(`/admin/trainees/manage-user?email=${encodeURIComponent(form.email)}`);
         return;
       }
-      // Reset form
-      setForm({
-        name: '',
-        email: '',
-        password: '',
-        roleId: roles.find((role) => role.name === 'trainee')?.id || '',
-      });
+      await router.push('/admin/trainers');
     } catch (err: any) {
       setError(err.response?.data?.message || err.response?.data?.error || 'Failed to create user');
     } finally {
@@ -94,10 +98,10 @@ export default function CreateUserPage({ roles }: Props) {
 
   return (
     <AdminLayout
-      title="Create User"
+      title={`Create ${roleLabel}`}
       breadcrumbs={[
         { title: 'Admin', href: '/admin' },
-        { title: 'Create User', href: '/admin/trainees/create-user' },
+        { title: isTrainee ? 'Trainee' : 'Trainers', href: returnPath },
       ]}
     >
       <Container size="sm" py="xl">
@@ -121,10 +125,10 @@ export default function CreateUserPage({ roles }: Props) {
             </ThemeIcon>
             <div>
               <Title order={3} sx={{ fontWeight: 700, color: '#1c2e46' }} mb={2}>
-                Create New User
+                Create {roleLabel}
               </Title>
               <Text color="dimmed" size="xs" weight={500}>
-                Fill in the details below to create a new user account.
+                Fill in the details below to create a new {creationRole} account.
               </Text>
             </div>
           </Group>
@@ -138,6 +142,11 @@ export default function CreateUserPage({ roles }: Props) {
               radius="md"
             >
               {error}
+            </Alert>
+          )}
+          {!roleId && (
+            <Alert color="orange" mb="lg">
+              The {roleLabel} role is not configured. Configure it before creating an account.
             </Alert>
           )}
 
@@ -171,6 +180,24 @@ export default function CreateUserPage({ roles }: Props) {
               </Grid>
             )}
 
+            {!isTrainee && (
+              <Box mb="lg">
+                <TextInput
+                  label="Phone number"
+                  type="tel"
+                  maxLength={40}
+                  value={phone}
+                  onChange={(e) => setPhone(e.currentTarget.value)}
+                  mb="md"
+                />
+                <Textarea
+                  label="Address"
+                  maxLength={1000}
+                  value={address}
+                  onChange={(e) => setAddress(e.currentTarget.value)}
+                />
+              </Box>
+            )}
             <Grid align="center" mb={20}>
               <Grid.Col span={12} sm={4}>
                 <Text weight={600} size="sm" color="#1c2e46">
@@ -225,17 +252,15 @@ export default function CreateUserPage({ roles }: Props) {
             <Grid align="center" mb={30}>
               <Grid.Col span={12} sm={4}>
                 <Text weight={600} size="sm" color="#1c2e46">
-                  Assign Role <span style={{ color: 'red' }}>*</span>
+                  Account Type
                 </Text>
               </Grid.Col>
               <Grid.Col span={12} sm={8}>
-                <Select
-                  required
-                  placeholder="Select a role"
+                <TextInput
+                  aria-label="Account type"
+                  readOnly
                   icon={<IconShieldCheck size="1rem" stroke={1.5} color="#adb5bd" />}
-                  data={roles.map((r) => ({ value: r.id, label: r.name }))}
-                  value={form.roleId}
-                  onChange={(val) => handleChange('roleId', val || '')}
+                  value={roleLabel}
                   radius="md"
                   styles={{
                     input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
@@ -247,6 +272,7 @@ export default function CreateUserPage({ roles }: Props) {
             <Button
               type="submit"
               loading={loading}
+              disabled={!roleId}
               size="md"
               radius="md"
               fullWidth
@@ -259,7 +285,10 @@ export default function CreateUserPage({ roles }: Props) {
                 boxShadow: '0 4px 14px 0 rgba(0, 124, 181, 0.18)',
               }}
             >
-              Create User
+              Create {roleLabel}
+            </Button>
+            <Button component={Link} href={returnPath} variant="subtle" fullWidth mt="sm">
+              Back to {isTrainee ? 'Trainee' : 'Trainers'}
             </Button>
           </form>
         </Paper>
@@ -269,14 +298,6 @@ export default function CreateUserPage({ roles }: Props) {
 }
 
 export const getServerSideProps = withPageAuthRequired({
-  getServerSideProps: async (context: GetServerSidePropsContext) => {
-    // You can secure this page using the same permission as import users
-    await checkAuthorizationForPage(context, 'create:users');
-
-    const roles = await backendForPage<{ id: string; name: string }[]>(
-      context,
-      '/api/lms/users/role-options'
-    );
-    return { props: { roles } };
-  },
+  getServerSideProps: (context: GetServerSidePropsContext) =>
+    getCreateUserProps(context, 'trainee'),
 });

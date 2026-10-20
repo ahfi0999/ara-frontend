@@ -1,0 +1,9 @@
+{
+  "mode": "built-in image_gen edit",
+  "source": "public/ara-logo.png",
+  "selectedAsset": "public/ara-logo-transparent.png",
+  "prompt": "Use case: background-extraction. Image 1 is the edit target: the supplied ARA SOLUTIONS logo. Make a production transparent PNG for an existing website. Remove ONLY the white/off-white background, including the white negative spaces between the curved ribbons and inside letter counters. Preserve the original red and blue artwork, exact logo geometry, letterforms, wording \"ARA SOLUTIONS\", proportions and layout with high fidelity. Keep the same wide 2:1 composition and padding. Actual alpha transparency, not a checkerboard painted into the image. No redesign, no added text, no glow, no outline, no border, no shadow or backdrop.",
+  "darkSurfaceTreatment": "The same selected alpha asset preserves its original red and blue colors on navy with no recoloring filter, solid background or box shadow.",
+  "discardedDrafts": "Two recolored bitmap drafts had edge residue and were not installed or referenced.",
+  "originalPreserved": true
+}

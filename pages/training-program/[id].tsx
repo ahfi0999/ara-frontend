@@ -15,7 +15,6 @@ import {
   Text,
   Title,
   Tooltip,
-  useMantineTheme,
 } from '@mantine/core';
 import {
   IconBook,
@@ -27,25 +26,24 @@ import {
   IconReportAnalytics,
   IconVideo,
 } from '@tabler/icons-react';
-import { useDisclosure, useDocumentTitle, useMediaQuery } from '@mantine/hooks';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { GetServerSidePropsContext, InferGetServerSidePropsType } from 'next';
+import Image from 'next/image';
+import ReactPlayer from 'react-player';
 import { Topic } from '../../types/training-programs';
 import RootLayout from '../../layouts/root';
 import { idSchema } from '../../lib/schemas/zod-schemas';
 import AskAI from '../../components/AskAI';
 import TrainingProgramSyllabus from '../../components/TrainingProgramSyllabus';
 import noVideoSelectedImgSrc from '../../assets/undraw_playlist.svg';
-import Image from 'next/image';
 import { backendForPage } from '../../lib/backend';
 import type { TrainingProgram } from '../../types/training-programs';
-import ReactPlayer from 'react-player';
 import { useWindowReady } from '../../hooks/useWindowReady';
 import Resources from '../../components/Resources';
 import ProjectFiles from '../../components/ProjectFiles';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { getSessionOrThrow } from '../../lib/auth-utils';
 import useRABC from '../../hooks/useRABC';
-import account from '../../lib/data/account';
 
 type TrainingProgramPageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
 function TrainingProgramPage(props: TrainingProgramPageProps) {
@@ -57,7 +55,6 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
   const [opened, { open, close }] = useDisclosure(false);
   const rabc = useRABC();
 
-  const theme = useMantineTheme();
   const alternateLayout = useMediaQuery('(max-width: 1270px)');
   const isWindowReady = useWindowReady();
   const toggleChapter = (chapterIds: number[]) => {
@@ -67,8 +64,6 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
   const toggleTopic = (topic: Topic) => {
     setSelectedTopic(topic.id === selectedTopic?.id ? null : topic);
   };
-
-  useDocumentTitle(`${props.trainingProgram.title} | ${account.name}`);
 
   return (
     <RootLayout>
@@ -146,9 +141,9 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
                     <ReactPlayer
                       width="100%"
                       height="100%"
-                      playing={true}
+                      playing
                       url={selectedTopic?.videoLink}
-                      controls={true}
+                      controls
                     />
                   </AspectRatio>
                 </Tabs.Panel>

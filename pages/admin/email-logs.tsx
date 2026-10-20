@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { withPageAuthRequired } from '../../lib/page-auth';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
@@ -7,18 +6,13 @@ import {
   Button,
   createStyles,
   Group,
-  Loader,
   Center,
   Modal,
   Pagination,
   rem,
-  ScrollArea,
   Select,
   Stack,
-  Table,
   Text,
-  TextInput,
-  Title,
   Tooltip,
   ActionIcon,
 } from '@mantine/core';
@@ -29,14 +23,21 @@ import {
   IconFilter,
   IconMail,
   IconRefresh,
-  IconSearch,
   IconSend,
   IconX,
 } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
+import { withPageAuthRequired } from '../../lib/page-auth';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
+import {
+  DataTable,
+  ErrorState,
+  FilterToolbar,
+  LoadingState,
+  SearchField,
+} from '../../components/ui/Patterns';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -260,7 +261,7 @@ export default function EmailLogsPage() {
   const [templateFilter, setTemplateFilter] = useState<string>('');
   const [selectedLog, setSelectedLog] = useState<EmailLog | null>(null);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['email-logs', page, search, statusFilter, templateFilter],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -302,23 +303,15 @@ export default function EmailLogsPage() {
   return (
     <AdminLayout
       title="Email Logs"
+      subtitle="Delivery history, recipient details and errors. Open a message to inspect or resend it."
       breadcrumbs={[
         { title: 'Admin', href: '/admin' },
         { title: 'Email Logs', href: '/admin/email-logs' },
       ]}
-    >
-      {/* Header */}
-      <Group position="apart" mb="xl">
-        <Box>
-          <Title order={3} weight={700}>
-            Email Logs
-          </Title>
-          <Text size="sm" color="dimmed" mt={4}>
-            A full history of every email sent from the platform.
-          </Text>
-        </Box>
+      actionButton={
         <Tooltip label="Refresh">
           <ActionIcon
+            aria-label="Refresh email logs"
             size="lg"
             variant="light"
             color="blue"
@@ -328,7 +321,14 @@ export default function EmailLogsPage() {
             <IconRefresh size={18} />
           </ActionIcon>
         </Tooltip>
-      </Group>
+      }
+    >
+      {isError && (
+        <ErrorState
+          message="Email logs could not be refreshed. Any visible records are from the last successful request."
+          onRetry={() => refetch()}
+        />
+      )}
 
       {/* Stat cards */}
       <Group mb="xl" grow>
@@ -395,15 +395,16 @@ export default function EmailLogsPage() {
       </Group>
 
       {/* Filters */}
-      <Group mb="md" spacing="sm">
-        <TextInput
+      <FilterToolbar label="Email log filters">
+        <SearchField
+          aria-label="Search email logs"
           placeholder="Search by recipient, subject, or sender..."
-          icon={<IconSearch size={14} />}
           value={search}
           onChange={(e) => handleSearch(e.currentTarget.value)}
           sx={{ flex: 1 }}
         />
         <Select
+          aria-label="Delivery status"
           placeholder="All statuses"
           icon={<IconFilter size={14} />}
           value={statusFilter}
@@ -417,6 +418,7 @@ export default function EmailLogsPage() {
           clearable={false}
         />
         <Select
+          aria-label="Email template"
           placeholder="All templates"
           value={templateFilter || null}
           onChange={(v) => {
@@ -441,105 +443,109 @@ export default function EmailLogsPage() {
             Clear
           </Button>
         )}
-      </Group>
+      </FilterToolbar>
 
       {/* Table */}
       <Box className={classes.tableCard}>
-        <ScrollArea>
-          <Table highlightOnHover verticalSpacing="sm">
-            <thead>
+        <DataTable label="Email delivery history" highlightOnHover verticalSpacing="sm">
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Subject</th>
+              <th>Template</th>
+              <th>Sent By</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading ? (
               <tr>
-                <th>Recipient</th>
-                <th>Subject</th>
-                <th>Template</th>
-                <th>Sent By</th>
-                <th>Date</th>
-                <th>Status</th>
+                <td colSpan={6}>
+                  <LoadingState label="Loading email history" />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6}>
-                    <Center py="xl">
-                      <Loader size="sm" />
-                    </Center>
-                  </td>
-                </tr>
-              ) : logs.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>
-                    <Center py="xl">
-                      <Stack align="center" spacing="xs">
-                        <IconMail size={36} color="#9aa0a6" />
-                        <Text color="dimmed" size="sm">
-                          No email logs found
-                        </Text>
-                        {hasFilters && (
-                          <Button size="xs" variant="subtle" onClick={clearFilters}>
-                            Clear filters
-                          </Button>
-                        )}
-                      </Stack>
-                    </Center>
-                  </td>
-                </tr>
-              ) : (
-                logs.map((log) => (
-                  <tr key={log.id} className={classes.tableRow} onClick={() => setSelectedLog(log)}>
-                    <td>
-                      <Text size="sm" weight={500}>
-                        {log.to}
+            ) : logs.length === 0 ? (
+              <tr>
+                <td colSpan={6}>
+                  <Center py="xl">
+                    <Stack align="center" spacing="xs">
+                      <IconMail size={36} color="#9aa0a6" />
+                      <Text color="dimmed" size="sm">
+                        {isError ? 'Email history is unavailable' : 'No email logs found'}
                       </Text>
-                    </td>
-                    <td>
-                      <Text size="sm" lineClamp={1} sx={{ maxWidth: 260 }}>
-                        {log.subject}
-                      </Text>
-                    </td>
-                    <td>
-                      {log.template ? (
-                        <Badge size="sm" variant="outline" color="blue">
-                          {log.template}
-                        </Badge>
-                      ) : (
-                        <Text size="xs" color="dimmed">
-                          —
-                        </Text>
+                      {hasFilters && (
+                        <Button size="xs" variant="subtle" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
                       )}
-                    </td>
-                    <td>
-                      <Text size="sm" color="dimmed">
-                        {log.sentBy}
-                      </Text>
-                    </td>
-                    <td>
-                      <Text size="xs" color="dimmed" sx={{ whiteSpace: 'nowrap' }}>
-                        {formatDate(log.createdAt)}
-                      </Text>
-                    </td>
-                    <td>
-                      <Badge
-                        color={log.status === 'SENT' ? 'green' : 'red'}
-                        variant="light"
-                        size="sm"
-                        leftSection={
-                          log.status === 'SENT' ? (
-                            <IconCheck size={10} />
-                          ) : (
-                            <IconAlertCircle size={10} />
-                          )
-                        }
-                      >
-                        {log.status}
+                    </Stack>
+                  </Center>
+                </td>
+              </tr>
+            ) : (
+              logs.map((log) => (
+                <tr key={log.id} className={classes.tableRow} onClick={() => setSelectedLog(log)}>
+                  <td>
+                    <Text size="sm" weight={500}>
+                      {log.to}
+                    </Text>
+                  </td>
+                  <td>
+                    <Button
+                      variant="subtle"
+                      onClick={() => setSelectedLog(log)}
+                      aria-label={`View email: ${log.subject}`}
+                      styles={{
+                        label: { whiteSpace: 'normal', textAlign: 'left' },
+                        root: { height: 'auto', minHeight: 40, maxWidth: 260 },
+                      }}
+                    >
+                      {log.subject || '(No subject)'}
+                    </Button>
+                  </td>
+                  <td>
+                    {log.template ? (
+                      <Badge size="sm" variant="outline" color="blue">
+                        {log.template}
                       </Badge>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </Table>
-        </ScrollArea>
+                    ) : (
+                      <Text size="xs" color="dimmed">
+                        —
+                      </Text>
+                    )}
+                  </td>
+                  <td>
+                    <Text size="sm" color="dimmed">
+                      {log.sentBy}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="xs" color="dimmed" sx={{ whiteSpace: 'nowrap' }}>
+                      {formatDate(log.createdAt)}
+                    </Text>
+                  </td>
+                  <td>
+                    <Badge
+                      color={log.status === 'SENT' ? 'green' : 'red'}
+                      variant="light"
+                      size="sm"
+                      leftSection={
+                        log.status === 'SENT' ? (
+                          <IconCheck size={10} />
+                        ) : (
+                          <IconAlertCircle size={10} />
+                        )
+                      }
+                    >
+                      {log.status}
+                    </Badge>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </DataTable>
 
         {/* Pagination */}
         {totalPages > 1 && (

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useMediaQuery } from '@mantine/hooks';
 import {
   ScrollArea,
   createStyles,
@@ -9,6 +10,8 @@ import {
   Tooltip,
   rem,
   Indicator,
+  ActionIcon,
+  Drawer,
 } from '@mantine/core';
 import {
   IconLayoutDashboard,
@@ -27,28 +30,68 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronDown,
+  IconMenu2,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+  LayoutDashboard,
+  Layers,
+  CalendarDays,
+  BookOpen,
+  BarChart3,
+  Contact,
+  Users,
+  GraduationCap,
+  Mail,
+  FileText,
+  MailCheck,
+  Slack,
+  Video,
+  ShieldCheck,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
 import Logo from './Logo';
+import { sidebarPalette } from '../theme/sidebar';
 
 const EXPANDED_W = 224;
 const COLLAPSED_W = 72;
 
-const useStyles = createStyles((theme) => ({
+const dashboardIcons: Record<string, LucideIcon> = {
+  Dashboard: LayoutDashboard,
+  'Batch Management': Layers,
+  Batches: CalendarDays,
+  Courses: BookOpen,
+  Reports: BarChart3,
+  Leads: Contact,
+  Trainers: Users,
+  Trainee: GraduationCap,
+  'Email Center': Mail,
+  Templates: FileText,
+  'Email Logs': MailCheck,
+  Slack,
+  'Zoom Accounts': Video,
+  'Users & Roles': ShieldCheck,
+  Settings,
+};
+
+const useStyles = createStyles((theme, { dashboard = false }: { dashboard?: boolean }) => ({
   sectionLabel: {
     fontFamily: "'JetBrains Mono', monospace",
-    fontSize: rem(10),
+    fontSize: rem(12),
     fontWeight: 700,
     letterSpacing: rem(1),
-    color: theme.colors.gray[5],
+    color: sidebarPalette.muted,
     textTransform: 'uppercase' as const,
     marginBottom: theme.spacing.xs,
     paddingLeft: rem(8),
     whiteSpace: 'nowrap' as const,
   },
   navItem: {
-    fontFamily: "var(--fiona-display, 'Fiona Display'), serif",
+    fontFamily: dashboard
+      ? 'var(--ui-font), sans-serif'
+      : "var(--fiona-display, 'Fiona Display'), serif",
     '& .mantine-Text-root': {
       fontFamily: 'inherit',
       fontSize: 'inherit',
@@ -56,29 +99,36 @@ const useStyles = createStyles((theme) => ({
       lineHeight: 1.25,
     },
     display: 'flex',
+    minHeight: 40,
     alignItems: 'center',
     width: '100%',
     padding: `${rem(8)} ${rem(8)}`,
     borderRadius: theme.radius.md,
-    fontSize: rem(16),
-    fontWeight: 400,
-    color: theme.colors.gray[7],
+    fontSize: rem(14),
+    fontWeight: 500,
+    color: sidebarPalette.text,
+    transition: 'background-color 160ms, color 160ms',
+    '&:focus-visible': {
+      outline: `3px solid ${sidebarPalette.focus}`,
+      outlineOffset: -2,
+    },
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
     cursor: 'pointer',
     marginBottom: rem(2),
     whiteSpace: 'nowrap' as const,
     '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[9],
+      backgroundColor: sidebarPalette.hover,
+      color: sidebarPalette.text,
     },
   },
   navItemActive: {
-    boxShadow: 'inset 3px 0 0 #00AEEF',
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
+    boxShadow: `inset 3px 0 0 ${sidebarPalette.accent}`,
+    backgroundColor: sidebarPalette.active,
+    color: sidebarPalette.accent,
     fontWeight: 400,
     '&:hover': {
-      backgroundColor: theme.colors.blue[0],
-      color: theme.colors.blue[7],
+      backgroundColor: sidebarPalette.active,
+      color: sidebarPalette.accent,
     },
   },
   subItem: {
@@ -89,18 +139,18 @@ const useStyles = createStyles((theme) => ({
     borderRadius: theme.radius.md,
     fontSize: rem(15),
     fontWeight: 400,
-    color: theme.colors.gray[6],
+    color: sidebarPalette.muted,
     textDecoration: 'none',
     marginBottom: rem(2),
     whiteSpace: 'nowrap' as const,
     '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[9],
+      backgroundColor: sidebarPalette.hover,
+      color: sidebarPalette.text,
     },
   },
   subItemActive: {
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
+    backgroundColor: sidebarPalette.active,
+    color: sidebarPalette.accent,
     fontWeight: 400,
   },
   collapseBtn: {
@@ -111,12 +161,16 @@ const useStyles = createStyles((theme) => ({
     borderRadius: theme.radius.md,
     fontSize: theme.fontSizes.sm,
     fontWeight: 500,
-    color: theme.colors.gray[6],
+    color: sidebarPalette.muted,
+    '&:focus-visible': {
+      outline: `3px solid ${sidebarPalette.focus}`,
+      outlineOffset: -2,
+    },
     cursor: 'pointer',
     whiteSpace: 'nowrap' as const,
     '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[8],
+      backgroundColor: sidebarPalette.hover,
+      color: sidebarPalette.text,
     },
   },
 }));
@@ -125,6 +179,7 @@ type NavItemDef = {
   label: string;
   icon: React.FC<any>;
   href?: string;
+  activePaths?: string[];
   sub?: { label: string; href: string }[];
   dot?: boolean;
   external?: boolean;
@@ -140,15 +195,6 @@ const sections: NavSection[] = [
     label: 'Main',
     items: [
       { label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' },
-      {
-        label: 'Trainees',
-        icon: IconUsers,
-        sub: [
-          { label: 'All Trainees', href: '/admin/trainees/manage-user' },
-          { label: 'Trainee Directory', href: '/admin/trainee-directory' },
-          { label: 'Create User', href: '/admin/trainees/create-user' },
-        ],
-      },
       { label: 'Batch Management', icon: IconStack2, href: '/admin/training-batches' },
       { label: 'Batches', icon: IconStack2, href: '/admin/batches' },
       { label: 'Courses', icon: IconBook2, href: '/admin/training-programs' },
@@ -158,11 +204,19 @@ const sections: NavSection[] = [
   {
     label: 'Management',
     items: [
+      {
+        label: 'Leads',
+        icon: IconAddressBook,
+        href: '/admin/lead-management/leads',
+        activePaths: ['/admin/lead-management', '/admin/crm'],
+      },
       { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
-      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
-      { label: 'Lead Management', icon: IconUsers, href: '/admin/lead-management' },
-      // A "Certificates" item pointed at /admin/certificates, which does not
-      // exist. Restore it when that page is built.
+      {
+        label: 'Trainee',
+        icon: IconUsers,
+        href: '/admin/trainee-directory',
+        activePaths: ['/admin/trainee-directory', '/admin/trainees'],
+      },
     ],
   },
   {
@@ -191,23 +245,35 @@ const sections: NavSection[] = [
   },
 ];
 
-function NavItem({ item, collapsed }: { item: NavItemDef; collapsed: boolean }) {
-  const { classes, cx } = useStyles();
+function NavItem({
+  item,
+  collapsed,
+  dashboard,
+}: {
+  item: NavItemDef;
+  collapsed: boolean;
+  dashboard?: boolean;
+}) {
+  const { classes, cx } = useStyles({ dashboard });
   const pathname = usePathname();
   const [open, setOpen] = useState(item.sub?.some((s) => pathname === s.href) ?? false);
 
-  const isActive = item.href
-    ? pathname === item.href || (item.href !== '/admin' && pathname?.startsWith(`${item.href}/`))
-    : false;
+  const isActive = (item.activePaths || (item.href ? [item.href] : [])).some(
+    (path) => pathname === path || (path !== '/admin' && pathname?.startsWith(`${path}/`))
+  );
   const hasSub = Array.isArray(item.sub) && item.sub.length > 0;
 
-  const iconEl = item.dot ? (
-    <Indicator color="green" size={7} offset={-1} zIndex={1}>
+  const DashboardIcon = dashboardIcons[item.label];
+  const iconEl =
+    dashboard && DashboardIcon ? (
+      <DashboardIcon size={18} strokeWidth={1.7} aria-hidden="true" />
+    ) : item.dot ? (
+      <Indicator color="green" size={7} offset={-1} zIndex={1}>
+        <item.icon size={18} stroke={1.8} />
+      </Indicator>
+    ) : (
       <item.icon size={18} stroke={1.8} />
-    </Indicator>
-  ) : (
-    <item.icon size={18} stroke={1.8} />
-  );
+    );
 
   if (hasSub) {
     return (
@@ -300,52 +366,55 @@ function NavItem({ item, collapsed }: { item: NavItemDef; collapsed: boolean }) 
 type AdminSideNavProps = {
   collapsed: boolean;
   onToggle: () => void;
+  dashboard?: boolean;
 };
 
-function AdminSideNav({ collapsed, onToggle }: AdminSideNavProps) {
-  const { classes, cx } = useStyles();
+function SidebarContent({ collapsed, onToggle, dashboard }: AdminSideNavProps) {
+  const { classes } = useStyles({ dashboard });
 
   return (
     <Box
       sx={{
         width: collapsed ? COLLAPSED_W : EXPANDED_W,
         minWidth: collapsed ? COLLAPSED_W : EXPANDED_W,
-        height: '100vh',
-        backgroundColor: 'white',
-        borderRight: '1px solid #e9ecef',
+        height: '100%',
+        backgroundColor: sidebarPalette.background,
+        borderRight: `1px solid ${sidebarPalette.border}`,
         display: 'flex',
         flexDirection: 'column',
         flexShrink: 0,
         transition: 'width 180ms ease, min-width 180ms ease',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        '& a:focus-visible': { outlineColor: sidebarPalette.focus },
         overflow: 'hidden',
         zIndex: 100,
       }}
     >
-      {/* Logo row — matches header height */}
+      {/* Give the supplied stacked logo room; retain a compact collapsed rail. */}
       <Box
         sx={{
-          height: 64,
+          height: collapsed ? 64 : 112,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-start',
           padding: '0 12px',
-          borderBottom: '1px solid #e9ecef',
+          borderBottom: `1px solid ${sidebarPalette.border}`,
           flexShrink: 0,
         }}
       >
-        <Box sx={{ width: collapsed ? 48 : 160, overflow: 'hidden', flexShrink: 0 }}>
-          <Logo width={160} height={48} />
+        <Box sx={{ width: collapsed ? 48 : 176, flexShrink: 0 }}>
+          <Logo width={collapsed ? 48 : 176} height={collapsed ? 48 : 88} />
         </Box>
       </Box>
 
       {/* Scrollable nav sections */}
       <ScrollArea sx={{ flex: 1 }} type="never" px="xs" py="xs">
         {sections.map((section) => (
-          <Box key={section.label} mb="sm">
+          <Box component="nav" aria-label={section.label} key={section.label} mb="sm">
             {!collapsed && <Text className={classes.sectionLabel}>{section.label}</Text>}
             {collapsed && <Box mb={rem(4)} />}
             {section.items.map((item) => (
-              <NavItem key={item.label} item={item} collapsed={collapsed} />
+              <NavItem key={item.label} item={item} collapsed={collapsed} dashboard={dashboard} />
             ))}
           </Box>
         ))}
@@ -354,7 +423,7 @@ function AdminSideNav({ collapsed, onToggle }: AdminSideNavProps) {
       {/* Collapse / expand button */}
       <Box
         sx={{
-          borderTop: '1px solid #e9ecef',
+          borderTop: `1px solid ${sidebarPalette.border}`,
           padding: '8px',
           flexShrink: 0,
         }}
@@ -381,4 +450,54 @@ function AdminSideNav({ collapsed, onToggle }: AdminSideNavProps) {
   );
 }
 
-export default AdminSideNav;
+export default function AdminSideNav(props: AdminSideNavProps) {
+  const mobile = useMediaQuery('(max-width: 48em)', false);
+  const [opened, setOpened] = useState(false);
+  const pathname = usePathname();
+  useEffect(() => {
+    setOpened(false);
+  }, [pathname]);
+  if (!mobile) return <SidebarContent {...props} />;
+  return (
+    <Box
+      sx={{
+        width: 48,
+        flexShrink: 0,
+        paddingTop: 12,
+        background: sidebarPalette.background,
+      }}
+    >
+      <ActionIcon
+        aria-label="Open navigation"
+        aria-expanded={opened}
+        onClick={() => setOpened(true)}
+        variant="subtle"
+        sx={{
+          color: sidebarPalette.text,
+          '&:hover': { background: sidebarPalette.hover },
+          '&:focus-visible': { outline: `3px solid ${sidebarPalette.focus}` },
+        }}
+      >
+        <IconMenu2 size={22} />
+      </ActionIcon>
+      <Drawer
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title="Navigation"
+        size={224}
+        styles={{
+          content: { backgroundColor: sidebarPalette.background, color: sidebarPalette.text },
+          header: { backgroundColor: sidebarPalette.background },
+          close: { color: sidebarPalette.text },
+          body: { height: 'calc(100dvh - 88px)', padding: 0 },
+        }}
+      >
+        <SidebarContent
+          collapsed={false}
+          onToggle={() => setOpened(false)}
+          dashboard={props.dashboard}
+        />
+      </Drawer>
+    </Box>
+  );
+}

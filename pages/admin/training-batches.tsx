@@ -1,26 +1,20 @@
 import { useState } from 'react';
-import { withPageAuthRequired } from '../../lib/page-auth';
 import { GetServerSidePropsContext } from 'next';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import {
   Avatar,
   Box,
   Button,
-  Center,
   Checkbox,
   createStyles,
   Group,
-  Loader,
   Pagination,
   rem,
   Select,
   Stack,
-  Table,
   Tabs,
   Text,
-  Title,
 } from '@mantine/core';
-import FileField from '../../components/FileField';
 import {
   IconBook2,
   IconDownload,
@@ -28,12 +22,15 @@ import {
   IconUserMinus,
   IconUserPlus,
 } from '@tabler/icons-react';
+import { withPageAuthRequired } from '../../lib/page-auth';
+import FileField from '../../components/FileField';
 import AdminLayout from '../../layouts/admin-layout';
 import BulkEnrollment from '../../components/BulkEnrollment';
 import { backendForPage } from '../../lib/backend';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
+import { DataTable, EmptyState, ErrorState, LoadingState } from '../../components/ui/Patterns';
 
 type TrainingProgram = { id: number; title: string; enrolledCount: number };
 type Props = { trainingPrograms: TrainingProgram[] };
@@ -83,9 +80,12 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
     },
     onSuccess: (result) => {
       const failed = Array.isArray(result?.failed) ? result.failed.length : 0;
-      notify({ type: failed ? 'error' : 'success', message: failed
-        ? `${failed} import or invitation step(s) failed. Check the user list before retrying to avoid duplicate accounts.`
-        : 'Users imported successfully' });
+      notify({
+        type: failed ? 'error' : 'success',
+        message: failed
+          ? `${failed} import or invitation step(s) failed. Check the user list before retrying to avoid duplicate accounts.`
+          : 'Users imported successfully',
+      });
       setCsvFile(null);
     },
     onError: () => {
@@ -156,23 +156,13 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
 
   return (
     <AdminLayout
-      title="Training Batches"
+      title="Batch Management"
+      subtitle="Enroll, import, export and manage trainees in bulk. Batch schedules remain in Batches."
       breadcrumbs={[
         { title: 'Admin', href: '/admin' },
-        { title: 'Training Batches', href: '/admin/training-batches' },
+        { title: 'Batch Management', href: '/admin/training-batches' },
       ]}
     >
-      <Group position="apart" mb="xl">
-        <Box>
-          <Title order={3} weight={700}>
-            Training Batches
-          </Title>
-          <Text size="sm" color="dimmed" mt={4}>
-            Perform bulk operations on trainees and enrollments.
-          </Text>
-        </Box>
-      </Group>
-
       <Tabs defaultValue="enroll" variant="outline">
         <Tabs.List>
           <Tabs.Tab value="enroll" icon={<IconUserPlus size={14} />}>
@@ -241,7 +231,11 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
                   icon={<IconUpload size={14} />}
                   description={
                     <Text size="xs">
-                      Download the CSV template from <a href="/api/users/import-template">here</a>.
+                      Start with the{' '}
+                      <a href="/api/users/import-template" download>
+                        CSV import template
+                      </a>
+                      .
                     </Text>
                   }
                 />
@@ -337,22 +331,25 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
                 </Group>
 
                 {enrolledQuery.isLoading ? (
-                  <Center py="xl">
-                    <Loader size="sm" />
-                  </Center>
+                  <LoadingState label="Loading enrolled trainees" />
+                ) : enrolledQuery.isError ? (
+                  <ErrorState
+                    message="Enrolled trainees could not be loaded. Your selection has not been submitted."
+                    onRetry={() => enrolledQuery.refetch()}
+                  />
                 ) : users.length === 0 ? (
-                  <Center py="xl">
-                    <Text size="sm" color="dimmed">
-                      No trainees enrolled in this training program.
-                    </Text>
-                  </Center>
+                  <EmptyState
+                    title="No trainees enrolled"
+                    description="Choose another training program or use Bulk Enroll to add trainees."
+                  />
                 ) : (
                   <>
-                    <Table highlightOnHover>
+                    <DataTable label="Enrolled trainees" highlightOnHover>
                       <thead>
                         <tr>
                           <th style={{ width: 40 }}>
                             <Checkbox
+                              aria-label="Select all trainees on this page"
                               checked={allOnPageSelected}
                               indeterminate={!allOnPageSelected && someOnPageSelected}
                               onChange={toggleAll}
@@ -370,8 +367,10 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
                             style={{ cursor: 'pointer' }}
                             onClick={() => toggleUser(user.id)}
                           >
-                            <td onClick={(e) => e.stopPropagation()}>
+                            <td>
                               <Checkbox
+                                onClick={(event) => event.stopPropagation()}
+                                aria-label={`Select ${user.name || user.email}`}
                                 checked={selectedIds.includes(user.id)}
                                 onChange={() => toggleUser(user.id)}
                               />
@@ -397,7 +396,7 @@ export default function TrainingBatchManagementPage({ trainingPrograms }: Props)
                           </tr>
                         ))}
                       </tbody>
-                    </Table>
+                    </DataTable>
 
                     {totalPages > 1 && (
                       <Group position="center" mt="md">
@@ -431,7 +430,10 @@ export const getServerSideProps = withPageAuthRequired({
   getServerSideProps: async (context: GetServerSidePropsContext) => {
     await checkAuthorizationForPage(context, 'admin:dashboards');
 
-    const trainingPrograms = await backendForPage<TrainingProgram[]>(context, '/api/lms/training-programs/batch-management');
+    const trainingPrograms = await backendForPage<TrainingProgram[]>(
+      context,
+      '/api/lms/training-programs/batch-management'
+    );
 
     return {
       props: {

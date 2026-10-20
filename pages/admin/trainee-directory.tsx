@@ -1,4 +1,8 @@
 import { GetServerSidePropsContext } from 'next';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Button, Group } from '@mantine/core';
+import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import AdminLayout from '../../layouts/admin-layout';
 import TraineeList from '../../components/admin/TraineeList';
@@ -9,15 +13,38 @@ import { backendForPage } from '../../lib/backend';
 
 type Props = { trainees: TraineeDirectoryEntry[]; initialSearch: string; initialStatus: string };
 export default function TraineesPage({ trainees, initialSearch, initialStatus }: Props) {
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   return (
     <AdminLayout
       title="Trainees"
       subtitle="View registered trainees, course access and current status."
+      actionButton={
+        <Group spacing="sm">
+          <Button
+            variant="outline"
+            leftIcon={<IconSearch size={16} />}
+            aria-expanded={searchOpen}
+            aria-controls="trainee-search"
+            onClick={() => setSearchOpen((open) => !open)}
+          >
+            Search
+          </Button>
+          <Button
+            component={Link}
+            href="/admin/trainees/create-user"
+            leftIcon={<IconPlus size={16} />}
+          >
+            Add
+          </Button>
+        </Group>
+      }
     >
       <TraineeList
         initialData={trainees}
         initialSearch={initialSearch}
         initialStatus={initialStatus}
+        searchOpen={searchOpen}
+        showActions={false}
       />
     </AdminLayout>
   );

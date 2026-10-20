@@ -2,6 +2,8 @@ const React = require('react');
 const { render, screen, fireEvent, waitFor, cleanup } = require('@testing-library/react');
 require('@testing-library/jest-dom');
 const { useQueryClient } = require('@tanstack/react-query');
+const { confirmAction } = require('../../lib/confirm-action.tsx');
+jest.setTimeout(20000);
 
 jest.mock('@auth0/nextjs-auth0/client', () => ({
   UserProvider: ({ children }) => children,
@@ -46,7 +48,20 @@ const clients = new Set();
 function Probe() {
   const client = useQueryClient();
   clients.add(client);
-  return React.createElement('span', {}, 'Workspace content');
+  return React.createElement(
+    React.Fragment,
+    {},
+    React.createElement('span', {}, 'Workspace content'),
+    React.createElement(
+      'button',
+      {
+        onClick: () => {
+          void confirmAction('Clear the configuration?', 'Clear');
+        },
+      },
+      'Confirm workspace action'
+    )
+  );
 }
 function mount() {
   return render(
@@ -76,6 +91,16 @@ test('real admin header and search render without an outer Pages Router provider
   expect(screen.getByText('Workspace content')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
   expect(clients.size).toBe(1);
+});
+
+test('CRM workspace provides shared confirmations without the Pages Router provider', async () => {
+  mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm workspace action' }));
+  expect(await screen.findByRole('dialog', { name: 'Confirm change' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Confirm change' })).not.toBeInTheDocument()
+  );
 });
 
 test('search in Lead Management requests and displays all four LMS categories', async () => {

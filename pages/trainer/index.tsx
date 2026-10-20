@@ -1,11 +1,11 @@
-import { withPageAuthRequired } from '../../lib/page-auth';
-import { Alert, Button, Group, Paper, Progress, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Button, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core';
 import Link from 'next/link';
+import { withPageAuthRequired } from '../../lib/page-auth';
+import { DataTable, EmptyState, StatusBadge } from '../../components/ui/Patterns';
 import FionaLayout from '../../components/FionaLayout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import type { TrainerOverview as Props } from '../../types/backend';
 import { backendForPage } from '../../lib/backend';
-
 
 export default function TrainerPage({ profile, programs }: Props) {
   return (
@@ -13,7 +13,7 @@ export default function TrainerPage({ profile, programs }: Props) {
       title="Trainer Dashboard"
       subtitle="Your assigned training programs and trainee progress."
     >
-      <Stack spacing="lg" p="xl">
+      <Stack spacing="lg">
         {!profile && (
           <Alert>
             No active trainer profile is configured. Ask your administrator to assign your training
@@ -30,20 +30,28 @@ export default function TrainerPage({ profile, programs }: Props) {
           </Paper>
         )}
         {programs.length === 0 && (
-          <Text color="dimmed">No training programs or batches assigned yet.</Text>
+          <EmptyState
+            title="Your teaching workspace is ready"
+            description="No training programs or batches are assigned yet. Ask your administrator to review your assignments."
+          />
         )}
         {programs.map((program) => (
           <Paper key={program.id} p="lg" withBorder radius="md">
             <Group position="apart" mb="md">
-              <Title order={3}>{program.title}</Title>
+              <Title order={2} size="h3">
+                {program.title}
+              </Title>
               <Button component={Link} href={`/training-program/${program.id}`} variant="light">
                 Open Training
               </Button>
             </Group>
             {program.trainees.length === 0 ? (
-              <Text color="dimmed">No trainees in your assigned scope.</Text>
+              <EmptyState
+                title="No trainees in your assigned scope"
+                description="Trainees will appear here when enrolled in your assigned work."
+              />
             ) : (
-              <Table>
+              <DataTable label={`${program.title} assigned trainees`}>
                 <thead>
                   <tr>
                     <th>Trainee</th>
@@ -57,15 +65,20 @@ export default function TrainerPage({ profile, programs }: Props) {
                     <tr key={trainee.userId}>
                       <td>{trainee.name}</td>
                       <td>{trainee.batchName || 'Unassigned'}</td>
-                      <td>{trainee.status}</td>
+                      <td>
+                        <StatusBadge status={trainee.status} />
+                      </td>
                       <td>
                         <Text size="sm">{trainee.progressPct}%</Text>
-                        <Progress value={trainee.progressPct} />
+                        <Progress
+                          aria-label={`${trainee.name} course progress`}
+                          value={trainee.progressPct}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </DataTable>
             )}
           </Paper>
         ))}
