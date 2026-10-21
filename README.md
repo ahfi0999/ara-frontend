@@ -96,6 +96,7 @@ acceptance for every portal and live provider integrations still needs validatio
 Local configuration uses a single `.env` file. `.env.example` is an empty setup
 template and is not loaded at runtime. Avoid creating a second `.env.local` override.
 Development deployments are connected to Vercel.
+Verify the deployed commit matches `dev` before testing the hosted development site.
 
 ## Management profiles and alerts
 
