@@ -4,29 +4,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserProvider } from '@auth0/nextjs-auth0/client';
 import { MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
-import AdminSideNav from '../../../../components/AdminSideNav';
-import AdminHeader from '../../../../components/admin-header';
+import AdminTopBar from '../../../../components/AdminTopBar';
 import theme from '../../../../theme';
+import styles from '../../../../styles/admin-shell.module.css';
 
 export function SimpleLeadShell({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
   const [client] = useState(() => new QueryClient());
   return (
     <UserProvider>
       <QueryClientProvider client={client}>
         <MantineProvider theme={{ ...theme, colorScheme: 'light' }}>
           <ModalsProvider>
-            <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-              <AdminSideNav collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <AdminHeader />
-                <main
-                  id="crm-content"
-                  style={{ flex: 1, overflowY: 'auto', background: '#f5fafd', padding: 24 }}
-                >
-                  {children}
-                </main>
-              </div>
+            <div className={styles.shell}>
+              <a className="ui-skip-link" href="#crm-content">
+                Skip to content
+              </a>
+              <AdminTopBar />
+              <main id="crm-content" tabIndex={-1} className={styles.scroll}>
+                <div className={styles.content}>{children}</div>
+              </main>
             </div>
           </ModalsProvider>
         </MantineProvider>

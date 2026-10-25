@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { useRouter } from 'next/router';
 import PageHeader from '../components/ui/PageHeader';
-import AdminHeader from '../components/admin-header';
+import AdminTopBar from '../components/AdminTopBar';
 import useRABC from '../hooks/useRABC';
 import { notify } from '../lib/notify';
-import AdminSideNav from '../components/AdminSideNav';
 import styles from '../styles/admin-shell.module.css';
 
 type AdminLayoutProps = {
@@ -17,13 +16,13 @@ type AdminLayoutProps = {
   actionButton?: React.ReactNode;
   breadcrumbs?: { title: string; href: string }[];
   noPadding?: boolean;
+  /** Kept for existing callers; every admin page now shares one appearance. */
   dashboard?: boolean;
 };
 
 function AdminLayout(props: AdminLayoutProps) {
   const rabc = useRABC();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     if (!rabc.check('view:admin_page') && rabc.isSuccess) {
@@ -41,46 +40,25 @@ function AdminLayout(props: AdminLayoutProps) {
       <a href="#admin-content" className="ui-skip-link">
         Skip to content
       </a>
-      {/* Sidebar */}
-      <AdminSideNav
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((c) => !c)}
-        dashboard={props.dashboard}
-      />
+      <AdminTopBar />
 
-      {/* Right column: header + scrollable content */}
-      <Box
-        sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}
-      >
-        <AdminHeader />
-        <Box
-          id="admin-content"
-          tabIndex={-1}
-          sx={{
-            flex: 1,
-            overflow: 'hidden',
-            backgroundColor: props.noPadding ? 'white' : '#F5FAFD',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          {props.noPadding ? (
-            props.children
-          ) : (
-            <Box className={`${styles.content} ${props.dashboard ? styles.dashboardCanvas : ''}`}>
-              {(props.title || props.actionButton) && (
-                <PageHeader
-                  title={props.title}
-                  subtitle={props.subtitle}
-                  actions={props.actionButton}
-                  breadcrumbs={props.breadcrumbs}
-                />
-              )}
-              {props.children}
-            </Box>
-          )}
-        </Box>
-      </Box>
+      <div id="admin-content" tabIndex={-1} className={styles.scroll}>
+        {props.noPadding ? (
+          <div className={styles.flush}>{props.children}</div>
+        ) : (
+          <div className={styles.content} key={router.asPath.split('?')[0]}>
+            {(props.title || props.actionButton) && (
+              <PageHeader
+                title={props.title}
+                subtitle={props.subtitle}
+                actions={props.actionButton}
+                breadcrumbs={props.breadcrumbs}
+              />
+            )}
+            {props.children}
+          </div>
+        )}
+      </div>
     </Box>
   );
 }

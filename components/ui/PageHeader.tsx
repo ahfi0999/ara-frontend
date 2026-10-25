@@ -33,7 +33,7 @@ export default function PageHeader({
         {title && <h1>{title}</h1>}
         {subtitle && <p>{subtitle}</p>}
       </div>
-      {actions && <div>{actions}</div>}
+      {actions && <div className="ui-page-header-actions">{actions}</div>}
     </header>
   );
 }

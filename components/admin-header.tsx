@@ -1,43 +1,11 @@
-import { Group, ActionIcon, Avatar, Text, Box, Menu, createStyles, rem } from '@mantine/core';
-import { IconMail, IconChevronDown, IconUser, IconLogout } from '@tabler/icons-react';
+import { ActionIcon, Avatar, Box, Menu, Text } from '@mantine/core';
+import { IconMail, IconUser, IconLogout } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import AdminGlobalSearch from './admin/AdminGlobalSearch';
 
-const useStyles = createStyles((theme) => ({
-  iconBtn: {
-    color: theme.colors.gray[6],
-    '&:hover': {
-      color: theme.colors.gray[9],
-      backgroundColor: theme.colors.gray[0],
-    },
-  },
-  userBox: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: rem(10),
-    padding: `${rem(6)} ${rem(10)}`,
-    borderRadius: theme.radius.md,
-    cursor: 'pointer',
-    '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-    },
-  },
-  userName: {
-    fontSize: theme.fontSizes.sm,
-    fontWeight: 600,
-    color: theme.colors.gray[9],
-    lineHeight: 1.2,
-  },
-  userEmail: {
-    fontSize: rem(12),
-    color: 'var(--ui-muted)',
-    lineHeight: 1.2,
-  },
-}));
-
+/** Right-hand actions of the admin top bar: search, email center, account. */
 function AdminHeader() {
-  const { classes } = useStyles();
   const { user } = useUser();
 
   const initials = user?.name
@@ -50,73 +18,81 @@ function AdminHeader() {
     : 'AD';
 
   return (
-    <Box
-      sx={{
-        minHeight: 64,
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        backgroundColor: 'white',
-        borderBottom: '1px solid #e9ecef',
-        padding: '0 24px',
-        '@media (max-width: 48em)': { padding: '12px', '& > div': { gap: 8 } },
-      }}
-    >
-      <Group position="apart" w="100%" spacing="md">
-        {/* Search */}
-        <AdminGlobalSearch />
+    <>
+      <AdminGlobalSearch />
+      <ActionIcon
+        component={Link}
+        href="/admin/email-center"
+        aria-label="Email"
+        size={44}
+        radius="xl"
+        variant="default"
+        sx={{
+          background: '#ffffff',
+          borderColor: 'rgba(17,19,34,.12)',
+          color: '#4a5068',
+          '&:hover': { background: '#ffffff', color: 'var(--ui-text)' },
+        }}
+      >
+        <IconMail size={19} />
+      </ActionIcon>
 
-        {/* Right side */}
-        <Group spacing="xs" noWrap>
-          <ActionIcon
-            component={Link}
-            href="/admin/email-center"
-            aria-label="Email"
-            className={classes.iconBtn}
-            size={40}
-            radius="md"
-            variant="subtle"
+      <Menu position="bottom-end" withinPortal width={240}>
+        <Menu.Target>
+          <Box
+            component="button"
+            type="button"
+            aria-label="Account menu"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: 0,
+              border: 0,
+              background: 'transparent',
+              borderRadius: 999,
+              cursor: 'pointer',
+              transition: 'transform var(--ui-dur-fast) var(--ui-ease-spring)',
+              '&:active': { transform: 'scale(0.96)' },
+            }}
           >
-            <IconMail size={20} />
-          </ActionIcon>
-
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <Box
-                component="button"
-                type="button"
-                aria-label="Account menu"
-                className={classes.userBox}
-                sx={{ background: 'transparent', border: 0 }}
-              >
-                <Avatar src={user?.picture} radius="xl" size={36} color="blue">
-                  {initials}
-                </Avatar>
-                <Box sx={{ '@media (max-width: 48em)': { display: 'none' } }}>
-                  <Text className={classes.userName}>{user?.name || 'Admin'}</Text>
-                  {user?.email && <Text className={classes.userEmail}>{user.email}</Text>}
-                </Box>
-                <IconChevronDown size={14} color="#868e96" style={{ marginLeft: 2 }} />
-              </Box>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item component={Link} href="/profile" icon={<IconUser size={14} />}>
-                Update Profile
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item
-                color="red"
-                component={Link}
-                href="/api/auth/logout"
-                icon={<IconLogout size={14} />}
-              >
-                Logout
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
-      </Group>
-    </Box>
+            <Avatar
+              src={user?.picture}
+              radius="xl"
+              size={44}
+              styles={{
+                placeholder: { background: 'var(--ui-signal)', color: '#ffffff', fontWeight: 600 },
+              }}
+            >
+              {initials}
+            </Avatar>
+          </Box>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Box px="sm" py={8}>
+            <Text weight={600} size="sm" lineClamp={1}>
+              {user?.name || 'Admin'}
+            </Text>
+            {user?.email && (
+              <Text size="xs" color="dimmed" lineClamp={1}>
+                {user.email}
+              </Text>
+            )}
+          </Box>
+          <Menu.Divider />
+          <Menu.Item component={Link} href="/profile" icon={<IconUser size={16} />}>
+            Update Profile
+          </Menu.Item>
+          <Menu.Item
+            color="red"
+            component={Link}
+            href="/api/auth/logout"
+            icon={<IconLogout size={16} />}
+          >
+            Logout
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </>
   );
 }
 

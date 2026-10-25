@@ -67,22 +67,23 @@ export default function AdminGlobalSearch() {
         onClick={() => setOpened(true)}
         aria-label="Search trainees, trainers, batches and courses"
         aria-haspopup="dialog"
-        sx={(theme) => ({
-          flex: 1,
-          minWidth: 100,
-          maxWidth: 500,
-          padding: '9px 12px',
-          border: '1px solid #e2e8f0',
-          borderRadius: 10,
-          color: theme.colors.gray[6],
-          '&:hover': { background: '#f0f7ff', borderColor: '#a5c8ee' },
-          '&:focus-visible': { outline: '2px solid #228be6' },
-        })}
+        sx={{
+          height: 44,
+          padding: '0 18px',
+          border: '1px solid rgba(17,19,34,.12)',
+          borderRadius: 999,
+          background: '#ffffff',
+          color: '#4a5068',
+          transition:
+            'background-color var(--ui-dur-base) ease, transform var(--ui-dur-fast) var(--ui-ease-spring)',
+          '&:hover': { color: 'var(--ui-text)', borderColor: 'rgba(17,19,34,.24)' },
+          '&:active': { transform: 'scale(0.96)' },
+        }}
       >
-        <Group noWrap spacing="xs">
+        <Group noWrap spacing={8}>
           <IconSearch size={17} aria-hidden />
-          <Text size="sm" lineClamp={1}>
-            Search trainees, trainers, batches, courses…
+          <Text size="sm" weight={500}>
+            Search
           </Text>
         </Group>
       </UnstyledButton>

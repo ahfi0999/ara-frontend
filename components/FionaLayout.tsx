@@ -2,34 +2,20 @@ import React, { ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
+import { Text, UnstyledButton, TextInput, Avatar, Menu, ActionIcon, Box } from '@mantine/core';
 import {
-  Group,
-  Text,
-  UnstyledButton,
-  TextInput,
-  Avatar,
-  Menu,
-  ActionIcon,
-  Box,
-  Stack,
-  Divider,
-} from '@mantine/core';
-import {
-  IconLayoutDashboard,
   IconBook,
-  IconSettings,
   IconUser,
   IconSearch,
   IconBell,
   IconLogout,
-  IconChevronRight,
   IconShieldCheck,
 } from '@tabler/icons-react';
 import useRABC from '../hooks/useRABC';
 import { getPortalHome } from '../lib/auth0/access-policy';
 import PageHeader from './ui/PageHeader';
 import Logo from './Logo';
-import { sidebarPalette } from '../theme/sidebar';
+import styles from '../styles/admin-shell.module.css';
 
 interface FionaLayoutProps {
   children: ReactNode;
@@ -37,6 +23,11 @@ interface FionaLayoutProps {
   subtitle?: string;
 }
 
+/**
+ * Trainee, trainer and reporter shell, Timeline design: the same floating dock
+ * as the admin portal. Destinations, the admin-portal shortcut and the account
+ * menu are unchanged; only their presentation moved from a sidebar to the top bar.
+ */
 export default function FionaLayout({ children, title, subtitle }: FionaLayoutProps) {
   const rabc = useRABC();
   const canSeeAdminPortal = rabc.check('admin:dashboards');
@@ -44,18 +35,10 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
   const router = useRouter();
   const { user } = useUser();
 
-  // Identity comes from the Auth0 session. Previously this shell rendered a
-  // hardcoded "Alex Morgan / alex.m@fionasolutions.com" with a stock photo, so
-  // every signed-in learner saw somebody else's name on every page.
+  // Identity comes from the Auth0 session, never a placeholder person.
   const displayName = user?.name ?? user?.nickname ?? user?.email ?? '';
   const displayEmail = user?.email ?? '';
   const avatarSrc = user?.picture ?? null;
-  // "Alex M." style short form, derived from the real name.
-  const shortName = (() => {
-    if (!displayName) return '';
-    const [first, ...rest] = displayName.split(' ').filter(Boolean);
-    return rest.length > 0 ? `${first} ${rest[rest.length - 1][0]}.` : first;
-  })();
 
   const portalHome = getPortalHome(rabc.permissions);
   const staffPortal =
@@ -70,300 +53,147 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       : portalHome;
   const navItems = staffPortal
     ? [
-        {
-          label: home === '/reports' ? 'Reports & Analytics' : 'Assigned Training',
-          icon: IconLayoutDashboard,
-          href: home,
-        },
-        { label: 'My Profile', icon: IconSettings, href: '/profile' },
+        { label: home === '/reports' ? 'Reports & Analytics' : 'Assigned Training', href: home },
+        { label: 'My Profile', href: '/profile' },
       ]
     : [
-        { label: 'Dashboard', icon: IconLayoutDashboard, href: '/dashboard' },
-        { label: 'My Training', icon: IconBook, href: '/my-training' },
-        { label: 'Settings', icon: IconSettings, href: '/profile' },
+        { label: 'Dashboard', href: '/dashboard' },
+        { label: 'My Training', href: '/my-training' },
+        { label: 'Settings', href: '/profile' },
       ];
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        minHeight: '100vh',
-        backgroundColor: 'var(--ui-canvas)',
-        '@media (max-width: 48em)': { flexDirection: 'column' },
-      }}
-    >
+    <Box className={styles.shell}>
       <a href="#portal-content" className="ui-skip-link">
         Skip to content
       </a>
-      {/* Sidebar Navigation */}
-      <Box
-        sx={{
-          width: 260,
-          backgroundColor: sidebarPalette.background,
-          color: sidebarPalette.text,
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'fixed',
-          top: 0,
-          bottom: 0,
-          left: 0,
-          zIndex: 100,
-          borderRight: `1px solid ${sidebarPalette.border}`,
-          boxShadow: '4px 0 24px rgba(38,54,83,0.03)',
-          '& a:focus-visible': {
-            outline: `3px solid ${sidebarPalette.focus}`,
-            outlineOffset: -2,
-          },
-          '@media (max-width: 48em)': { position: 'static', width: '100%' },
-        }}
-      >
-        {/* Brand Header */}
-        <Box p="lg" sx={{ borderBottom: `1px solid ${sidebarPalette.border}` }}>
-          <Box sx={{ display: 'inline-block' }}>
-            <Logo width={176} height={88} />
-          </Box>
-        </Box>
-
-        {/* Navigation Items */}
-        <Stack p="md" spacing={6} sx={{ flex: 1 }}>
-          <Text
-            size="xs"
-            weight={700}
-            color={sidebarPalette.muted}
-            px="sm"
-            py="xs"
-            sx={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
-          >
-            Main Menu
-          </Text>
-          {navItems.map((item) => {
-            const isActive =
-              router.pathname === item.href ||
-              (item.href !== '/dashboard' && router.pathname.startsWith(item.href));
-            const Icon = item.icon;
-            return (
-              <UnstyledButton
-                key={item.href}
-                component={Link}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '10px 14px',
-                  borderRadius: 8,
-                  color: isActive ? sidebarPalette.accent : sidebarPalette.text,
-                  backgroundColor: isActive ? sidebarPalette.active : 'transparent',
-                  borderLeft: `3px solid ${isActive ? sidebarPalette.accent : 'transparent'}`,
-                  fontFamily: 'var(--fiona-display)',
-                  fontSize: 16,
-                  fontWeight: 400,
-                  '& .mantine-Text-root': {
-                    fontFamily: 'inherit',
-                    fontSize: 'inherit',
-                    fontWeight: 'inherit',
-                  },
-                  transition: 'background-color 0.15s ease, color 0.15s ease',
-                  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-                  '&:hover': {
-                    backgroundColor: isActive ? sidebarPalette.active : sidebarPalette.hover,
-                    color: sidebarPalette.accent,
-                  },
-                }}
-              >
-                <Icon size={20} />
-                <Text size="sm">{item.label}</Text>
-              </UnstyledButton>
-            );
-          })}
-
+      <header className={styles.topBar}>
+        <span className={styles.brand}>
+          <Logo width={92} height={46} />
+        </span>
+        <div className={styles.dock}>
+          <nav aria-label="Main Menu" className={styles.dockInline}>
+            {navItems.map((item) => {
+              const isActive =
+                router.pathname === item.href ||
+                (item.href !== '/dashboard' && router.pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={isActive ? styles.dockItemActive : styles.dockItem}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
           {canSeeAdminPortal ? (
             <>
-              <Divider my="sm" color={sidebarPalette.border} />
-
-              <Text
-                size="xs"
-                weight={700}
-                color={sidebarPalette.muted}
-                px="sm"
-                py="xs"
-                sx={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
-              >
-                Portals
-              </Text>
-
-              <UnstyledButton
-                component={Link}
-                href="/admin"
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 14px',
-                  borderRadius: 8,
-                  color: sidebarPalette.text,
-                  backgroundColor: 'transparent',
-                  border: `1px solid ${sidebarPalette.border}`,
-                  transition: 'background-color 0.15s ease, color 0.15s ease',
-                  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-                  '&:hover': {
-                    backgroundColor: sidebarPalette.hover,
-                    color: sidebarPalette.accent,
-                  },
-                }}
-              >
-                <Group spacing="xs">
-                  <IconShieldCheck size={18} color={sidebarPalette.accent} />
-                  <Text size="sm" weight={600}>
-                    Admin Portal
-                  </Text>
-                </Group>
-                <IconChevronRight size={14} color={sidebarPalette.muted} />
-              </UnstyledButton>
+              <span aria-hidden className={styles.dockDivider} />
+              <nav aria-label="Portals" className={styles.dockInline}>
+                <Link href="/admin" className={styles.dockItem}>
+                  <IconShieldCheck size={17} aria-hidden />
+                  Admin Portal
+                </Link>
+              </nav>
             </>
           ) : null}
-        </Stack>
+        </div>
+        <div className={styles.topActions}>
+          <TextInput
+            aria-label="Search training programs, lessons and resources"
+            placeholder="Search programs, lessons, resources"
+            icon={<IconSearch size={17} />}
+            radius="xl"
+            sx={{
+              width: 320,
+              maxWidth: '100%',
+              '& input': { background: '#ffffff', borderColor: 'rgba(17,19,34,.14)' },
+              '@media (max-width: 48em)': { width: '100%' },
+            }}
+          />
+          <ActionIcon
+            aria-label="Notifications"
+            size={44}
+            radius="xl"
+            variant="default"
+            sx={{ background: '#ffffff', borderColor: 'rgba(17,19,34,.12)', color: '#4a5068' }}
+          >
+            {/* No notification source exists yet, so no unread dot is shown. */}
+            <IconBell size={19} />
+          </ActionIcon>
 
-        {/* User Card Footer */}
-        <Box p="md" sx={{ borderTop: `1px solid ${sidebarPalette.border}` }}>
-          <Group spacing="sm">
-            <Avatar src={avatarSrc} radius="xl" size="md">
-              {displayName ? displayName.charAt(0).toUpperCase() : null}
-            </Avatar>
-            <Stack spacing={0} sx={{ flex: 1, minWidth: 0 }}>
-              <Text size="sm" weight={600} color={sidebarPalette.text} truncate>
-                {displayName}
-              </Text>
-              <Text size="xs" color={sidebarPalette.muted} truncate>
-                {displayEmail}
-              </Text>
-            </Stack>
-          </Group>
-        </Box>
-      </Box>
-
-      {/* Main Content Area */}
-      <Box
-        sx={{
-          flex: 1,
-          marginLeft: 260,
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: '100vh',
-          minWidth: 0,
-          '@media (max-width: 48em)': { marginLeft: 0 },
-        }}
-      >
-        {/* Top Header */}
-        <Box
-          sx={{
-            height: 70,
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #E2E8F0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 32px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 90,
-            gap: 12,
-            '@media (max-width: 48em)': { padding: 16, height: 'auto', flexWrap: 'wrap' },
-          }}
-        >
-          <Group spacing="lg">
-            <TextInput
-              aria-label="Search training programs, lessons and resources"
-              placeholder="Search training programs, lessons, resources..."
-              icon={<IconSearch size={18} color="#94A3B8" />}
-              variant="filled"
-              radius="md"
-              sx={{
-                width: 340,
-                maxWidth: '100%',
-                '& input': {
-                  backgroundColor: '#F1F5F9',
-                  border: '1px solid transparent',
-                  '&:focus': {
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#00AEEF',
-                  },
-                },
-              }}
-            />
-          </Group>
-
-          <Group spacing="md">
-            <ActionIcon
-              aria-label="Notifications"
-              size="lg"
-              radius="md"
-              variant="subtle"
-              color="gray"
-              sx={{ position: 'relative' }}
-            >
-              {/* No notification source exists yet, so no unread dot is shown. */}
-              <IconBell size={20} color="#475569" />
-            </ActionIcon>
-
-            <Menu shadow="md" width={200} position="bottom-end">
-              <Menu.Target>
-                <UnstyledButton>
-                  <Group spacing="xs">
-                    <Avatar src={avatarSrc} radius="xl" size="sm">
-                      {displayName ? displayName.charAt(0).toUpperCase() : null}
-                    </Avatar>
-                    <Text size="sm" weight={600} color="slate.8">
-                      {shortName}
-                    </Text>
-                  </Group>
-                </UnstyledButton>
-              </Menu.Target>
-
-              <Menu.Dropdown>
-                <Menu.Label>User Account</Menu.Label>
-                <Menu.Item icon={<IconUser size={14} />} component={Link} href="/profile">
-                  Profile Settings
-                </Menu.Item>
-                <Menu.Item
-                  icon={<IconBook size={14} />}
-                  component={Link}
-                  href={staffPortal ? home : '/my-training'}
+          <Menu shadow="lg" width={240} position="bottom-end" withinPortal>
+            <Menu.Target>
+              <UnstyledButton
+                aria-label="Account menu"
+                sx={{
+                  borderRadius: 999,
+                  transition: 'transform var(--ui-dur-fast) var(--ui-ease-spring)',
+                  '&:active': { transform: 'scale(0.96)' },
+                }}
+              >
+                <Avatar
+                  src={avatarSrc}
+                  radius="xl"
+                  size={44}
+                  styles={{
+                    placeholder: {
+                      background: 'var(--ui-signal)',
+                      color: '#ffffff',
+                      fontWeight: 600,
+                    },
+                  }}
                 >
-                  {staffPortal ? 'My Dashboard' : 'My Training'}
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item
-                  color="red"
-                  icon={<IconLogout size={14} />}
-                  component={Link}
-                  href="/api/auth/logout"
-                >
-                  Sign Out
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Box>
+                  {displayName ? displayName.charAt(0).toUpperCase() : null}
+                </Avatar>
+              </UnstyledButton>
+            </Menu.Target>
 
-        {/* Page Header (if title specified) */}
-        {title && (
-          <Box px="lg" pt="lg" pb={0}>
-            <PageHeader title={title} subtitle={subtitle} />
-          </Box>
-        )}
+            <Menu.Dropdown>
+              <Box px="sm" py={8}>
+                <Text size="sm" weight={600} lineClamp={1}>
+                  {displayName}
+                </Text>
+                {displayEmail && (
+                  <Text size="xs" color="dimmed" lineClamp={1}>
+                    {displayEmail}
+                  </Text>
+                )}
+              </Box>
+              <Menu.Divider />
+              <Menu.Item icon={<IconUser size={16} />} component={Link} href="/profile">
+                Profile Settings
+              </Menu.Item>
+              <Menu.Item
+                icon={<IconBook size={16} />}
+                component={Link}
+                href={staffPortal ? home : '/my-training'}
+              >
+                {staffPortal ? 'My Dashboard' : 'My Training'}
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                color="red"
+                icon={<IconLogout size={16} />}
+                component={Link}
+                href="/api/auth/logout"
+              >
+                Sign Out
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </div>
+      </header>
 
-        {/* Dynamic Page Children */}
-        <Box
-          id="portal-content"
-          tabIndex={-1}
-          p="lg"
-          sx={{ flex: 1, minWidth: 0, '@media (max-width: 48em)': { padding: 16 } }}
-        >
+      <div id="portal-content" tabIndex={-1} className={styles.scroll}>
+        <div className={styles.content} key={router.asPath.split('?')[0]}>
+          {title && <PageHeader title={title} subtitle={subtitle} />}
           {children}
-        </Box>
-      </Box>
+        </div>
+      </div>
     </Box>
   );
 }
