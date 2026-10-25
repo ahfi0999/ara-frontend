@@ -6,5 +6,6 @@ module.exports = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['@testing-library/jest-dom/extend-expect'],
   testMatch: ['**/SimpleLeads.test.tsx'],
+  moduleNameMapper: { '\\.css$': '<rootDir>/scripts/style-mock.cjs' },
   transform: { '^.+\\.tsx?$': '<rootDir>/scripts/jest-ts-transform.cjs' },
 };

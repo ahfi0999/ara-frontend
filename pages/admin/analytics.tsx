@@ -50,7 +50,7 @@ export default function AnalyticsPage({
                   Recorded across all lesson progress
                 </Text>
               </Stack>
-              <IconClock size={28} color="#007CB5" />
+              <IconClock size={28} color="#011a6e" />
             </Group>
           </Paper>
 

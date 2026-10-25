@@ -126,7 +126,7 @@ export default function AdminDashboardPage({
             <Paper p="xl" radius="md" withBorder className="fiona-card">
               <Group position="apart" mb="lg">
                 <Box>
-                  <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                  <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                     Monthly Enrollment Growth
                   </Title>
                   <Text size="xs" color="dimmed">
@@ -158,7 +158,7 @@ export default function AdminDashboardPage({
                         width: '100%',
                         height: `${(m.count / peak) * 100}%`,
                         minHeight: m.count > 0 ? 4 : 0,
-                        backgroundColor: idx === monthly.length - 1 ? '#007CB5' : '#BBE7FA',
+                        backgroundColor: idx === monthly.length - 1 ? '#011a6e' : '#BBE7FA',
                         borderRadius: '6px 6px 0 0',
                         transition: 'height 0.3s ease',
                       }}
@@ -174,7 +174,7 @@ export default function AdminDashboardPage({
 
           <Grid.Col span={12} lg={4}>
             <Paper p="xl" radius="md" withBorder className="fiona-card" sx={{ height: '100%' }}>
-              <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+              <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "var(--ui-display)" }}>
                 Training Status Distribution
               </Title>
               <Text size="xs" color="dimmed" mb="lg">
@@ -217,7 +217,7 @@ export default function AdminDashboardPage({
         <Paper p="xl" radius="md" withBorder className="fiona-card">
           <Group position="apart" mb="md">
             <Box>
-              <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+              <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                 Recent Trainee Activity
               </Title>
               <Text size="xs" color="dimmed">

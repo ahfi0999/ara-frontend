@@ -27,7 +27,7 @@ const DAY_MS = 86_400_000;
 function istDayStart(d: Date): number { return Date.parse(istDayFmt.format(d)); }
 
 const STATUS_META: Record<string, { label: string; hex: string }> = {
-  upcoming:  { label: "Upcoming",  hex: "#007CB5" },
+  upcoming:  { label: "Upcoming",  hex: "#011a6e" },
   running:   { label: "Running",   hex: "#2E9E6A" },
   completed: { label: "Completed", hex: "#8899AB" },
   cancelled: { label: "Cancelled", hex: "#D9534F" },

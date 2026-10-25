@@ -82,7 +82,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
           radius="md"
           withBorder
           className="fiona-card"
-          sx={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #EDF8FE 100%)' }}
+          sx={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #eef1fb 100%)' }}
         >
           <Grid align="center" gutter="xl">
             <Grid.Col span={12} md={8}>
@@ -90,7 +90,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
                 <Badge color="indigo" size="lg" radius="sm">
                   {progressPct}% OVERALL COMPLETION
                 </Badge>
-                <Title order={2} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                <Title order={2} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                   {topicsCompleted === 0
                     ? `Ready when you are${userName ? `, ${userName}` : ''}`
                     : `Keep going${userName ? `, ${userName}` : ''}`}
@@ -159,7 +159,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
                   {topicsCompleted} / {topicCount}
                 </Text>
               </Stack>
-              <IconBook size={28} color="#007CB5" />
+              <IconBook size={28} color="#011a6e" />
             </Group>
           </Paper>
 
@@ -194,7 +194,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
 
         {/* Detailed Timeline Breakdown */}
         <Paper p="xl" radius="md" withBorder className="fiona-card">
-          <Title order={3} color="slate.9" mb="lg" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+          <Title order={3} color="slate.9" mb="lg" sx={{ fontFamily: "var(--ui-display)" }}>
             Detailed Module Timeline
           </Title>
 

@@ -92,19 +92,19 @@ function istQuarterStart(d: Date): number {
 // ─── palettes ─────────────────────────────────────────────────────────────
 
 const ratingHex: Record<LeadRating, string> = {
-  "new lead": "#007CB5",
-  attempted:  "#008BC7",
+  "new lead": "#011a6e",
+  attempted:  "#2f46ab",
   cold:       "#8899AB",
   lukewarm:   "#E7B15E",
   warm:       "#E08A1E",
-  hot:        "#00AEEF",
-  superhot:   "#00AEEF",
+  hot:        "#2f46ab",
+  superhot:   "#2f46ab",
   enrolled:   "#2E9E6A",
 };
 
-const PALETTE = ["#008BC7", "#00AEEF", "#007CB5", "#8899AB", "#2E9E6A", "#E08A1E"];
+const PALETTE = ["#2f46ab", "#2f46ab", "#011a6e", "#8899AB", "#2E9E6A", "#E08A1E"];
 
-const VIOLET = "#008BC7";
+const VIOLET = "#2f46ab";
 
 // Canonical funnel order for the status axis. LEAD_STATUS_OPTIONS carries the
 // labels but is ordered for a <select>, not for a funnel read-out.
@@ -383,10 +383,10 @@ export function LeadsChartView({
     const offer = rows.filter((l) => has(l, OFFER_STATUSES)).length;
     const enrolled = rows.filter((l) => l.leadStatus === "enrolled" || l.rating === "enrolled").length;
     return [
-      { label: "Leads captured", count: captured, hex: "#008BC7" },
-      { label: "Demo attended",  count: demo,     hex: "#00AEEF" },
+      { label: "Leads captured", count: captured, hex: "#2f46ab" },
+      { label: "Demo attended",  count: demo,     hex: "#2f46ab" },
       { label: "Campus visit",   count: visit,    hex: "#E08A1E" },
-      { label: "Offer made",     count: offer,    hex: "#007CB5" },
+      { label: "Offer made",     count: offer,    hex: "#011a6e" },
       { label: "Enrolled",       count: enrolled, hex: "#2E9E6A" },
     ];
   }, [rows]);

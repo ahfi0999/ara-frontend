@@ -1,5 +1,26 @@
 # LMS UI/UX audit and migration inventory
 
+## Timeline redesign checkpoint — 25 October 2026
+
+Approved direction (Design canvas, "New direction — Timeline", light neutral): soft grey page (#F4F5F7), white panels, near-black ink (#111322), logo navy (#011A6E) only for primary actions and the active item, logo red (#FF3347) only for "today" and live states. Unbounded for titles and large figures, Instrument Sans for everything else (both OFL, bundled in `public/fonts` and `app/fonts`). No new modules, pages, navigation destinations, API calls or permissions.
+
+| Area / files | Change | Preserved |
+| --- | --- | --- |
+| Foundation: `styles/fiona-system.css`, `styles/global.css`, `app/globals.css`, `theme/index.ts`, `tailwind.config.ts`, `app/layout.tsx` | New tokens, radii, shadows, motion; Mantine theme (pill buttons, 44px controls, display headings); Tailwind names resolve to the same tokens | Every legacy variable name still resolves; token contrast check passes |
+| Shells: `components/AdminSideNav.tsx`, `components/AdminTopBar.tsx`, `components/admin-header.tsx`, `layouts/admin-layout.tsx`, `components/FionaLayout.tsx`, CRM `SimpleLeadShell` / `AppShellClient` / `Topbar` | Left sidebars replaced by a floating top dock; phone bottom bar + Navigation drawer (admin) | All 15 admin destinations, order, hrefs and active rules; trainee/trainer items, admin-portal shortcut, account menu, search, email shortcut |
+| Admin dashboard: `components/admin/DashboardOverview.tsx` + module CSS | Lead sentence from returned counts; open figure groups in a 7/5 rhythm | Four groups, 16 metrics, descriptions, Manage links, provisional note, Unavailable handling |
+| Batches: `components/admin/BatchWorkspace.tsx` + module CSS | Status chips with counts (replace count cards and status dropdown, same filter); rows draw dates on a shared month axis with today's line; detail = summary column + tabbed sheet | Search, open batch, create/edit, tabs, trainees, schedule, attendance, progress, modals, API calls |
+| Trainee dashboard: `pages/dashboard.tsx`, `styles/trainee-dashboard.module.css` | Photo hero with pointer parallax, stats as figures, tilting course covers | Same data, links, access-restricted handling and filter |
+| Leads: `features/lead-management/components/leads/SimpleLeads.tsx` | Display heading; source counts as one proportional strip plus labelled figures; table on a sheet | Total and per-source counts, filters, table, details/enroll, pagination, integrations |
+| Remaining screens | Inherit tokens, theme and shell; old cyan hexes and Instrument Serif references swapped for tokens | Layouts not individually rebuilt yet |
+
+Scope note: the canvas mockup showed a timeline, CRM panel and "Needs attention" list on the dashboard. The current `/admin` page renders only the 16 metrics, so those were not added (they would be new sections). The timeline lives on Batches, which already holds the dates.
+
+Tests: `scripts/__tests__/admin-navigation.test.cjs` rewritten for the dock; Logo mocked in `admin-lead-shell.test.cjs`; standalone Jest configs map CSS imports to `scripts/style-mock.cjs`.
+
+Verification in this environment: npm registry blocked, so no install, typecheck, build or Jest run. Done: syntax parse of every changed TS/TSX file; `check-design-tokens` and `check-boundaries` pass; `check-dashboard` (with stubbed `next/link`/`lucide-react`) passes all 16-metric, formatting, zero, Unavailable and link assertions, then stops at the pre-existing `Learning overview` assertion, which fails identically on the previous code. Nothing is visually verified in a browser yet.
+
+
 ## Premium redesign checkpoint — 21 October 2026
 
 The existing dirty worktree is the starting point, not disposable scaffolding. The previous migration standardized foundations but did not individually verify all modules. No module is classified complete until signed-in visual and interaction checks pass.

@@ -21,6 +21,8 @@ import { LeadModal, LeadSelect } from './LeadControls';
 import { LeadIntegrations } from './LeadIntegrations';
 
 const sources = ['Website', 'Email', 'Phone', 'WhatsApp', 'Facebook', 'Other'];
+// One colour per source, told apart by lightness too (navy → periwinkle, then mint, amber, slate).
+const SOURCE_COLORS = ['#011a6e', '#2f46ab', '#7b8cff', '#44e3b5', '#ffb547', '#9aa0b4'];
 const statuses = [
   { value: 'new', label: 'New' },
   { value: 'contacted', label: 'Contacted' },
@@ -227,13 +229,15 @@ export function SimpleLeads() {
       : statuses.find((s) => s.value === value)?.label || value.replace(/_/g, ' ');
 
   return (
-    <Stack spacing="lg">
-      <Group position="apart">
-        <div>
-          <Title order={2}>Leads</Title>
-          <Text size="sm" color="dimmed">
+    <Stack spacing={28}>
+      <div className="flex flex-wrap items-end gap-6">
+        <div className="min-w-0 flex-[1_1_420px]">
+          <h1 className="m-0 font-display text-[clamp(44px,7vw,96px)] font-light leading-[.95] tracking-[-0.05em]">
+            Leads
+          </h1>
+          <p className="mt-3 text-[17px] text-mute">
             Manage enquiries and enroll leads into training.
-          </Text>
+          </p>
         </div>
         <Group spacing="sm">
           <LeadIntegrations />
@@ -244,7 +248,7 @@ export function SimpleLeads() {
             Add lead
           </Button>
         </Group>
-      </Group>
+      </div>
       {error && (
         <Alert color="red" role="alert">
           {error}
@@ -263,36 +267,61 @@ export function SimpleLeads() {
       ) : (
         data && (
           <>
-            <SimpleGrid
-              cols={7}
-              spacing="sm"
-              breakpoints={[
-                { maxWidth: 1200, cols: 4 },
-                { maxWidth: 600, cols: 2 },
-              ]}
-            >
-              {['Total', ...sources].map((label) => (
-                <Paper
-                  key={label}
-                  withBorder
-                  p="md"
-                  radius="md"
-                  style={{ background: label === 'Total' ? '#eef6fc' : '#fff', boxShadow: 'none' }}
-                >
-                  <Text size="sm" color="dimmed">
-                    {label === 'Total' ? 'Total leads' : label}
-                  </Text>
-                  <Text size={24} weight={600} mt={4}>
-                    {label === 'Total' ? data.metrics.total : data.metrics.sources[label] ?? 0}
-                  </Text>
-                </Paper>
-              ))}
-            </SimpleGrid>
-            <Paper withBorder p="md" radius="md">
+            {/* Same counts as before: the total, then every source, drawn as one
+                proportional strip so the mix reads at a glance. */}
+            <section aria-label="Leads by source" className="flex flex-wrap items-end gap-x-12 gap-y-6">
+              <div className="flex flex-col">
+                <span className="font-display text-[72px] font-light leading-none tracking-[-0.05em] tabular-nums">
+                  {data.metrics.total}
+                </span>
+                <Text size="md" color="dimmed" mt={8}>
+                  Total leads
+                </Text>
+              </div>
+              <div className="min-w-0 flex-[1_1_520px]">
+                {data.metrics.total > 0 && (
+                  <div
+                    aria-hidden
+                    className="mb-3 flex h-[14px] gap-[3px] overflow-hidden rounded-full"
+                  >
+                    {sources.map((label, i) => {
+                      const n = data.metrics.sources[label] ?? 0;
+                      return n > 0 ? (
+                        <span
+                          key={label}
+                          style={{ flex: `${n} 1 0`, background: SOURCE_COLORS[i] }}
+                        />
+                      ) : null;
+                    })}
+                  </div>
+                )}
+                <div className="grid grid-cols-3 gap-x-6 gap-y-3 sm:grid-cols-6">
+                  {sources.map((label, i) => (
+                    <div key={label} className="flex min-w-0 flex-col">
+                      <span className="flex items-center gap-2 text-[14px] text-ink2">
+                        <span
+                          aria-hidden
+                          className="h-[10px] w-[10px] flex-none rounded-[3px]"
+                          style={{ background: SOURCE_COLORS[i] }}
+                        />
+                        <Text component="div" size="sm" color="dimmed" truncate>
+                          {label}
+                        </Text>
+                      </span>
+                      <span className="font-display text-[26px] font-light tracking-[-0.04em] tabular-nums">
+                        {data.metrics.sources[label] ?? 0}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+            <Paper p="lg" radius={32}>
               <Group mb="md">
                 <TextInput
                   aria-label="Search leads"
                   placeholder="Search name, email, phone or course"
+                  radius="xl"
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
                   style={{ flex: 1, minWidth: 220 }}

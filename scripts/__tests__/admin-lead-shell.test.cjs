@@ -9,6 +9,7 @@ jest.mock('@auth0/nextjs-auth0/client', () => ({
   UserProvider: ({ children }) => children,
   useUser: () => ({ user: { name: 'Test Admin' } }),
 }));
+jest.mock('../../components/Logo', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../components/AdminSideNav', () => ({
   __esModule: true,
   default: ({ onToggle }) => React.createElement('button', { onClick: onToggle }, 'Toggle sidebar'),

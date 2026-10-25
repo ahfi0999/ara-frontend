@@ -69,7 +69,7 @@ const useStyles = createStyles((theme) => ({
     background:
       theme.colorScheme === 'dark'
         ? 'linear-gradient(120deg, #1e3a8a 0%, #6b21a8 55%, #be185d 100%)'
-        : 'linear-gradient(120deg, #1e40af 0%, #008BC7 55%, #00AEEF 100%)',
+        : 'linear-gradient(120deg, #1e40af 0%, #2f46ab 55%, #2f46ab 100%)',
     color: theme.white,
     boxShadow:
       theme.colorScheme === 'dark'
@@ -138,7 +138,7 @@ const useStyles = createStyles((theme) => ({
     fontSize: theme.fontSizes.xs,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    background: 'linear-gradient(90deg, #2563eb 0%, #008BC7 50%, #00AEEF 100%)',
+    background: 'linear-gradient(90deg, #2563eb 0%, #2f46ab 50%, #2f46ab 100%)',
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',
     backgroundClip: 'text',
@@ -166,7 +166,7 @@ const useStyles = createStyles((theme) => ({
     fontWeight: 800,
     fontSize: theme.fontSizes.sm,
     color: theme.white,
-    background: 'linear-gradient(135deg, #1e40af 0%, #008BC7 50%, #00AEEF 100%)',
+    background: 'linear-gradient(135deg, #1e40af 0%, #2f46ab 50%, #2f46ab 100%)',
     boxShadow: '0 4px 12px -4px rgba(0,124,181, 0.55)',
   },
   preview: {
@@ -179,7 +179,7 @@ const useStyles = createStyles((theme) => ({
     }`,
   },
   primaryBtn: {
-    background: 'linear-gradient(135deg, #1e40af 0%, #008BC7 50%, #00AEEF 100%)',
+    background: 'linear-gradient(135deg, #1e40af 0%, #2f46ab 50%, #2f46ab 100%)',
     border: 'none',
     boxShadow: '0 6px 18px -6px rgba(0,124,181, 0.6)',
     transition: 'transform 150ms ease, box-shadow 150ms ease, filter 150ms ease',
@@ -190,7 +190,7 @@ const useStyles = createStyles((theme) => ({
     },
   },
   reviewBtn: {
-    background: 'linear-gradient(135deg, #008BC7 0%, #00AEEF 100%)',
+    background: 'linear-gradient(135deg, #2f46ab 0%, #2f46ab 100%)',
     border: 'none',
     color: theme.white,
     boxShadow: '0 6px 18px -6px rgba(219, 39, 119, 0.55)',
@@ -279,7 +279,7 @@ function TrainingCertificateRequestPage(props: TrainingCertificateRequestPagePro
                     background:
                       'linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.8) 100%)',
                     boxShadow: '0 12px 30px -10px rgba(255, 255, 255, 0.5)',
-                    color: '#008BC7',
+                    color: '#2f46ab',
                   }}
                 >
                   <IconCertificate size={52} stroke={1.5} />

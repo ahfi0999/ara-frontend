@@ -35,9 +35,9 @@ const STATUS_LABEL_ORDER = [
 ];
 
 const PALETTE = [
-  { dot: "bg-brand-violet",  hex: "#008BC7" },
-  { dot: "bg-brand-magenta", hex: "#00AEEF" },
-  { dot: "bg-brand-blue",    hex: "#007CB5" },
+  { dot: "bg-brand-violet",  hex: "#2f46ab" },
+  { dot: "bg-brand-magenta", hex: "#2f46ab" },
+  { dot: "bg-brand-blue",    hex: "#011a6e" },
   { dot: "bg-state-ok",      hex: "#2E9E6A" },
   { dot: "bg-state-amber",   hex: "#E08A1E" },
   { dot: "bg-mute",          hex: "#8899AB" },

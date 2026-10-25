@@ -252,7 +252,7 @@ function AssignRoleModal({
       onClose={onClose}
       title={
         <Group spacing="xs">
-          <IconShieldCheck size={18} color="#008BC7" />
+          <IconShieldCheck size={18} color="#2f46ab" />
           <Text weight={600}>Change Role</Text>
         </Group>
       }

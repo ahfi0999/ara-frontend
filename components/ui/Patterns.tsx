@@ -111,7 +111,7 @@ const tones: Record<string, { color: string; background: string }> = {
   running: { color: 'var(--ui-success)', background: '#e9f5ee' },
   blocked: { color: 'var(--ui-danger)', background: '#fff0f0' },
   cancelled: { color: 'var(--ui-danger)', background: '#fff0f0' },
-  completed: { color: 'var(--ui-primary)', background: '#edf8fe' },
+  completed: { color: 'var(--ui-primary)', background: '#eef1fb' },
   upcoming: { color: 'var(--ui-warning)', background: '#fff6e5' },
 };
 export function StatusBadge({ status }: { status: string }) {

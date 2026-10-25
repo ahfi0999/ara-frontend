@@ -27,15 +27,15 @@ function istDayStart(d: Date): number { return Date.parse(istDayFmt.format(d)); 
 
 const STATUS_META: Record<string, { label: string; hex: string }> = {
   "In batch": { label: "In batch", hex: "#2E9E6A" },
-  "Assigned": { label: "Assigned", hex: "#007CB5" },
+  "Assigned": { label: "Assigned", hex: "#011a6e" },
   "Enrolled": { label: "Enrolled", hex: "#8899AB" },
 };
 const STATUS_ORDER = ["In batch", "Assigned", "Enrolled"];
-const STACK_PALETTE = ["#008BC7", "#00AEEF", "#007CB5", "#2E9E6A", "#E08A1E", "#8899AB"];
+const STACK_PALETTE = ["#2f46ab", "#2f46ab", "#011a6e", "#2E9E6A", "#E08A1E", "#8899AB"];
 
 const PLACEMENT_META: Record<string, { label: string; hex: string }> = {
   placed:      { label: "Placed",       hex: "#2E9E6A" },
-  in_progress: { label: "In progress",  hex: "#007CB5" },
+  in_progress: { label: "In progress",  hex: "#011a6e" },
   not_started: { label: "Not started",  hex: "#8899AB" },
   deferred:    { label: "Deferred",     hex: "#E08A1E" },
 };
@@ -219,7 +219,7 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
               <div className="font-mono text-[10px] text-mute">{b.count}</div>
               <div
                 className="w-full rounded-t-[4px]"
-                style={{ height: `${Math.max(4, (b.count / maxBatch) * 140)}px`, background: "linear-gradient(180deg,#008BC7,#008BC7cc)", opacity: b.count === 0 ? 0.25 : 1 }}
+                style={{ height: `${Math.max(4, (b.count / maxBatch) * 140)}px`, background: "linear-gradient(180deg,#2f46ab,#2f46abcc)", opacity: b.count === 0 ? 0.25 : 1 }}
                 title={`${b.count} trainee${b.count === 1 ? "" : "s"}`}
               />
             </div>

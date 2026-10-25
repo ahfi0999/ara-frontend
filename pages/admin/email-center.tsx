@@ -270,7 +270,7 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
-const AVATAR_COLORS = ['#007CB5', '#0891b2', '#059669', '#d97706', '#dc2626', '#008BC7', '#00AEEF'];
+const AVATAR_COLORS = ['#011a6e', '#0891b2', '#059669', '#d97706', '#dc2626', '#2f46ab', '#2f46ab'];
 function avatarColor(name: string) {
   return AVATAR_COLORS[(name || '').charCodeAt(0) % AVATAR_COLORS.length];
 }

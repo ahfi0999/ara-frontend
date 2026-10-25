@@ -95,7 +95,7 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
                 src={user.picture}
                 size={84}
                 radius="xl"
-                sx={{ border: '3px solid #007CB5', boxShadow: '0 4px 12px rgba(0, 124, 181, 0.3)' }}
+                sx={{ border: '3px solid #011a6e', boxShadow: '0 4px 12px rgba(0, 124, 181, 0.3)' }}
               >
                 {user.name ? user.name.charAt(0).toUpperCase() : null}
               </Avatar>
@@ -106,7 +106,7 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
                   </Text>
                 )}
                 <Group spacing="xs">
-                  <Title order={2} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                  <Title order={2} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                     {user.name || user.email}
                   </Title>
                   {user.emailVerified && (
@@ -144,7 +144,7 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
           <Tabs.Panel value="profile-info" pt="xl">
             <Paper p="xl" radius="md" withBorder className="fiona-card">
               <Stack spacing="lg">
-                <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                   Personal Information
                 </Title>
 
@@ -193,7 +193,7 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
           <Tabs.Panel value="security" pt="xl">
             <Paper p="xl" radius="md" withBorder className="fiona-card">
               <Stack spacing="md">
-                <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                   Password & Security Settings
                 </Title>
                 <Text size="sm" color="dimmed">

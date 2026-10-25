@@ -43,13 +43,13 @@ function fmtINR(n: number): string {
 
 const HEALTH_META: Record<PaymentHealth, { label: string; hex: string }> = {
   paid_in_full: { label: "Paid in full", hex: "#2E9E6A" },
-  on_track:     { label: "On track",     hex: "#007CB5" },
+  on_track:     { label: "On track",     hex: "#011a6e" },
   due_soon:     { label: "Due soon",      hex: "#E08A1E" },
   overdue:      { label: "Overdue",       hex: "#D9534F" },
-  critical:     { label: "Critical",      hex: "#00AEEF" },
+  critical:     { label: "Critical",      hex: "#2f46ab" },
 };
 const HEALTH_ORDER: PaymentHealth[] = ["paid_in_full", "on_track", "due_soon", "overdue", "critical"];
-const STACK_PALETTE = ["#008BC7", "#00AEEF", "#007CB5", "#2E9E6A", "#E08A1E", "#8899AB"];
+const STACK_PALETTE = ["#2f46ab", "#2f46ab", "#011a6e", "#2E9E6A", "#E08A1E", "#8899AB"];
 
 function Card({ title, subtitle, className, children }: { title: string; subtitle: string; className?: string; children: React.ReactNode }) {
   return (
@@ -137,7 +137,7 @@ export function EnrollmentsChartView({ rows, range }: { rows: Enrollment[]; rang
               <div className="font-mono text-[10px] text-mute">{fmtINR(v)}</div>
               <div
                 className="w-full rounded-t-[4px]"
-                style={{ height: `${Math.max(4, (v / maxWeek) * 140)}px`, background: "linear-gradient(180deg,#008BC7,#008BC7cc)", opacity: v === 0 ? 0.25 : 1 }}
+                style={{ height: `${Math.max(4, (v / maxWeek) * 140)}px`, background: "linear-gradient(180deg,#2f46ab,#2f46abcc)", opacity: v === 0 ? 0.25 : 1 }}
                 title={fmtINR(v)}
               />
             </div>

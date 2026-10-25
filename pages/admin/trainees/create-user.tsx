@@ -283,7 +283,7 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
               fullWidth
               leftIcon={<IconUserPlus size="1.2rem" stroke={1.5} />}
               variant="gradient"
-              gradient={{ from: '#0095d0', to: '#007cb5', deg: 90 }}
+              gradient={{ from: '#0095d0', to: '#011a6e', deg: 90 }}
               sx={{
                 fontWeight: 600,
                 fontSize: 15,

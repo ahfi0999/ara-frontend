@@ -34,10 +34,10 @@ export default function LoginPage() {
                 y2="650"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop stopColor="#00AEEF" stopOpacity=".08" />
+                <stop stopColor="#2f46ab" stopOpacity=".08" />
                 <stop offset=".43" stopColor="#40B9F5" stopOpacity=".6" />
-                <stop offset=".7" stopColor="#007CB5" stopOpacity=".4" />
-                <stop offset="1" stopColor="#00AEEF" stopOpacity=".08" />
+                <stop offset=".7" stopColor="#011a6e" stopOpacity=".4" />
+                <stop offset="1" stopColor="#2f46ab" stopOpacity=".08" />
               </linearGradient>
             </defs>
             <path

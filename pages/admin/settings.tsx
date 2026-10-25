@@ -604,7 +604,7 @@ function SettingsPage() {
                           key={d}
                           position="apart"
                           sx={{
-                            background: '#F5FAFD',
+                            background: '#f4f5f7',
                             borderRadius: 8,
                             padding: `${rem(8)} ${rem(12)}`,
                           }}
