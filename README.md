@@ -119,3 +119,26 @@ events. It records the verified actor, not a client-supplied identity, and exclu
 passwords/contact values. Historical changes without audit records cannot be
 reconstructed. No schema migration is required beyond the existing trainee-access
 migration.
+
+## Leads-only client workspace
+
+`/admin/lead-management/leads` provides source metrics, a searchable lead list,
+contact editing, history, and enrollment into an LMS course and batch. Other CRM
+pages redirect here and their APIs are denied. Existing LMS modules remain available.
+Legacy CRM source is retained for now; its messaging and automation UI is not exposed.
+
+The frontend calls `/api/leads`; FastAPI owns persistence and conversion through
+`/api/lms/leads`. Apply the backend `20261021_lead_conversion.sql` migration to the
+matching environment before releasing this UI. Local Dev has this migration;
+QA/production require their own migration before rollout.
+
+Run component checks with `node node_modules/jest/bin/jest.js --config
+scripts/jest-leads.config.cjs --runInBand`. Source totals include converted leads;
+conversion preserves the lead record and links it to the LMS enrollment.
+
+Lead connections on the Leads page reports Website, Twilio WhatsApp/SMS, shared
+Gmail, Interakt and Facebook setup status. Website has its own source metric.
+Only the specific intake, Google connection and Gmail scheduler routes bypass the
+CRM restriction; those routes still enforce their respective authentication.
+The UI does not store provider secrets or mark a configured connection as verified.
+See the backend Incoming lead connections section for required setup and limitations.

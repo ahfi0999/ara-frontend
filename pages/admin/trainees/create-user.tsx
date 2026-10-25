@@ -85,6 +85,11 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
         type: 'success',
       });
       if (isTrainee) {
+        const returnBatch = router.query.returnBatch;
+        if (typeof returnBatch === 'string' && /^[1-9]\d*$/.test(returnBatch)) {
+          await router.push(`/admin/batches?batchId=${returnBatch}&tab=trainees&enrollEmail=${encodeURIComponent(form.email)}`);
+          return;
+        }
         await router.push(`/admin/trainees/manage-user?email=${encodeURIComponent(form.email)}`);
         return;
       }

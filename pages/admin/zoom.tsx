@@ -34,6 +34,7 @@ import {
   IconSettings,
 } from '@tabler/icons-react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import AdminLayout from '../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
@@ -126,7 +127,12 @@ export default function ZoomPage({
   events,
 }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<string | null>('accounts');
+  const contextBatch =
+    typeof router.query.batchId === 'string' &&
+    batches.some((b) => b.value === router.query.batchId)
+      ? router.query.batchId
+      : null;
+  const [tab, setTab] = useState<string | null>(contextBatch ? 'classes' : 'accounts');
   const [setupOpen, setSetupOpen] = useState(false);
   const [classOpen, setClassOpen] = useState(false);
   const [reviewEvent, setReviewEvent] = useState<Props['events'][number] | null>(null);
@@ -186,7 +192,7 @@ export default function ZoomPage({
     setMeetingId('');
     setTitle('');
     setStart('');
-    setBatchId(null);
+    setBatchId(contextBatch);
     setTrainerId(null);
     setOccurrenceId(null);
     setDuration(60);
@@ -277,6 +283,11 @@ export default function ZoomPage({
       }
     >
       <Stack spacing="lg">
+        {contextBatch && (
+          <Button component={Link} href={`/admin/batches?batchId=${contextBatch}`} variant="subtle">
+            Back to batch
+          </Button>
+        )}
         {error && !classOpen && !reviewEvent && errorNotice}
         {message && (
           <Alert color="green" radius="md" withCloseButton onClose={() => setMessage('')}>

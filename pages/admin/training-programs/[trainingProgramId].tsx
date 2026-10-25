@@ -201,8 +201,8 @@ function TrainingProgramAdminPage(props: InferGetServerSidePropsType<typeof getS
   const handleModuleOrderChange = (data: ModuleOrderChangeData) => {
     // Do optimistic update
     const newOrder = [...moduleOrder];
-    newOrder[data.source] = moduleOrder[data.destination];
-    newOrder[data.destination] = moduleOrder[data.source];
+    const [movedModule] = newOrder.splice(data.source, 1);
+    newOrder.splice(data.destination, 0, movedModule);
     setModuleOrder(newOrder);
     moduleOrderChangeMutation.mutate(data);
   };

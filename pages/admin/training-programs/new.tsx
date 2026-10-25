@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Button, Group, Select, Stack, TextInput, Textarea } from '@mantine/core';
+import { Alert, Button, Group, Select, Stack, TextInput, Textarea } from '@mantine/core';
 import FileField from '../../../components/FileField';
 import AdminLayout from '../../../layouts/admin-layout';
 import { trainingProgramDetailsSchema } from '../../../lib/schemas/zod-schemas';
@@ -91,6 +91,12 @@ function NewTrainingProgramPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <Stack>
+          {mutation.isError && (
+            <Alert color="red" role="alert" title="Course could not be created">
+              {(mutation.error as any)?.response?.data?.message || mutation.error?.message ||
+                'Please check the details and try again.'}
+            </Alert>
+          )}
           <TextInput
             label="Title"
             placeholder="Title"

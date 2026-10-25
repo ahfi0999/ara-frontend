@@ -4,7 +4,6 @@ import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
 import AdminLayout from '../../layouts/admin-layout';
 import DashboardOverview from '../../components/admin/DashboardOverview';
-import CrmDashboard from '../../components/admin/CrmDashboard';
 import type { DashboardOverview as Overview } from '../../types/backend';
 import styles from '../../components/admin/DashboardOverview.module.css';
 
@@ -15,7 +14,6 @@ export default function AdminPage({ overview }: AdminPageProps) {
     <AdminLayout dashboard>
       <main className={styles.dashboard} aria-label="Learning dashboard">
         <DashboardOverview data={overview} />
-        <CrmDashboard />
         <p className={styles.snapshot}>
           Learning metrics snapshot:{' '}
           {overview.asOf && Number.isFinite(Date.parse(overview.asOf))
@@ -25,7 +23,7 @@ export default function AdminPage({ overview }: AdminPageProps) {
                 timeZone: 'UTC',
               }).format(new Date(overview.asOf))} UTC`
             : 'Unavailable'}
-          . CRM refreshes independently.
+          .
         </p>
       </main>
     </AdminLayout>

@@ -1,0 +1,584 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Pagination,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { LeadModal, LeadSelect } from './LeadControls';
+import { LeadIntegrations } from './LeadIntegrations';
+
+const sources = ['Website', 'Email', 'Phone', 'WhatsApp', 'Facebook', 'Other'];
+const statuses = [
+  { value: 'new', label: 'New' },
+  { value: 'contacted', label: 'Contacted' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'lost_lead', label: 'Lost' },
+];
+type Conversion = {
+  userId: string;
+  traineeId?: string;
+  enrollmentId: number;
+  trainingProgramId: number;
+  trainingBatchId: number;
+};
+type Lead = {
+  id: string;
+  number: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  source: string;
+  sourceGroup: string;
+  status: string;
+  program: string | null;
+  description: string | null;
+  advisorId: string | null;
+  advisorName: string | null;
+  conversion: Conversion | null;
+};
+type Workspace = {
+  leads: Lead[];
+  metrics: { total: number; sources: Record<string, number> };
+  courses: { id: number; title: string }[];
+  batches: { id: number; name: string; trainingProgramId: number }[];
+  advisors: { id: string; name: string }[];
+};
+type Form = {
+  name: string;
+  email: string;
+  phone: string;
+  source: string;
+  status: string;
+  program: string;
+  advisorId: string | null;
+  description: string;
+};
+const empty: Form = {
+  name: '',
+  email: '',
+  phone: '',
+  source: 'Other',
+  status: 'new',
+  program: '',
+  advisorId: null,
+  description: '',
+};
+type History = { verb: string; detail: string; ts: string };
+
+async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch('/api/leads' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    cache: 'no-store',
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw new Error(data.detail || data.message || 'Unable to load leads. Please try again.');
+  return data as T;
+}
+
+export function SimpleLeads() {
+  const [data, setData] = useState<Workspace | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState('');
+  const [source, setSource] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Lead | null>(null);
+  const [opened, setOpened] = useState(false);
+  const [form, setForm] = useState<Form>(empty);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [history, setHistory] = useState<History[]>([]);
+  const [historyError, setHistoryError] = useState('');
+  const [converting, setConverting] = useState<Lead | null>(null);
+  const [course, setCourse] = useState<string | null>(null);
+  const [batch, setBatch] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [conversionError, setConversionError] = useState('');
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setData(await request<Workspace>());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  useEffect(() => {
+    setPage(1);
+  }, [search, source, status]);
+  useEffect(() => {
+    if (!opened || !selected) return;
+    let cancelled = false;
+    setHistory([]);
+    setHistoryError('');
+    request<History[]>('/' + selected.id + '/history')
+      .then((rows) => {
+        if (!cancelled) setHistory(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setHistoryError('History could not be loaded. Reopen the lead to retry.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [opened, selected]);
+
+  function openLead(lead: Lead | null) {
+    setSelected(lead);
+    setFormError('');
+    setHistory([]);
+    setHistoryError('');
+    setForm(
+      lead
+        ? {
+            name: lead.name,
+            email: lead.email || '',
+            phone: lead.phone || '',
+            source: lead.sourceGroup,
+            status: lead.status,
+            program: lead.program || '',
+            advisorId: lead.advisorId,
+            description: lead.description || '',
+          }
+        : { ...empty }
+    );
+    setOpened(true);
+  }
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setFormError('');
+    try {
+      await request(selected ? '/' + selected.id : '', selected ? 'PUT' : 'POST', form);
+      setOpened(false);
+      setNotice(selected ? 'Lead updated.' : 'Lead created.');
+      await refresh();
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  function beginConversion(lead: Lead) {
+    setConverting(lead);
+    setCourse(null);
+    setBatch(null);
+    setConfirmed(false);
+    setConversionError('');
+  }
+  async function convert(event: React.FormEvent) {
+    event.preventDefault();
+    if (!converting || !course || !batch || !confirmed) return;
+    setSaving(true);
+    setConversionError('');
+    try {
+      const result = await request<{ message: string }>('/' + converting.id + '/convert', 'POST', {
+        trainingProgramId: Number(course),
+        trainingBatchId: Number(batch),
+        confirmed: true,
+      });
+      setConverting(null);
+      setOpened(false);
+      setNotice(result.message);
+      await refresh();
+    } catch (e) {
+      setConversionError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const filtered = (data?.leads || []).filter(
+    (l) =>
+      (!source || l.sourceGroup === source) &&
+      (!status || l.status === status) &&
+      [l.name, l.email, l.phone, l.number, l.program]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
+  const currentPage = Math.min(page, pageCount);
+  const statusLabel = (value: string) =>
+    value === 'enrolled'
+      ? 'Enrolled'
+      : statuses.find((s) => s.value === value)?.label || value.replace(/_/g, ' ');
+
+  return (
+    <Stack spacing="lg">
+      <Group position="apart">
+        <div>
+          <Title order={2}>Leads</Title>
+          <Text size="sm" color="dimmed">
+            Manage enquiries and enroll leads into training.
+          </Text>
+        </div>
+        <Group spacing="sm">
+          <LeadIntegrations />
+          <Button variant="default" onClick={() => void refresh()} loading={loading}>
+            Refresh
+          </Button>
+          <Button onClick={() => openLead(null)} disabled={!data}>
+            Add lead
+          </Button>
+        </Group>
+      </Group>
+      {error && (
+        <Alert color="red" role="alert">
+          {error}
+        </Alert>
+      )}
+      {notice && (
+        <Alert color="green" withCloseButton onClose={() => setNotice('')}>
+          {notice}
+        </Alert>
+      )}
+      {!data && loading ? (
+        <Group>
+          <Loader size="sm" />
+          <Text>Loading leads…</Text>
+        </Group>
+      ) : (
+        data && (
+          <>
+            <SimpleGrid
+              cols={7}
+              spacing="sm"
+              breakpoints={[
+                { maxWidth: 1200, cols: 4 },
+                { maxWidth: 600, cols: 2 },
+              ]}
+            >
+              {['Total', ...sources].map((label) => (
+                <Paper
+                  key={label}
+                  withBorder
+                  p="md"
+                  radius="md"
+                  style={{ background: label === 'Total' ? '#eef6fc' : '#fff', boxShadow: 'none' }}
+                >
+                  <Text size="sm" color="dimmed">
+                    {label === 'Total' ? 'Total leads' : label}
+                  </Text>
+                  <Text size={24} weight={600} mt={4}>
+                    {label === 'Total' ? data.metrics.total : data.metrics.sources[label] ?? 0}
+                  </Text>
+                </Paper>
+              ))}
+            </SimpleGrid>
+            <Paper withBorder p="md" radius="md">
+              <Group mb="md">
+                <TextInput
+                  aria-label="Search leads"
+                  placeholder="Search name, email, phone or course"
+                  value={search}
+                  onChange={(e) => setSearch(e.currentTarget.value)}
+                  style={{ flex: 1, minWidth: 220 }}
+                />
+                <LeadSelect
+                  aria-label="Filter by source"
+                  placeholder="All sources"
+                  clearable
+                  data={sources}
+                  value={source}
+                  onChange={setSource}
+                />
+                <LeadSelect
+                  aria-label="Filter by status"
+                  placeholder="All statuses"
+                  clearable
+                  data={[...statuses, { value: 'enrolled', label: 'Enrolled' }]}
+                  value={status}
+                  onChange={setStatus}
+                />
+              </Group>
+              <div style={{ overflowX: 'auto' }}>
+                <Table verticalSpacing="sm" highlightOnHover>
+                  <thead>
+                    <tr>
+                      {[
+                        'Lead',
+                        'Contact',
+                        'Source',
+                        'Status',
+                        'Interested course',
+                        'Assigned to',
+                        'Actions',
+                      ].map((h) => (
+                        <th key={h}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.slice((currentPage - 1) * 20, currentPage * 20).map((lead) => (
+                      <tr key={lead.id}>
+                        <td>
+                          <Text weight={500}>{lead.name}</Text>
+                          <Text size="xs" color="dimmed">
+                            {lead.number}
+                          </Text>
+                        </td>
+                        <td>
+                          <Text size="sm">{lead.email || '—'}</Text>
+                          <Text size="xs" color="dimmed">
+                            {lead.phone || '—'}
+                          </Text>
+                        </td>
+                        <td>{lead.sourceGroup}</td>
+                        <td>
+                          <Badge color={lead.conversion ? 'green' : 'blue'}>
+                            {statusLabel(lead.status)}
+                          </Badge>
+                        </td>
+                        <td>{lead.program || '—'}</td>
+                        <td>{lead.advisorName || 'Unassigned'}</td>
+                        <td>
+                          <Group spacing="xs" noWrap>
+                            <Button compact variant="subtle" onClick={() => openLead(lead)}>
+                              Details
+                            </Button>
+                            {!lead.conversion && (
+                              <Button compact onClick={() => beginConversion(lead)}>
+                                Enroll
+                              </Button>
+                            )}
+                          </Group>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+              {!filtered.length && (
+                <Text align="center" color="dimmed" py="xl">
+                  {data.leads.length
+                    ? 'No leads match your filters.'
+                    : 'No leads yet. Add your first lead to get started.'}
+                </Text>
+              )}
+              <Group position="apart" mt="md">
+                <Text size="sm" color="dimmed">
+                  {filtered.length} leads
+                </Text>
+                <Pagination total={pageCount} value={currentPage} onChange={setPage} />
+              </Group>
+            </Paper>
+          </>
+        )
+      )}
+      <LeadModal
+        opened={opened}
+        onClose={() => {
+          if (!saving) setOpened(false);
+        }}
+        title={selected ? 'Lead details' : 'Add lead'}
+        size="lg"
+        closeOnEscape={!saving}
+        closeOnClickOutside={!saving}
+      >
+        <form onSubmit={save}>
+          <Stack>
+            {formError && (
+              <Alert color="red" role="alert">
+                {formError}
+              </Alert>
+            )}
+            {selected?.conversion && (
+              <Alert color="green">
+                Converted to trainee {selected.conversion.traineeId || ''}. Enrollment #
+                {selected.conversion.enrollmentId}. Manage their profile and course access from
+                Trainees.
+              </Alert>
+            )}
+            <TextInput
+              label="Name"
+              required
+              maxLength={200}
+              value={form.name}
+              disabled={!!selected?.conversion}
+              onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
+            />
+            <SimpleGrid cols={2} breakpoints={[{ maxWidth: 500, cols: 1 }]}>
+              <TextInput
+                label="Email"
+                type="email"
+                description="Required when converting to trainee"
+                value={form.email}
+                disabled={!!selected?.conversion}
+                onChange={(e) => setForm({ ...form, email: e.currentTarget.value })}
+              />
+              <TextInput
+                label="Phone"
+                placeholder="Include country code"
+                value={form.phone}
+                disabled={!!selected?.conversion}
+                onChange={(e) => setForm({ ...form, phone: e.currentTarget.value })}
+              />
+              <LeadSelect
+                label="Source"
+                required
+                data={sources}
+                value={form.source}
+                disabled={!!selected?.conversion}
+                onChange={(v) => setForm({ ...form, source: v || 'Other' })}
+              />
+              <LeadSelect
+                label="Status"
+                data={
+                  selected?.conversion
+                    ? [{ value: 'enrolled', label: 'Enrolled' }]
+                    : [
+                        ...statuses,
+                        ...(!statuses.some((s) => s.value === form.status)
+                          ? [{ value: form.status, label: statusLabel(form.status) }]
+                          : []),
+                      ]
+                }
+                value={form.status}
+                disabled={!!selected?.conversion}
+                onChange={(v) => setForm({ ...form, status: v || 'new' })}
+              />
+            </SimpleGrid>
+            <TextInput
+              label="Interested course"
+              value={form.program}
+              disabled={!!selected?.conversion}
+              onChange={(e) => setForm({ ...form, program: e.currentTarget.value })}
+            />
+            <LeadSelect
+              label="Assigned to"
+              clearable
+              placeholder="Unassigned"
+              data={(data?.advisors || []).map((a) => ({
+                value: a.id,
+                label: a.name || 'Unnamed',
+              }))}
+              value={form.advisorId}
+              disabled={!!selected?.conversion}
+              onChange={(v) => setForm({ ...form, advisorId: v })}
+            />
+            <Textarea
+              label="Notes"
+              maxLength={5000}
+              value={form.description}
+              disabled={!!selected?.conversion}
+              onChange={(e) => setForm({ ...form, description: e.currentTarget.value })}
+            />
+            {!selected?.conversion && (
+              <Button type="submit" loading={saving}>
+                {selected ? 'Save changes' : 'Create lead'}
+              </Button>
+            )}
+            {selected && (
+              <>
+                <Title order={5}>Lead history</Title>
+                {historyError && <Text color="red">{historyError}</Text>}
+                {history.map((item, i) => (
+                  <Paper key={i} withBorder p="sm">
+                    <Text size="sm" weight={500}>
+                      {item.verb}
+                    </Text>
+                    <Text size="sm">{item.detail}</Text>
+                    <Text size="xs" color="dimmed">
+                      {new Date(item.ts).toLocaleString()}
+                    </Text>
+                  </Paper>
+                ))}
+              </>
+            )}
+          </Stack>
+        </form>
+      </LeadModal>
+      <LeadModal
+        opened={!!converting}
+        onClose={() => {
+          if (!saving) setConverting(null);
+        }}
+        title="Enroll & convert to trainee"
+        closeOnEscape={!saving}
+        closeOnClickOutside={!saving}
+      >
+        <form onSubmit={convert}>
+          <Stack>
+            <Text weight={500}>{converting?.name}</Text>
+            <Text size="sm">
+              {converting?.email || 'Add an email address in lead details first.'}
+            </Text>
+            {conversionError && (
+              <Alert color="red" role="alert">
+                {conversionError}
+              </Alert>
+            )}
+            <LeadSelect
+              label="Course"
+              required
+              data={(data?.courses || []).map((c) => ({ value: String(c.id), label: c.title }))}
+              value={course}
+              onChange={(v) => {
+                setCourse(v);
+                setBatch(null);
+              }}
+            />
+            <LeadSelect
+              label="Batch"
+              required
+              disabled={!course}
+              placeholder="Select an upcoming or running batch"
+              data={(data?.batches || [])
+                .filter((b) => String(b.trainingProgramId) === course)
+                .map((b) => ({ value: String(b.id), label: b.name }))}
+              value={batch}
+              onChange={setBatch}
+            />
+            {data && !data.courses.length && (
+              <Alert>Create an LMS course before enrolling a lead.</Alert>
+            )}
+            {course && !data?.batches.some((b) => String(b.trainingProgramId) === course) && (
+              <Alert>
+                Create an upcoming or running batch for this course in Batch Management first.
+              </Alert>
+            )}
+            <Text size="sm" color="dimmed">
+              An existing trainee account will be linked by email. New accounts can set a password
+              using Forgot password. Existing passwords stay unchanged.
+            </Text>
+            <Checkbox
+              label="I confirm this lead has enrolled in the selected course and batch."
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.currentTarget.checked)}
+            />
+            <Button
+              type="submit"
+              loading={saving}
+              disabled={!course || !batch || !confirmed || !converting?.email}
+            >
+              Confirm enrollment
+            </Button>
+          </Stack>
+        </form>
+      </LeadModal>
+    </Stack>
+  );
+}

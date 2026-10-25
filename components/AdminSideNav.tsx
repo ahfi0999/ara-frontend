@@ -65,6 +65,7 @@ const dashboardIcons: Record<string, LucideIcon> = {
   Courses: BookOpen,
   Reports: BarChart3,
   Leads: Contact,
+  CRM: Contact,
   Trainers: Users,
   Trainee: GraduationCap,
   'Email Center': Mail,
@@ -195,7 +196,6 @@ const sections: NavSection[] = [
     label: 'Main',
     items: [
       { label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' },
-      { label: 'Batch Management', icon: IconStack2, href: '/admin/training-batches' },
       { label: 'Batches', icon: IconStack2, href: '/admin/batches' },
       { label: 'Courses', icon: IconBook2, href: '/admin/training-programs' },
       { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
@@ -208,8 +208,9 @@ const sections: NavSection[] = [
         label: 'Leads',
         icon: IconAddressBook,
         href: '/admin/lead-management/leads',
-        activePaths: ['/admin/lead-management', '/admin/crm'],
+        activePaths: ['/admin/lead-management'],
       },
+      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
       { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
       {
         label: 'Trainee',

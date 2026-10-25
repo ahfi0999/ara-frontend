@@ -401,6 +401,7 @@ export default function EmailCenterPage() {
   const {
     data: listData,
     isLoading: listLoading,
+    isError: listError,
     refetch: refetchList,
   } = useQuery<{ emails: EmailSummary[]; total: number }>({
     queryKey: ['emails', currentAccountId, activeFolder, page],
@@ -677,6 +678,15 @@ export default function EmailCenterPage() {
                 <Center py="xl">
                   <Loader size="sm" />
                 </Center>
+              ) : listError ? (
+                <Alert color="red" role="alert" title="Mailbox could not be loaded">
+                  <Text size="sm">
+                    Check the mailbox connection in Settings → Email Accounts, then try again.
+                  </Text>
+                  <Button mt="sm" size="xs" variant="light" onClick={() => refetchList()}>
+                    Retry mailbox
+                  </Button>
+                </Alert>
               ) : visibleEmails.length === 0 ? (
                 <Center py="xl">
                   <Stack align="center" spacing="xs">

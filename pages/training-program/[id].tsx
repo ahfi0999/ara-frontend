@@ -175,6 +175,8 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
                   <Alert icon={<IconHandClick />} color="blue">
                     {props.trainingProgram.modules.length === 0
                       ? 'No lessons are available in this training program yet. Please contact your trainer.'
+                      : selectedTopic
+                      ? 'This topic does not have a video yet. Please contact your trainer.'
                       : 'Select a topic to view the video.'}
                   </Alert>
                 </Stack>
@@ -183,7 +185,7 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
           </Grid.Col>
         </Grid>
         <Space h="lg" />
-        <Tabs defaultValue="Training Program" bg="white" p="md">
+        <Tabs defaultValue="TrainingProgram" bg="white" p="md">
           <Tabs.List>
             <Tabs.Tab value="TrainingProgram" icon={<IconBook size="0.8rem" />}>
               Training Program
