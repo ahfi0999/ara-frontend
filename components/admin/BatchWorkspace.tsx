@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   Alert,
-  Badge,
   Button,
   Checkbox,
   Group,
@@ -20,10 +19,59 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
+import { IconAlertTriangle, IconChevronLeft } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
-import MetricCard from '../ui/MetricCard';
-import { DataTable, EmptyState, FilterToolbar, SearchField, StatusBadge } from '../ui/Patterns';
+import { DataTable, EmptyState, SearchField, StatusBadge } from '../ui/Patterns';
 import http from '../../lib/http-client';
+import css from './BatchWorkspace.module.css';
+
+const RING = 2 * Math.PI * 14;
+const DIAL = 2 * Math.PI * 62;
+const srOnly: React.CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * One shared date axis for the visible batches: whole months from the earliest
+ * start to the latest end. Labels are built in UTC so server and browser agree.
+ */
+export function buildAxis(batches: { startDate: string | null; endDate: string | null }[]) {
+  const times = batches
+    .flatMap((b) => [b.startDate, b.endDate])
+    .map((v) => (v ? Date.parse(v) : NaN))
+    .filter((v) => Number.isFinite(v));
+  if (!times.length) {
+    return { months: [] as { key: string; label: string }[], place: () => null, frac: () => null };
+  }
+  const min = new Date(Math.min(...times));
+  const max = new Date(Math.max(...times));
+  const start = Date.UTC(min.getUTCFullYear(), min.getUTCMonth(), 1);
+  const end = Date.UTC(max.getUTCFullYear(), max.getUTCMonth() + 1, 1);
+  const months: { key: string; label: string }[] = [];
+  for (let d = new Date(start); d.getTime() < end; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    const m = d.getUTCMonth();
+    const showYear = m === 0 || months.length === 0;
+    months.push({
+      key: `${d.getUTCFullYear()}-${m}`,
+      label: showYear ? `${MONTHS[m]} ${d.getUTCFullYear()}` : MONTHS[m],
+    });
+  }
+  const span = end - start;
+  const frac = (t: number) => (t < start || t > end ? null : (t - start) / span);
+  const place = (from: string | null, to: string | null) => {
+    const a = from ? Date.parse(from) : NaN;
+    const b = to ? Date.parse(to) : NaN;
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+    const left = ((a - start) / span) * 100;
+    return { left, width: Math.max(((b - a) / span) * 100, 1.5) };
+  };
+  return { months, place, frac };
+}
 
 type Batch = {
   id: number;
@@ -241,6 +289,18 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   );
   const active =
     detail?.trainees.filter((t) => ['ACTIVE', 'COMPLETED'].includes(t.accessStatus)).length || 0;
+  // "Today" is only known in the browser; reading it after mount keeps
+  // server-rendered markup identical to the first client render.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
+  const axis = buildAxis(filtered);
+  const todayFrac = now === null ? null : axis.frac(now);
+  const batchProgress = (() => {
+    const a = batch?.startDate ? Date.parse(batch.startDate) : NaN;
+    const b = batch?.endDate ? Date.parse(batch.endDate) : NaN;
+    if (now === null || !Number.isFinite(a) || !Number.isFinite(b) || b <= a) return null;
+    return Math.min(1, Math.max(0, (now - a) / (b - a)));
+  })();
   const openBatch = (id: number) => {
     setSearch('');
     void router.push(`/admin/batches?batchId=${id}`);
@@ -265,15 +325,10 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
       }
     >
       {batchId && (
-        <Button
-          variant="subtle"
-          mb="md"
-          component={Link}
-          href="/admin/batches"
-          onClick={() => setSearch('')}
-        >
-          ← All batches
-        </Button>
+        <Link href="/admin/batches" className={css.back} onClick={() => setSearch('')}>
+          <IconChevronLeft size={16} aria-hidden />
+          All batches
+        </Link>
       )}
       {error && (
         <Alert color="red" role="alert" mb="md">
@@ -288,94 +343,283 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
       {loading && <Text role="status">Loading batch…</Text>}
       {!batchId && (
         <>
-          <SimpleGrid cols={3} mb="lg" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-            {['UPCOMING', 'RUNNING', 'COMPLETED'].map((s) => (
-              <MetricCard
-                key={s}
-                label={s[0] + s.slice(1).toLowerCase()}
-                value={data.batches.filter((b) => b.status === s).length}
-              />
-            ))}
-          </SimpleGrid>
-          <Paper withBorder p="lg" radius="md">
-            <FilterToolbar>
+          <div className={css.toolbar}>
+            <div role="group" aria-label="Batch status" className={css.statusGroup}>
+              {['', ...statuses].map((s) => (
+                <button
+                  key={s || 'ALL'}
+                  type="button"
+                  aria-pressed={status === s}
+                  className={css.statusChip}
+                  onClick={() => setStatus(s)}
+                >
+                  {s ? s[0] + s.slice(1).toLowerCase() : 'All'}
+                  <span className={css.count}>
+                    {s ? data.batches.filter((b) => b.status === s).length : data.batches.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className={css.search}>
               <SearchField
                 aria-label="Search batches"
                 placeholder="Search batch or course"
+                radius="xl"
                 value={search}
                 onChange={(e) => setSearch(e.currentTarget.value)}
               />
-              <NativeSelect
-                aria-label="Batch status"
-                value={status}
-                onChange={(e) => setStatus(e.currentTarget.value)}
-                data={[
-                  { value: '', label: 'All statuses' },
-                  ...statuses.map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })),
-                ]}
-              />
-            </FilterToolbar>
-            <DataTable label="Batches" highlightOnHover>
-              <thead>
-                <tr>
-                  <th>Batch / course</th>
-                  <th>Trainer</th>
-                  <th>Dates</th>
-                  <th>Seats</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <Button variant="subtle" px={0} onClick={() => openBatch(b.id)}>
-                        {b.name}
-                      </Button>
-                      <Text size="sm" color="dimmed">
-                        {b.courseTitle}
-                      </Text>
-                    </td>
-                    <td>{b.trainer || 'Unassigned'}</td>
-                    <td>
-                      {date(b.startDate)} – {date(b.endDate)}
-                    </td>
-                    <td>
-                      {b.enrolled} / {b.capacity}
-                    </td>
-                    <td>
-                      <StatusBadge status={b.status} />
-                    </td>
-                    <td>
-                      <Button variant="light" size="xs" onClick={() => openBatch(b.id)}>
-                        Open batch
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            {!filtered.length && (
-              <EmptyState
-                title="No batches match"
-                description="Create a batch for an existing course, or clear your filters."
-              />
-            )}
-          </Paper>
+            </div>
+          </div>
+          <section aria-label="Batches" className={css.board}>
+            <div className={css.grid} role="table" aria-label="Batches with their dates">
+              <div className={css.head} role="row">
+                <span role="columnheader">Batch and course</span>
+                <span role="columnheader">Trainer</span>
+                <span role="columnheader">Seats</span>
+                <span role="columnheader" className={css.months}>
+                  {axis.months.map((m) => (
+                    <span key={m.key}>{m.label}</span>
+                  ))}
+                </span>
+                <span role="columnheader">
+                  <span className="sr-only" style={srOnly}>
+                    Actions
+                  </span>
+                </span>
+              </div>
+              <div className={css.rows}>
+                {filtered.map((b, index) => {
+                  const span = axis.place(b.startDate, b.endDate);
+                  const seatPct = b.capacity > 0 ? Math.min(1, b.enrolled / b.capacity) : 0;
+                  const label = b.status[0] + b.status.slice(1).toLowerCase();
+                  return (
+                    <div
+                      key={b.id}
+                      role="row"
+                      className={css.row}
+                      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+                    >
+                      <span role="cell" className={css.name}>
+                        <button
+                          type="button"
+                          className={css.nameButton}
+                          onClick={() => openBatch(b.id)}
+                        >
+                          {b.name}
+                        </button>
+                        <span className={css.course}>{b.courseTitle}</span>
+                        <span className={css.textDates}>
+                          {label}, {date(b.startDate)} – {date(b.endDate)}
+                        </span>
+                      </span>
+                      <span role="cell" className={css.trainer}>
+                        {b.trainer || (
+                          <span className={css.unassigned}>
+                            <IconAlertTriangle size={15} aria-hidden />
+                            Unassigned
+                          </span>
+                        )}
+                      </span>
+                      <span role="cell" className={css.seats}>
+                        <svg
+                          width="34"
+                          height="34"
+                          viewBox="0 0 36 36"
+                          role="img"
+                          aria-label={`${b.enrolled} of ${b.capacity} seats filled`}
+                        >
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="14"
+                            fill="none"
+                            stroke="var(--ui-subtle)"
+                            strokeWidth="4"
+                          />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="14"
+                            fill="none"
+                            stroke="var(--ui-primary)"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeDasharray={`${(RING * seatPct).toFixed(1)} ${RING.toFixed(1)}`}
+                            transform="rotate(-90 18 18)"
+                          />
+                        </svg>
+                        <span>
+                          <strong>{b.enrolled}</strong>
+                          <small>/{b.capacity}</small>
+                        </span>
+                      </span>
+                      <span role="cell" className={css.track}>
+                        <span aria-hidden className={css.trackGrid}>
+                          {axis.months.map((m) => (
+                            <span key={m.key} />
+                          ))}
+                        </span>
+                        {span ? (
+                          <span
+                            className={css.bar}
+                            data-status={b.status}
+                            style={{
+                              left: `${span.left}%`,
+                              width: `${span.width}%`,
+                              animationDelay: `${80 + Math.min(index, 12) * 60}ms`,
+                            }}
+                          >
+                            {label}
+                            <span className={css.barDates}>
+                              {date(b.startDate)} – {date(b.endDate)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={css.unscheduled}>
+                            {label}, dates not scheduled
+                          </span>
+                        )}
+                      </span>
+                      <span role="cell" className={css.open}>
+                        <Button variant="default" size="xs" onClick={() => openBatch(b.id)}>
+                          Open batch
+                        </Button>
+                      </span>
+                    </div>
+                  );
+                })}
+                {todayFrac !== null && filtered.length > 0 && (
+                  <span
+                    aria-hidden
+                    className={css.today}
+                    style={{ left: `calc(550px + (100% - 682px) * ${todayFrac})` }}
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+          {!filtered.length && (
+            <EmptyState
+              title="No batches match"
+              description="Create a batch for an existing course, or clear your filters."
+            />
+          )}
+          {!!filtered.length && (
+            <p className={css.legend}>
+              {todayFrac !== null && <span className={css.legendToday}>Red line: today</span>}
+              <span>
+                <span
+                  className={css.swatch}
+                  style={{ background: 'var(--tl-running)' }}
+                  aria-hidden
+                />
+                Running
+              </span>
+              <span>
+                <span
+                  className={css.swatch}
+                  style={{ border: '1.5px dashed var(--tl-upcoming)' }}
+                  aria-hidden
+                />
+                Upcoming
+              </span>
+              <span>
+                <span
+                  className={css.swatch}
+                  style={{ background: 'var(--tl-completed)' }}
+                  aria-hidden
+                />
+                Completed
+              </span>
+              <span>
+                <span
+                  className={css.swatch}
+                  style={{
+                    background:
+                      'repeating-linear-gradient(135deg, rgb(110 120 168 / 45%) 0 3px, transparent 3px 6px)',
+                  }}
+                  aria-hidden
+                />
+                Cancelled
+              </span>
+            </p>
+          )}
         </>
       )}
       {batch && detail && (
-        <>
-          <Group mb="lg">
+        <div className={css.detail}>
+          <aside aria-label="Batch summary" className={css.summary}>
             <StatusBadge status={batch.status} />
-            <Text size="sm">
-              {date(batch.startDate)} – {date(batch.endDate)}
-            </Text>
-            <Badge variant="light">
-              {active} / {batch.capacity} seats
-            </Badge>
-          </Group>
+            <div className={css.dial}>
+              <svg
+                width="132"
+                height="132"
+                viewBox="0 0 148 148"
+                role="img"
+                aria-label={`${active} of ${batch.capacity} seats in use`}
+              >
+                <circle cx="74" cy="74" r="62" fill="none" stroke="var(--ui-subtle)" strokeWidth="12" />
+                <circle
+                  cx="74"
+                  cy="74"
+                  r="62"
+                  fill="none"
+                  stroke="var(--ui-primary)"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(
+                    DIAL * (batch.capacity > 0 ? Math.min(1, active / batch.capacity) : 0)
+                  ).toFixed(1)} ${DIAL.toFixed(1)}`}
+                  transform="rotate(-90 74 74)"
+                />
+                <text
+                  x="74"
+                  y="80"
+                  textAnchor="middle"
+                  fontFamily="var(--ui-display)"
+                  fontWeight="300"
+                  fontSize="38"
+                  fill="var(--ui-text)"
+                >
+                  {active}
+                </text>
+                <text x="74" y="104" textAnchor="middle" fontSize="14" fill="var(--ui-muted)">
+                  of {batch.capacity} seats
+                </text>
+              </svg>
+              <div>
+                <div className={css.dialFigure}>{Math.max(0, batch.capacity - active)}</div>
+                <div className={css.dialLabel}>available seats</div>
+              </div>
+            </div>
+            <div className={css.span}>
+              <div className={css.spanDates}>
+                <span>{date(batch.startDate)}</span>
+                <span>{date(batch.endDate)}</span>
+              </div>
+              {batchProgress !== null && (
+                <div
+                  className={css.spanTrack}
+                  role="img"
+                  aria-label={`${Math.round(batchProgress * 100)}% of the batch dates have passed`}
+                >
+                  <span className={css.spanFill} style={{ width: `${batchProgress * 100}%` }} />
+                  {batchProgress > 0 && batchProgress < 1 && (
+                    <span className={css.spanToday} style={{ left: `${batchProgress * 100}%` }} />
+                  )}
+                </div>
+              )}
+            </div>
+            <dl className={css.facts}>
+              <dt>Trainers</dt>
+              <dd>
+                {detail.trainers.map((t) => t.name).join(', ') || batch.trainer || 'Not assigned'}
+              </dd>
+              <dt>Scheduled sessions</dt>
+              <dd>{detail.sessions.length}</dd>
+            </dl>
+          </aside>
+          <section aria-label="Batch workspace" className={css.sheet}>
           <Tabs
             value={tab}
             onTabChange={(value) => {
@@ -693,7 +937,8 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
               </Paper>
             </Tabs.Panel>
           </Tabs>
-        </>
+          </section>
+        </div>
       )}
       <Modal
         opened={editor}

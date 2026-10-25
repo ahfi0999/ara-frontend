@@ -1,53 +1,20 @@
 import Link from 'next/link';
-import {
-  ArrowUpRight,
-  Users,
-  GraduationCap,
-  CalendarDays,
-  BookOpen,
-  UserCheck,
-  UserPlus,
-  Clock3,
-  BadgeCheck,
-  UserRoundCheck,
-  UserRoundX,
-  Layers,
-  Play,
-  CalendarClock,
-  CircleCheck,
-  Library,
-  Radio,
-  CalendarPlus,
-} from 'lucide-react';
+import { ArrowUpRight, CalendarDays } from 'lucide-react';
 import type { DashboardOverview as Overview } from '../../types/backend';
 import styles from './DashboardOverview.module.css';
-import MetricCard from '../ui/MetricCard';
+import MetricCard, { metricCount } from '../ui/MetricCard';
 
+/**
+ * Admin dashboard, Timeline design. Same four groups, same 16 metrics, same
+ * descriptions and "Manage" destinations as before; the counts are only
+ * presented differently (a lead sentence plus open figure groups, no card grid).
+ */
 export default function DashboardOverview({ data }: { data: Overview }) {
-  const icons = [
-    Users,
-    UserCheck,
-    UserPlus,
-    Clock3,
-    GraduationCap,
-    BadgeCheck,
-    UserRoundCheck,
-    UserRoundX,
-    Layers,
-    Play,
-    CalendarClock,
-    CircleCheck,
-    Library,
-    Radio,
-    BookOpen,
-    CalendarPlus,
-  ];
   const sections = [
     {
       title: 'Trainee',
-      icon: Users,
       href: '/admin/trainee-directory',
-      tone: 'blue',
+      tone: 'ink',
       description: 'Your learning community, at a glance.',
       metrics: [
         ['Total Trainees', data.trainee?.total, 'Accounts with the Trainee role'],
@@ -66,7 +33,6 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     },
     {
       title: 'Trainer',
-      icon: GraduationCap,
       href: '/admin/trainers',
       tone: 'violet',
       description: 'Your teaching team and its assignments.',
@@ -84,9 +50,8 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     },
     {
       title: 'Batch',
-      icon: CalendarDays,
       href: '/admin/batches',
-      tone: 'teal',
+      tone: 'running',
       description: 'A clear view of every batch lifecycle.',
       metrics: [
         ['Total Batches', data.batch?.total, 'All recorded batches'],
@@ -97,9 +62,8 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     },
     {
       title: 'Course',
-      icon: BookOpen,
       href: '/admin/training-programs',
-      tone: 'amber',
+      tone: 'upcoming',
       description: 'Your live catalog and scheduled delivery.',
       metrics: [
         ['Total Courses', data.course?.total, 'All courses in the catalog'],
@@ -118,21 +82,41 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     },
   ];
 
+  // The lead sentence only states counts the API actually returned.
+  const ongoing = metricCount(data.batch?.ongoing);
+  const upcoming = metricCount(data.batch?.upcoming);
+  const expiring = metricCount(data.trainee?.expiring);
+  const n = (v: number) => v.toLocaleString('en-US');
+  const plural = (v: number, one: string, many: string) => (v === 1 ? one : many);
+  const lede =
+    ongoing !== null && upcoming !== null && expiring !== null
+      ? `${n(ongoing)} ${plural(ongoing, 'batch is', 'batches are')} running, ${n(upcoming)} ${plural(
+          upcoming,
+          'is',
+          'are'
+        )} scheduled to begin, and ${n(expiring)} ${plural(
+          expiring,
+          'trainee loses',
+          'trainees lose'
+        )} access this month.`
+      : null;
+
   return (
     <section aria-label="Platform overview" className={styles.overview}>
       <header className={styles.pageHeader}>
-        <h1>Dashboard</h1>
         <p className={styles.period}>
-          <CalendarDays size={15} aria-hidden="true" />
+          <CalendarDays size={16} aria-hidden="true" />
           {data.month || 'Period unavailable'} / {data.timezone || 'Timezone unavailable'}
         </p>
+        <h1>Dashboard</h1>
+        {lede && <p className={styles.lede}>{lede}</p>}
       </header>
       <div className={styles.caption}>
         <span>People & learning operations</span>
-        <span>Calendar-month metrics · {data.timezone || 'Timezone unavailable'}</span>
+        <span>Calendar-month metrics in {data.timezone || 'an unavailable timezone'}</span>
       </div>
       <div className={styles.quadrants}>
-        {sections.map((section, sectionIndex) => (
+        {sections.map((section) => (
           <section
             key={section.title}
             aria-labelledby={`overview-${section.title}`}
@@ -141,13 +125,11 @@ export default function DashboardOverview({ data }: { data: Overview }) {
           >
             <header className={styles.header}>
               <div className={styles.heading}>
-                <span className={styles.icon}>
-                  <section.icon size={23} aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 id={`overview-${section.title}`}>{section.title}</h2>
-                  <p>{section.description}</p>
-                </div>
+                <h2 id={`overview-${section.title}`}>{section.title}</h2>
+                <p>{section.description}</p>
+                {section.provisional && (
+                  <span className={styles.provisionalBadge}>Provisional</span>
+                )}
               </div>
               <Link
                 href={section.href}
@@ -158,23 +140,19 @@ export default function DashboardOverview({ data }: { data: Overview }) {
               </Link>
             </header>
             <div className={styles.metrics}>
-              {section.metrics.map(([label, value, description], metricIndex) => {
-                const Icon = icons[sectionIndex * 4 + metricIndex];
-                return (
-                  <MetricCard
-                    key={String(label)}
-                    label={String(label)}
-                    value={value}
-                    description={String(description)}
-                    icon={<Icon size={18} strokeWidth={1.7} />}
-                    distinguishUnavailable
-                  />
-                );
-              })}
+              {section.metrics.map(([label, value, description]) => (
+                <MetricCard
+                  key={String(label)}
+                  label={String(label)}
+                  value={value}
+                  description={String(description)}
+                  distinguishUnavailable
+                />
+              ))}
             </div>
             {section.provisional && (
               <p className={styles.provisional}>
-                Provisional metrics · Pending client confirmation
+                Provisional metrics, pending client confirmation.
               </p>
             )}
           </section>

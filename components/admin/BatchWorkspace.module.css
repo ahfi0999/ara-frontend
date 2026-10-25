@@ -1,0 +1,446 @@
+/* Batches, Timeline design: each row draws its batch's dates against one term axis,
+ * with a red line for today. Detail: a summary column beside a white working sheet. */
+
+/* ---------- Status filter (replaces the count cards and the status dropdown) ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.statusGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  border: 1px solid rgb(17 19 34 / 8%);
+}
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #4a5068;
+  font: 600 14px var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease,
+    transform var(--ui-dur-fast) var(--ui-ease-spring);
+}
+.statusChip:hover {
+  background: rgb(17 19 34 / 6%);
+}
+.statusChip:active {
+  transform: scale(0.96);
+}
+.statusChip[aria-pressed='true'] {
+  background: var(--ui-primary);
+  color: #ffffff;
+}
+.count {
+  font-weight: 500;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.search {
+  flex: 0 1 360px;
+  margin-left: auto;
+}
+
+/* ---------- Timeline table ---------- */
+.board {
+  border-top: 1px solid var(--ui-border);
+  overflow-x: auto;
+}
+.grid {
+  min-width: 1040px;
+}
+.row,
+.head {
+  display: grid;
+  grid-template-columns: 280px 150px 120px minmax(0, 1fr) 132px;
+  align-items: center;
+}
+.head {
+  padding: 14px 0 10px;
+  font-size: 13px;
+  color: var(--ui-muted);
+  border-bottom: 1px solid rgb(17 19 34 / 8%);
+}
+.months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.months span {
+  padding-left: 6px;
+  border-left: 1px solid rgb(17 19 34 / 10%);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rows {
+  position: relative;
+}
+.row {
+  min-height: 80px;
+  border-bottom: 1px solid rgb(17 19 34 / 7%);
+  transition: background-color var(--ui-dur-base) ease;
+  animation: rowIn var(--ui-dur-slow) var(--ui-ease-out) both;
+}
+.row:hover {
+  background: rgb(17 19 34 / 3%);
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-right: 16px;
+  min-width: 0;
+}
+.nameButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-family: var(--ui-display);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.nameButton:hover {
+  color: var(--ui-primary);
+}
+.course {
+  font-size: 14px;
+  color: var(--ui-muted);
+}
+.trainer {
+  font-size: 14px;
+}
+.unassigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-warning);
+  font-weight: 600;
+}
+.seats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.seats small {
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.track {
+  position: relative;
+  height: 80px;
+}
+.trackGrid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.trackGrid span {
+  border-left: 1px solid rgb(17 19 34 / 6%);
+}
+.bar {
+  position: absolute;
+  top: 23px;
+  height: 34px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  transform-origin: left center;
+  animation: growX 800ms var(--ui-ease-out) both;
+  transition: transform var(--ui-dur-base) var(--ui-ease-out), filter var(--ui-dur-base);
+}
+.row:hover .bar {
+  filter: brightness(1.05);
+}
+.bar[data-status='RUNNING'] {
+  background: var(--tl-running);
+  color: var(--tl-running-ink);
+}
+.bar[data-status='UPCOMING'] {
+  background: var(--tl-upcoming-fill);
+  border: 1.5px dashed var(--tl-upcoming);
+  color: var(--ui-warning);
+}
+.bar[data-status='COMPLETED'] {
+  background: var(--tl-completed);
+  color: var(--tl-completed-ink);
+}
+.bar[data-status='CANCELLED'] {
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(110 120 168 / 45%) 0 6px,
+    rgb(110 120 168 / 18%) 6px 12px
+  );
+  color: var(--ui-text);
+}
+.barDates {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.unscheduled {
+  position: absolute;
+  top: 30px;
+  left: 8px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.textDates {
+  display: none;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.open {
+  text-align: right;
+  padding-right: 4px;
+}
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ui-signal);
+  pointer-events: none;
+  transform-origin: top center;
+  animation: dropY 500ms var(--ui-ease-out) 900ms both;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.legendToday {
+  color: var(--ui-signal);
+  font-weight: 600;
+}
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 3px;
+}
+
+/* ---------- Detail: summary column + working sheet ---------- */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--ui-primary);
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: sticky;
+  top: 0;
+}
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.dialFigure {
+  font-family: var(--ui-display);
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.dialLabel {
+  font-size: 14px;
+  color: var(--ui-muted);
+}
+.span {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spanDates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--ui-muted);
+}
+.spanTrack {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ui-subtle);
+}
+.spanFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--tl-running);
+}
+.spanToday {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  background: var(--ui-signal);
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 20px;
+  font-size: 15px;
+}
+.facts dt {
+  color: var(--ui-muted);
+}
+.facts dd {
+  margin: 0;
+}
+.sheet {
+  min-width: 0;
+  padding: 8px 28px 32px;
+  border-radius: 32px;
+  background: var(--ui-surface);
+  border: 1px solid rgb(17 19 34 / 6%);
+  box-shadow: var(--ui-shadow-card);
+  animation: sheetIn var(--ui-dur-slow) var(--ui-ease-out) both;
+}
+
+/* Panels inside the sheet lose their own frames: one surface, not boxes in boxes. */
+.sheet :global(.mantine-Paper-root) {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.sheet :global(.mantine-Tabs-tabsList) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ui-surface);
+}
+
+/* The one orchestrated entrance: bars grow out of their start dates, then today drops in. */
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes dropY {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Tablets and phones: the date axis gives way to plain dates. */
+@media (max-width: 62em) {
+  .grid {
+    min-width: 0;
+  }
+  .head {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 16px 0;
+  }
+  .trainer,
+  .seats {
+    grid-column: 1;
+  }
+  .track,
+  .today {
+    display: none;
+  }
+  .textDates {
+    display: block;
+  }
+  .open {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
+  }
+  .sheet {
+    padding: 4px 16px 24px;
+    border-radius: 24px;
+  }
+  .search {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+}
