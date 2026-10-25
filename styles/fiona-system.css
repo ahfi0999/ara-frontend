@@ -1,8 +1,21 @@
-/* Shared by both routers. Legacy names are aliases, not a second palette. */
+/* Shared by both routers. Legacy names are aliases, not a second palette.
+ *
+ * Timeline design language (October 2026 redesign):
+ *   light neutral ground, white panels, near-black ink,
+ *   logo navy only for actions and the active item,
+ *   logo red only for "today" and "live".
+ * Display face: Unbounded. Text face: Instrument Sans. */
 @font-face {
   font-family: 'Fiona Sans';
-  src: url('/fonts/inter-tight.ttf') format('truetype');
-  font-weight: 100 900;
+  src: url('/fonts/instrument-sans.ttf') format('truetype');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fiona Display';
+  src: url('/fonts/unbounded.ttf') format('truetype');
+  font-weight: 200 900;
   font-display: swap;
 }
 @font-face {
@@ -12,20 +25,23 @@
   font-display: swap;
 }
 :root {
-  --ui-rgb-text: 24 43 66;
-  --ui-rgb-muted: 82 97 116;
+  /* Colour (RGB triplets so Tailwind can apply opacity) */
+  --ui-rgb-text: 17 19 34;
+  --ui-rgb-muted: 82 87 108;
   --ui-rgb-surface: 255 255 255;
-  --ui-rgb-canvas: 245 248 251;
-  --ui-rgb-subtle: 237 244 248;
-  --ui-rgb-border: 206 218 228;
-  --ui-rgb-input-border: 130 149 167;
-  --ui-rgb-primary: 0 108 157;
-  --ui-rgb-success: 23 107 69;
-  --ui-rgb-warning: 128 83 0;
-  --ui-rgb-danger: 180 35 50;
-  --ui-font: 'Fiona Sans', system-ui, sans-serif;
+  --ui-rgb-canvas: 244 245 247;
+  --ui-rgb-subtle: 236 238 242;
+  --ui-rgb-border: 222 224 230;
+  --ui-rgb-input-border: 125 130 148;
+  --ui-rgb-primary: 1 26 110;
+  --ui-rgb-success: 11 122 75;
+  --ui-rgb-warning: 138 83 0;
+  --ui-rgb-danger: 176 0 28;
+  --ui-font: 'Fiona Sans', 'Instrument Sans', system-ui, sans-serif;
+  --ui-display: 'Fiona Display', 'Unbounded', 'Fiona Sans', system-ui, sans-serif;
   --ui-mono: 'Fiona Mono', monospace;
   --ui-text: rgb(var(--ui-rgb-text));
+  --ui-text-2: #3d4257;
   --ui-muted: rgb(var(--ui-rgb-muted));
   --ui-surface: rgb(var(--ui-rgb-surface));
   --ui-canvas: rgb(var(--ui-rgb-canvas));
@@ -33,11 +49,22 @@
   --ui-border: rgb(var(--ui-rgb-border));
   --ui-input-border: rgb(var(--ui-rgb-input-border));
   --ui-primary: rgb(var(--ui-rgb-primary));
-  --ui-primary-hover: #07577d;
+  --ui-primary-hover: #0b2c9e;
+  --ui-primary-soft: #e8ecf8;
   --ui-success: rgb(var(--ui-rgb-success));
   --ui-warning: rgb(var(--ui-rgb-warning));
   --ui-danger: rgb(var(--ui-rgb-danger));
-  --ui-focus: var(--ui-primary);
+  --ui-signal: #ff3347;
+  --ui-focus: #2f5cff;
+  /* Timeline status fills: told apart by pattern as well as hue */
+  --tl-running: #44e3b5;
+  --tl-running-ink: #062a22;
+  --tl-upcoming: #a86400;
+  --tl-upcoming-fill: rgb(255 194 102 / 20%);
+  --tl-completed: #a3afff;
+  --tl-completed-ink: #101a4f;
+  --tl-cancelled: #6e78a8;
+  /* Space, shape, depth */
   --ui-space-1: 4px;
   --ui-space-2: 8px;
   --ui-space-3: 12px;
@@ -45,26 +72,35 @@
   --ui-space-6: 24px;
   --ui-space-8: 32px;
   --ui-space-12: 48px;
-  --ui-radius-control: 8px;
-  --ui-radius-card: 12px;
-  --ui-radius-dialog: 16px;
-  --ui-shadow-card: 0 1px 3px rgb(24 43 66 / 8%);
-  --ui-shadow-overlay: 0 12px 36px rgb(24 43 66 / 16%);
+  --ui-radius-control: 12px;
+  --ui-radius-card: 24px;
+  --ui-radius-dialog: 28px;
+  --ui-radius-pill: 999px;
+  --ui-shadow-card: 0 1px 2px rgb(17 19 34 / 4%), 0 12px 32px rgb(17 19 34 / 5%);
+  --ui-shadow-raised: 0 10px 30px rgb(17 19 34 / 7%);
+  --ui-shadow-overlay: 0 24px 60px rgb(17 19 34 / 14%);
+  /* Motion */
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ui-dur-fast: 120ms;
+  --ui-dur-base: 220ms;
+  --ui-dur-slow: 480ms;
+  /* Legacy aliases */
   --fiona-body: var(--ui-font);
-  --fiona-display: var(--ui-font);
-  --fiona-label: var(--ui-mono);
+  --fiona-display: var(--ui-display);
+  --fiona-label: var(--ui-font);
   --fiona-blue: var(--ui-primary);
-  --fiona-cyan: #00aeef;
+  --fiona-cyan: #2f5cff;
   --fiona-ink: var(--ui-text);
   --fiona-muted: var(--ui-muted);
   --fiona-border: var(--ui-border);
   --fiona-canvas: var(--ui-canvas);
   --font-primary: var(--ui-font);
-  --font-heading: var(--ui-font);
+  --font-heading: var(--ui-display);
   --text-primary: var(--ui-text);
   --text-secondary: var(--ui-muted);
   --ink: var(--ui-text);
-  --ink2: #304358;
+  --ink2: var(--ui-text-2);
   --mute: var(--ui-muted);
   --hint: var(--ui-muted);
   --paper: var(--ui-surface);
@@ -81,6 +117,7 @@
 body {
   font-family: var(--ui-font);
   color: var(--ui-text);
+  background: var(--ui-canvas);
 }
 input,
 select,
@@ -96,22 +133,29 @@ h5,
 h6 {
   font-family: var(--ui-font);
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+h1,
+h2 {
+  font-family: var(--ui-display);
+  letter-spacing: -0.03em;
 }
 h1 {
-  font-size: 30px;
+  font-size: 32px;
+  font-weight: 300;
 }
 h2 {
-  font-size: 24px;
+  font-size: 22px;
+  font-weight: 500;
 }
 h3 {
-  font-size: 20px;
+  font-size: 18px;
 }
 .fiona-workspace-nav a,
 .mantine-NavLink-label {
   font-family: var(--ui-font);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 .mono-cap {
@@ -119,22 +163,40 @@ h3 {
   letter-spacing: 0.04em;
 }
 :where(a, button, input, textarea, select, summary, [tabindex], [role='button']):focus-visible {
-  outline: 3px solid var(--ui-focus);
+  outline: 2px solid var(--ui-focus);
   outline-offset: 3px;
 }
 :where(input, select, textarea)::placeholder {
   color: var(--ui-muted);
   opacity: 1;
 }
+
+/* ---------- Display type ---------- */
+.ui-display {
+  font-family: var(--ui-display);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.ui-figure {
+  font-family: var(--ui-display);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
 .btn,
 .btn-primary,
 .btn-secondary,
 .btn-grad {
-  min-height: 40px;
-  border-radius: var(--ui-radius-control);
-  font-size: 14px;
+  min-height: 44px;
+  border-radius: var(--ui-radius-pill);
+  font-size: 15px;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: transform var(--ui-dur-fast) var(--ui-ease-spring),
+    background-color var(--ui-dur-base) ease;
 }
 .btn-primary,
 .btn-grad {
@@ -147,6 +209,13 @@ h3 {
 .btn-grad:hover {
   background: var(--ui-primary-hover);
 }
+.btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.btn-grad:active,
+.mantine-Button-root:active {
+  transform: scale(0.96);
+}
 button:disabled {
   cursor: not-allowed;
 }
@@ -156,121 +225,186 @@ button:disabled {
 .mantine-Input-input[data-invalid] {
   border-color: var(--ui-danger);
 }
+
+/* ---------- Page header ---------- */
 .ui-page-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: flex-end;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 20px 24px;
+  margin-bottom: 32px;
 }
 .ui-page-header > div {
   min-width: 0;
+  flex: 1 1 420px;
 }
 .ui-page-header h1 {
   margin: 0;
-  font: 600 clamp(24px, 3vw, 30px) / 1.3 var(--ui-font);
+  font-family: var(--ui-display);
+  font-weight: 300;
+  font-size: clamp(36px, 6vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
   overflow-wrap: anywhere;
 }
 .ui-page-header p {
-  margin: 8px 0 0;
+  margin: 14px 0 0;
   color: var(--ui-muted);
-  font-size: 14px;
-  max-width: 75ch;
+  font-size: 17px;
+  max-width: 62ch;
+}
+.ui-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .ui-breadcrumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
-  font-size: 12px;
+  font-size: 14px;
+}
+.ui-breadcrumbs a {
+  color: var(--ui-muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+.ui-breadcrumbs a:hover {
+  color: var(--ui-primary);
 }
 .ui-breadcrumbs li + li::before {
   content: '/';
   margin-right: 8px;
   color: var(--ui-muted);
 }
+
+/* ---------- Toolbars, tables, sections ---------- */
 .ui-filter-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 .ui-filter-toolbar > :first-child {
-  flex: 1 1 240px;
+  flex: 1 1 260px;
 }
 .ui-table-region {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card);
 }
 .ui-table-region caption {
   text-align: left;
-  padding: 12px;
+  padding: 16px 20px;
   color: var(--ui-muted);
+}
+.ui-panel {
+  background: var(--ui-surface);
+  border: 1px solid rgb(17 19 34 / 7%);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
 }
 .ui-form-section {
   min-width: 0;
   margin: 0;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
-}
-.ui-form-section legend {
-  padding: 0 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-.ui-metric {
-  padding: 16px;
-  border: 1px solid var(--ui-border);
+  padding: 20px 24px 24px;
+  border: 1px solid rgb(17 19 34 / 7%);
   border-radius: var(--ui-radius-card);
   background: var(--ui-surface);
 }
+.ui-form-section legend {
+  padding: 0 8px;
+  font-family: var(--ui-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Metrics: a figure and its scope, no box ---------- */
+.ui-metric {
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid var(--ui-text);
+  background: transparent;
+}
 .ui-metric h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ui-text-2);
 }
 .ui-metric-value {
-  margin: 8px 0;
-  font-size: 28px;
-  font-weight: 700;
+  margin: 8px 0 6px;
+  font-family: var(--ui-display);
+  font-weight: 300;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
+}
+.ui-metric-value[data-unavailable] {
+  font-family: var(--ui-font);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ui-muted);
+}
+.ui-metric-icon {
+  display: none;
 }
 .ui-metric-detail {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
+
+/* ---------- Dialogs ---------- */
 .ui-confirm-dialog {
-  width: min(440px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  padding: 24px;
-  border: 1px solid var(--ui-border);
+  padding: 28px;
+  border: 0;
   border-radius: var(--ui-radius-dialog);
   background: var(--ui-surface);
   color: var(--ui-text);
   box-shadow: var(--ui-shadow-overlay);
 }
+.ui-confirm-dialog[open] {
+  animation: ui-dialog-in var(--ui-dur-base) var(--ui-ease-spring) both;
+}
 .ui-confirm-dialog::backdrop {
-  background: rgb(24 43 66 / 45%);
+  background: rgb(17 19 34 / 40%);
 }
 .ui-confirm-dialog button {
-  min-height: 40px;
+  min-height: 44px;
+  border-radius: var(--ui-radius-pill);
+}
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .ui-skip-link {
   position: fixed;
   top: 8px;
   left: 8px;
   z-index: 10000;
-  padding: 12px;
+  padding: 12px 16px;
+  border-radius: var(--ui-radius-pill);
   background: white;
   color: var(--ui-primary);
   transform: translateY(-200%);
@@ -278,9 +412,73 @@ button:disabled {
 .ui-skip-link:focus {
   transform: none;
 }
+
+/* ---------- Live marker: the red ping, only for things happening now ---------- */
+.ui-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ui-signal);
+}
+.ui-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ui-ping 1.8s ease-out infinite;
+}
+@keyframes ui-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- One orchestrated entrance: timeline bars grow from their start ---------- */
+@keyframes ui-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ui-drop-y {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes ui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ui-page-enter {
+  animation: ui-fade-up var(--ui-dur-base) var(--ui-ease-out) both;
+}
+
 @media (max-width: 48em) {
   .ui-page-header {
-    gap: 12px;
+    gap: 14px;
+    margin-bottom: 24px;
   }
   .ui-filter-toolbar > * {
     flex: 1 1 100%;

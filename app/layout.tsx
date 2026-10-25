@@ -10,23 +10,20 @@ export const metadata: Metadata = {
   icons: { icon: { url: browserIcon, type: 'image/png' } },
 };
 
-// The design system is drawn in these three faces — Inter Tight for body,
-// Instrument Serif for display headings, JetBrains Mono for the uppercase
-// labels (.mono-cap: ADVISOR, RATING, TODAY · 12 JUL, LEAD-####). They were
-// dropped when Next 15 rejected the old CSS @import, which left the whole app
-// falling back to the system stack and looking heavier than the mockups.
-// Bundled fonts avoid a network dependency during builds and expose
-// exposes each as a CSS variable that tailwind.config + globals.css consume.
-const interTight = localFont({
-  src: './fonts/inter-tight.ttf',
-  weight: '100 900',
+// Timeline design faces, bundled so builds need no font network access:
+// Instrument Sans for everything you read and press, Unbounded for titles and
+// large figures, JetBrains Mono kept for record numbers in the CRM.
+// Each is exposed as a CSS variable that tailwind.config and globals.css consume.
+const instrumentSans = localFont({
+  src: './fonts/instrument-sans.ttf',
+  weight: '400 700',
   variable: '--font-sans',
   display: 'swap',
 });
-const instrumentSerif = localFont({
-  src: './fonts/instrument-serif.ttf',
-  weight: '400',
-  variable: '--font-serif',
+const unbounded = localFont({
+  src: './fonts/unbounded.ttf',
+  weight: '200 900',
+  variable: '--font-display',
   display: 'swap',
 });
 const jetbrainsMono = localFont({
@@ -41,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${interTight.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${instrumentSans.variable} ${unbounded.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
     </html>
