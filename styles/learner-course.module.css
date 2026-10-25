@@ -1,0 +1,376 @@
+/* Learner course layout matched to the supplied syllabus/player reference. */
+.shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(220px, 25vw, 320px) minmax(0, 1fr);
+  grid-template-rows: 62px minmax(0, 1fr);
+  background: #f4f5f7;
+  color: #081a55;
+}
+.header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 22px;
+  background: #fff;
+  border-bottom: 1px solid #dfe4ee;
+  z-index: 5;
+}
+.courseName {
+  padding-left: 20px;
+  border-left: 1px solid #e4e6ec;
+  font-size: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headerActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.backLink {
+  font-size: 13px;
+  color: #08216a;
+  text-decoration: none;
+}
+.profile {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #e1e4ec;
+  color: #08216a;
+}
+.sidebar {
+  background: #fff;
+  border-right: 1px solid #e9ebf1;
+  padding: 24px 12px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.sidebar h2,
+.drawer h2 {
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0 6px 24px;
+}
+.syllabus {
+  font-family: var(--ui-font);
+  font-size: 13px;
+}
+.module {
+  margin-bottom: 20px;
+}
+.module summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 6px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.module summary::-webkit-details-marker {
+  display: none;
+}
+.module summary > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.number {
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #a8adff;
+  color: #102268;
+  font-size: 11px;
+}
+.chevron {
+  transition: transform 180ms ease;
+}
+.module:not([open]) .chevron {
+  transform: rotate(-90deg);
+}
+.module ul {
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.module li {
+  margin: 3px 0;
+}
+.lesson,
+.lessonActive {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #344678;
+  text-align: left;
+  font: inherit;
+  line-height: 1.55;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.lesson:hover {
+  background: #f0f1ff;
+}
+.lessonActive {
+  background: #081c72;
+  color: #fff;
+  font-weight: 600;
+}
+.lesson > span:last-child,
+.lessonActive > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #a6adff;
+}
+.lessonActive .dot {
+  background: #ff617d;
+}
+.empty {
+  padding: 8px 12px;
+  color: #68728d;
+  font-size: 13px;
+}
+.main {
+  overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 32px 48px;
+  scroll-behavior: smooth;
+}
+.lessonContent {
+  max-width: 1240px;
+  margin: 0 auto;
+  animation: enter 240ms ease-out;
+}
+.mediaTabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #e9ebf1 !important;
+  border-radius: 999px;
+  background: #fff;
+  margin-bottom: 20px;
+}
+.mediaTab {
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 9px 18px;
+  font-size: 12px;
+  color: #182751;
+  transition: background-color 160ms ease;
+}
+.mediaTab[data-active] {
+  background: #081c72 !important;
+  color: #fff !important;
+}
+.mediaTab:hover:not([data-active]) {
+  background: #f0f1ff;
+}
+.player {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #111322;
+  box-shadow: 0 22px 38px -16px rgb(17 19 34 / 35%);
+}
+.player > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+.player iframe,
+.player video {
+  display: block;
+}
+.playerEmpty {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #d7dbea;
+}
+.lessonTitle {
+  font-family: var(--ui-font);
+  font-size: clamp(24px, 2.7vw, 38px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin: 24px 0 22px;
+  color: #111322;
+  overflow-wrap: anywhere;
+}
+.detailsTabs {
+  border-bottom: 1px solid #dadde5;
+  gap: 8px;
+}
+.detailsTab {
+  font-size: 12px;
+  padding: 11px 14px;
+  color: #4c5c83;
+  border-bottom-width: 1px !important;
+}
+.detailsTab[data-active] {
+  color: #081c72;
+  border-color: #081c72 !important;
+}
+.detailPanel {
+  padding: 20px 0;
+  font-size: 14px;
+  color: #596b92;
+  line-height: 1.8;
+}
+.detailPanel p {
+  margin: 0;
+}
+.lessonPanel {
+  min-height: 220px;
+  padding: 24px;
+  background: #fff;
+  border-radius: 20px;
+}
+.mobileToggle {
+  display: none;
+}
+.drawer {
+  width: min(340px, 88vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 22px 12px;
+  border: 0;
+  color: #081a55;
+  background: #fff;
+}
+.drawer::backdrop {
+  background: rgb(17 19 34 / 35%);
+}
+.drawerHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.drawerHeading h2 {
+  margin-bottom: 0;
+}
+.drawerHeading button {
+  background: transparent;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+}
+.shell button:focus-visible,
+.shell a:focus-visible,
+.shell summary:focus-visible {
+  outline: 3px solid #8999ed;
+  outline-offset: 3px;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 62px minmax(0, 1fr);
+  }
+  .header {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .header > a {
+    flex-shrink: 0;
+  }
+  .courseName {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+  .headerActions {
+    gap: 6px;
+  }
+  .backLink {
+    display: none;
+  }
+  .sidebar {
+    display: none;
+  }
+  .main {
+    padding: 16px 16px 36px;
+  }
+  .mobileToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    margin-bottom: 12px;
+    border: 0;
+    background: transparent;
+    color: #081c72;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .player {
+    border-radius: 18px;
+  }
+  .lessonTitle {
+    margin-top: 22px;
+    font-size: 26px;
+  }
+  .mediaTab {
+    padding: 8px 14px;
+  }
+  .detailsTabs {
+    gap: 0;
+  }
+  .detailsTab {
+    padding: 10px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lessonContent {
+    animation: none;
+  }
+  .main {
+    scroll-behavior: auto;
+  }
+  .chevron,
+  .lesson,
+  .lessonActive,
+  .mediaTab {
+    transition: none;
+  }
+}

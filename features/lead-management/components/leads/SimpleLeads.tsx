@@ -19,6 +19,9 @@ import {
 import { LeadModal, LeadSelect } from './LeadControls';
 import { LeadIntegrations } from './LeadIntegrations';
 import LoadingSkeleton from '../../../../components/ui/LoadingSkeleton';
+import LeadPipeline, { FollowUpBadge, followUpState, pipelineStages } from './LeadPipeline';
+import { getLeads, getLeadTasks } from '../../lib/api';
+import type { Lead as PipelineLead, LeadTask } from '../../lib/types';
 
 const sources = ['Website', 'Email', 'Phone', 'WhatsApp', 'Facebook', 'Other'];
 // One colour per source, told apart by lightness too (navy → periwinkle, then mint, amber, slate).
@@ -101,6 +104,13 @@ export function SimpleLeads() {
   const [search, setSearch] = useState('');
   const [source, setSource] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [interest, setInterest] = useState<string | null>(null);
+  const [followFilter, setFollowFilter] = useState<string | null>(null);
+  const [pipeline, setPipeline] = useState<PipelineLead[]>([]);
+  const [tasks, setTasks] = useState<LeadTask[]>([]);
+  const [pipelineError, setPipelineError] = useState('');
+  const [pipelineId, setPipelineId] = useState<string | null>(null);
+  const [, tick] = useState(0);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Lead | null>(null);
   const [opened, setOpened] = useState(false);
@@ -125,12 +135,30 @@ export function SimpleLeads() {
       setLoading(false);
     }
   }, []);
+  const refreshPipeline = useCallback(async () => {
+    try {
+      const [leads, followUps] = await Promise.all([
+        getLeads(),
+        getLeadTasks({ kind: 'follow_up' }),
+      ]);
+      setPipeline(leads);
+      setTasks(followUps);
+      setPipelineError('');
+    } catch {
+      setPipelineError('Pipeline and follow-ups could not load. Retry before making changes.');
+    }
+  }, []);
+  const refreshAll = useCallback(async () => {
+    await Promise.all([refresh(), refreshPipeline()]);
+  }, [refresh, refreshPipeline]);
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void refreshAll();
+    const timer = setInterval(() => tick((n) => n + 1), 60000);
+    return () => clearInterval(timer);
+  }, [refreshAll]);
   useEffect(() => {
     setPage(1);
-  }, [search, source, status]);
+  }, [search, source, status, interest, followFilter]);
   useEffect(() => {
     if (!opened || !selected) return;
     let cancelled = false;
@@ -177,7 +205,7 @@ export function SimpleLeads() {
       await request(selected ? '/' + selected.id : '', selected ? 'PUT' : 'POST', form);
       setOpened(false);
       setNotice(selected ? 'Lead updated.' : 'Lead created.');
-      await refresh();
+      await refreshAll();
     } catch (e) {
       setFormError((e as Error).message);
     } finally {
@@ -205,17 +233,27 @@ export function SimpleLeads() {
       setConverting(null);
       setOpened(false);
       setNotice(result.message);
-      await refresh();
+      await refreshAll();
     } catch (e) {
       setConversionError((e as Error).message);
     } finally {
       setSaving(false);
     }
   }
+  const nextTask = (id: string) =>
+    tasks
+      .filter((t) => t.leadId === id && t.status === 'open')
+      .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))[0];
+  const interestFor = (id: string) => pipeline.find((l) => l.id === id)?.heat;
   const filtered = (data?.leads || []).filter(
     (l) =>
       (!source || l.sourceGroup === source) &&
       (!status || l.status === status) &&
+      (!interest || (!pipelineError && interestFor(l.id) === interest)) &&
+      (!followFilter ||
+        (!pipelineError &&
+          !!nextTask(l.id) &&
+          followUpState(nextTask(l.id).dueAt) === followFilter)) &&
       [l.name, l.email, l.phone, l.number, l.program]
         .join(' ')
         .toLowerCase()
@@ -226,7 +264,7 @@ export function SimpleLeads() {
   const statusLabel = (value: string) =>
     value === 'enrolled'
       ? 'Enrolled'
-      : statuses.find((s) => s.value === value)?.label || value.replace(/_/g, ' ');
+      : pipelineStages.find((s) => s.value === value)?.label || value.replace(/_/g, ' ');
 
   return (
     <Stack spacing={28}>
@@ -241,7 +279,7 @@ export function SimpleLeads() {
         </div>
         <Group spacing="sm">
           <LeadIntegrations />
-          <Button variant="default" onClick={() => void refresh()} loading={loading}>
+          <Button variant="default" onClick={() => void refreshAll()} loading={loading}>
             Refresh
           </Button>
           <Button onClick={() => openLead(null)} disabled={!data}>
@@ -317,6 +355,68 @@ export function SimpleLeads() {
               </div>
             </section>
             <Paper p="lg" radius={32}>
+              {pipelineError && (
+                <Alert color="orange" role="alert" mb="md">
+                  {pipelineError}
+                  <Button variant="subtle" onClick={() => void refreshPipeline()}>
+                    Retry pipeline
+                  </Button>
+                </Alert>
+              )}
+              <Group mb="lg" spacing="xs" aria-label="Lead pipeline stages">
+                <Button
+                  variant={!status ? 'filled' : 'light'}
+                  size="xs"
+                  onClick={() => setStatus(null)}
+                >
+                  All stages
+                </Button>
+                {[...pipelineStages, { value: 'enrolled', label: 'Enrolled' }].map((stage) => (
+                  <Button
+                    key={stage.value}
+                    size="xs"
+                    variant={status === stage.value ? 'filled' : 'light'}
+                    onClick={() => setStatus(stage.value)}
+                  >
+                    {stage.label} · {data.leads.filter((l) => l.status === stage.value).length}
+                  </Button>
+                ))}
+              </Group>
+              <Stack spacing={8} mb="lg">
+                <Text size="sm" weight={600}>
+                  Interest level
+                </Text>
+                <Group spacing="xs" aria-label="Lead interest levels">
+                  <Button
+                    size="xs"
+                    variant={!interest ? 'filled' : 'light'}
+                    onClick={() => setInterest(null)}
+                  >
+                    All interest levels
+                  </Button>
+                  {['cold', 'warm', 'hot'].map((level) => (
+                    <Button
+                      key={level}
+                      size="xs"
+                      color={level === 'hot' ? 'red' : level === 'warm' ? 'orange' : 'blue'}
+                      variant={interest === level ? 'filled' : 'light'}
+                      disabled={!!pipelineError}
+                      onClick={() => setInterest(level)}
+                    >
+                      {level[0].toUpperCase() + level.slice(1)} ·{' '}
+                      {pipelineError
+                        ? 'Unavailable'
+                        : pipeline.filter(
+                            (l) => l.heat === level && data.leads.some((row) => row.id === l.id)
+                          ).length}
+                    </Button>
+                  ))}
+                </Group>
+                <Text size="xs" color="dimmed">
+                  Cold, Warm and Hot describe interest. New, Contacted and Enrolled describe
+                  progress.
+                </Text>
+              </Stack>
               <Group mb="md">
                 <TextInput
                   aria-label="Search leads"
@@ -338,9 +438,18 @@ export function SimpleLeads() {
                   aria-label="Filter by status"
                   placeholder="All statuses"
                   clearable
-                  data={[...statuses, { value: 'enrolled', label: 'Enrolled' }]}
+                  data={[...pipelineStages, { value: 'enrolled', label: 'Enrolled' }]}
                   value={status}
                   onChange={setStatus}
+                />
+                <LeadSelect
+                  aria-label="Filter by follow-up"
+                  placeholder="All follow-ups"
+                  clearable
+                  data={['Overdue', 'Due today', 'Upcoming']}
+                  value={followFilter}
+                  onChange={setFollowFilter}
+                  disabled={!!pipelineError}
                 />
               </Group>
               <div style={{ overflowX: 'auto' }}>
@@ -352,6 +461,8 @@ export function SimpleLeads() {
                         'Contact',
                         'Source',
                         'Status',
+                        'Interest',
+                        'Next follow-up',
                         'Interested course',
                         'Assigned to',
                         'Actions',
@@ -381,12 +492,44 @@ export function SimpleLeads() {
                             {statusLabel(lead.status)}
                           </Badge>
                         </td>
+                        <td>
+                          <Badge
+                            color={
+                              interestFor(lead.id) === 'hot'
+                                ? 'red'
+                                : interestFor(lead.id) === 'warm'
+                                ? 'orange'
+                                : 'blue'
+                            }
+                          >
+                            {pipelineError ? 'Unavailable' : interestFor(lead.id) || 'Not set'}
+                          </Badge>
+                        </td>
+                        <td>
+                          {pipelineError ? (
+                            'Unavailable'
+                          ) : nextTask(lead.id) ? (
+                            <FollowUpBadge task={nextTask(lead.id)} />
+                          ) : (
+                            <Text size="sm" color="dimmed">
+                              Not scheduled
+                            </Text>
+                          )}
+                        </td>
                         <td>{lead.program || '—'}</td>
                         <td>{lead.advisorName || 'Unassigned'}</td>
                         <td>
                           <Group spacing="xs" noWrap>
                             <Button compact variant="subtle" onClick={() => openLead(lead)}>
                               Details
+                            </Button>
+                            <Button
+                              compact
+                              variant="light"
+                              disabled={!!pipelineError || !interestFor(lead.id)}
+                              onClick={() => setPipelineId(lead.id)}
+                            >
+                              Pipeline & follow-up
                             </Button>
                             {!lead.conversion && (
                               <Button compact onClick={() => beginConversion(lead)}>
@@ -416,6 +559,16 @@ export function SimpleLeads() {
             </Paper>
           </>
         )
+      )}
+      {pipelineId && data?.leads.find((l) => l.id === pipelineId) && (
+        <LeadPipeline
+          lead={data.leads.find((l) => l.id === pipelineId)!}
+          heat={interestFor(pipelineId) || 'cold'}
+          tasks={tasks.filter((t) => t.leadId === pipelineId)}
+          advisors={data.advisors}
+          onClose={() => setPipelineId(null)}
+          onSaved={refreshAll}
+        />
       )}
       <LeadModal
         opened={opened}

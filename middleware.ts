@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/\/$/, '');
+  // The Leads screen uses these authenticated reads/edits and follow-up tasks.
+  // Other CRM modules remain unavailable.
+  const leadApi = path.replace(/^\/admin\/lead-management\/api/, '');
+  if (
+    (request.method === 'GET' && leadApi === '/leads') ||
+    (['GET', 'POST'].includes(request.method) && leadApi === '/tasks') ||
+    (request.method === 'PATCH' && /^\/tasks\/[0-9a-fA-F-]{36}$/.test(leadApi))
+  ) {
+    return NextResponse.next();
+  }
   if (
     path === '/admin/lead-management/leads' ||
     [
@@ -29,8 +39,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/admin/lead-management/:path*',
-    '/api/lead-management/:path*',
-  ],
+  matcher: ['/admin/lead-management/:path*', '/api/lead-management/:path*'],
 };

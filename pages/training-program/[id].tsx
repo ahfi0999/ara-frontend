@@ -1,242 +1,224 @@
-import { useState } from 'react';
-import {
-  Alert,
-  AspectRatio,
-  Burger,
-  Center,
-  Drawer,
-  Grid,
-  Group,
-  Paper,
-  ScrollArea,
-  Space,
-  Stack,
-  Tabs,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core';
-import {
-  IconBook,
-  IconBulb,
-  IconFiles,
-  IconGift,
-  IconHandClick,
-  IconPaperclip,
-  IconReportAnalytics,
-  IconVideo,
-} from '@tabler/icons-react';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Tabs } from '@mantine/core';
 import { GetServerSidePropsContext, InferGetServerSidePropsType } from 'next';
-import Image from 'next/image';
+import Link from 'next/link';
 import ReactPlayer from 'react-player';
-import { Topic } from '../../types/training-programs';
-import RootLayout from '../../layouts/root';
+import { Menu, X, ChevronDown, UserRound } from 'lucide-react';
+import { Topic, TrainingProgram } from '../../types/training-programs';
 import { idSchema } from '../../lib/schemas/zod-schemas';
-import AskAI from '../../components/AskAI';
-import TrainingProgramSyllabus from '../../components/TrainingProgramSyllabus';
-import noVideoSelectedImgSrc from '../../assets/undraw_playlist.svg';
 import { backendForPage } from '../../lib/backend';
-import type { TrainingProgram } from '../../types/training-programs';
 import { useWindowReady } from '../../hooks/useWindowReady';
 import Resources from '../../components/Resources';
 import ProjectFiles from '../../components/ProjectFiles';
+import Logo from '../../components/Logo';
+import LearnerNotifications from '../../components/LearnerNotifications';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { getSessionOrThrow } from '../../lib/auth-utils';
 import useRABC from '../../hooks/useRABC';
+import css from '../../styles/learner-course.module.css';
 
 type TrainingProgramPageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
 function TrainingProgramPage(props: TrainingProgramPageProps) {
-  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
-  const [openChapters, setOpenChapters] = useState<number[]>(() => {
-    const lastModule = props.trainingProgram.modules.at(-1);
-    return lastModule ? [lastModule.id] : [];
-  });
-  const [opened, { open, close }] = useDisclosure(false);
+  const program: TrainingProgram = props.trainingProgram;
+  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(
+    () => program.modules.flatMap((module) => module.topics)[0] || null
+  );
+  const [mediaTab, setMediaTab] = useState<string | null>('video');
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const syllabusButton = useRef<HTMLButtonElement>(null);
   const rabc = useRABC();
-
-  const alternateLayout = useMediaQuery('(max-width: 1270px)');
-  const isWindowReady = useWindowReady();
-  const toggleChapter = (chapterIds: number[]) => {
-    setOpenChapters(chapterIds);
+  const ready = useWindowReady();
+  useEffect(() => {
+    if (!opened) return;
+    const dialog = drawer.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      syllabusButton.current?.focus();
+    };
+  }, [opened]);
+  const selectTopic = (topic: Topic) => {
+    setSelectedTopic(topic);
+    setVideoFailed(false);
+    setMediaTab('video');
+    setPlaying(false);
+    setOpened(false);
   };
-
-  const toggleTopic = (topic: Topic) => {
-    setSelectedTopic(topic.id === selectedTopic?.id ? null : topic);
-  };
-
+  const syllabus = (
+    <nav aria-label="Course syllabus" className={css.syllabus}>
+      {program.modules.length === 0 && (
+        <p className={css.empty}>Your trainer has not added lessons yet.</p>
+      )}
+      {program.modules.map((module, index) => (
+        <details key={module.id} open className={css.module}>
+          <summary>
+            <span className={css.number}>{index + 1}</span>
+            <span>{module.title}</span>
+            <ChevronDown size={14} className={css.chevron} aria-hidden />
+          </summary>
+          <ul>
+            {module.topics.map((topic) => (
+              <li key={topic.id}>
+                <button
+                  type="button"
+                  onClick={() => selectTopic(topic)}
+                  aria-pressed={selectedTopic?.id === topic.id}
+                  className={selectedTopic?.id === topic.id ? css.lessonActive : css.lesson}
+                >
+                  <span className={css.dot} aria-hidden />
+                  <span>{topic.title}</span>
+                </button>
+              </li>
+            ))}
+            {module.topics.length === 0 && <li className={css.empty}>No lessons yet</li>}
+          </ul>
+        </details>
+      ))}
+    </nav>
+  );
   return (
-    <RootLayout>
-      <Stack spacing="xl">
-        <Grid columns={12} h={alternateLayout ? undefined : '80vh'}>
-          {alternateLayout ? (
-            <Grid.Col span={12}>
-              <Paper p="md">
-                <Group>
-                  <Tooltip label="Syllabus">
-                    <Burger opened={opened} onClick={open} />
-                  </Tooltip>
-                  <Drawer
-                    opened={opened}
-                    padding={0}
-                    onClose={close}
-                    closeButtonProps={{
-                      size: 'lg',
-                      pr: 'md',
-                    }}
-                    title={
-                      <Title size="h4" p="md">
-                        Syllabus
-                      </Title>
-                    }
-                  >
-                    <TrainingProgramSyllabus
-                      toggleChapter={toggleChapter}
-                      toggleTopic={toggleTopic}
-                      trainingProgram={props.trainingProgram}
-                      openChapters={openChapters}
-                      selectedTopic={selectedTopic}
-                      closeSyllabusDrawer={close}
-                    />
-                  </Drawer>
-                  <Title size="h2" order={1} truncate title={props.trainingProgram.title}>
-                    {props.trainingProgram.title}
-                  </Title>
-                </Group>
-              </Paper>
-            </Grid.Col>
-          ) : (
-            <Grid.Col span={3}>
-              <Paper component={ScrollArea} h="86vh" p="md" scrollbarSize={10} type="hover">
-                <Title pb="md" size="h2" order={1} truncate title={props.trainingProgram.title}>
-                  {props.trainingProgram.title}
-                </Title>
-                <TrainingProgramSyllabus
-                  toggleChapter={toggleChapter}
-                  toggleTopic={toggleTopic}
-                  trainingProgram={props.trainingProgram}
-                  openChapters={openChapters}
-                  selectedTopic={selectedTopic}
-                />
-              </Paper>
-            </Grid.Col>
-          )}
-          <Grid.Col span="auto">
-            {selectedTopic?.videoLink && isWindowReady ? (
-              <Tabs defaultValue="video">
-                <Tabs.List>
-                  <Tabs.Tab value="video" icon={<IconVideo size="0.8rem" />}>
-                    Video
-                  </Tabs.Tab>
-                  <Tabs.Tab value="notes" icon={<IconBook size="0.8rem" />}>
-                    Notes
-                  </Tabs.Tab>
-                  <Tabs.Tab value="resources" icon={<IconBook size="0.8rem" />}>
-                    Resources
-                  </Tabs.Tab>
-                </Tabs.List>
-
-                <Tabs.Panel value="video" pt="xs">
-                  <AspectRatio ratio={16 / 9}>
-                    <ReactPlayer
-                      width="100%"
-                      height="100%"
-                      playing
-                      url={selectedTopic?.videoLink}
-                      controls
-                    />
-                  </AspectRatio>
-                </Tabs.Panel>
-
-                <Tabs.Panel value="notes" pt="xs">
-                  <Alert>
-                    <Text size="sm" color="gray">
-                      Coming soon!
-                    </Text>
-                  </Alert>
-                </Tabs.Panel>
-
-                <Tabs.Panel value="resources" pt="xs">
-                  <Resources
-                    permissions={rabc.permissions}
-                    resourceFiles={selectedTopic.attachments}
+    <div className={css.shell}>
+      <a href="#course-content" className="ui-skip-link">
+        Skip to lesson
+      </a>
+      <header className={css.header}>
+        <Logo width={76} height={40} />
+        <span className={css.courseName} title={program.title}>
+          {program.title}
+        </span>
+        <div className={css.headerActions}>
+          <LearnerNotifications />
+          <Link href="/my-training" className={css.backLink}>
+            My Training
+          </Link>
+          <Link href="/profile" className={css.profile} aria-label="Profile settings">
+            <UserRound size={19} />
+          </Link>
+        </div>
+      </header>
+      <aside className={css.sidebar}>
+        <h2>Syllabus</h2>
+        {syllabus}
+      </aside>
+      <main id="course-content" tabIndex={-1} className={css.main}>
+        <button
+          ref={syllabusButton}
+          type="button"
+          className={css.mobileToggle}
+          onClick={() => setOpened(true)}
+          aria-haspopup="dialog"
+          aria-expanded={opened}
+        >
+          <Menu size={18} /> Open syllabus
+        </button>
+        <div className={css.lessonContent}>
+          <Tabs
+            value={mediaTab}
+            onTabChange={setMediaTab}
+            classNames={{ tabsList: css.mediaTabs, tab: css.mediaTab }}
+          >
+            <Tabs.List aria-label="Lesson content">
+              <Tabs.Tab value="video">Video</Tabs.Tab>
+              <Tabs.Tab value="notes">Notes</Tabs.Tab>
+              <Tabs.Tab value="resources">Resources</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="video">
+              {videoFailed && (
+                <Alert color="orange" role="alert" mb="sm">
+                  This video could not load. Check your connection or contact your trainer.
+                </Alert>
+              )}
+              <div className={css.player} data-testid="course-video-frame">
+                {selectedTopic?.videoLink && ready ? (
+                  <ReactPlayer
+                    key={selectedTopic.id}
+                    width="100%"
+                    height="100%"
+                    url={selectedTopic.videoLink}
+                    playing={playing && mediaTab === 'video'}
+                    controls
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onError={() => setVideoFailed(true)}
                   />
-                </Tabs.Panel>
-              </Tabs>
-            ) : (
-              <Center h="100%">
-                <Stack>
-                  <Image
-                    src={noVideoSelectedImgSrc}
-                    alt="No video selected"
-                    width={400}
-                    height={400}
-                  />
-                  <Alert icon={<IconHandClick />} color="blue">
-                    {props.trainingProgram.modules.length === 0
-                      ? 'No lessons are available in this training program yet. Please contact your trainer.'
-                      : selectedTopic
-                      ? 'This topic does not have a video yet. Please contact your trainer.'
-                      : 'Select a topic to view the video.'}
-                  </Alert>
-                </Stack>
-              </Center>
-            )}
-          </Grid.Col>
-        </Grid>
-        <Space h="lg" />
-        <Tabs defaultValue="TrainingProgram" bg="white" p="md">
-          <Tabs.List>
-            <Tabs.Tab value="TrainingProgram" icon={<IconBook size="0.8rem" />}>
-              Training Program
-            </Tabs.Tab>
-            <Tabs.Tab value="Ask AI" icon={<IconBulb size="0.8rem" />}>
-              Ask AI
-            </Tabs.Tab>
-            <Tabs.Tab value="Resources" icon={<IconPaperclip size="0.8rem" />}>
-              Resources
-            </Tabs.Tab>
-            <Tabs.Tab value="Projects" icon={<IconFiles size="0.8rem" />}>
-              Projects
-            </Tabs.Tab>
-            <Tabs.Tab value="Resume" icon={<IconReportAnalytics size="0.8rem" />}>
-              Resume
-            </Tabs.Tab>
-          </Tabs.List>
-
-          <Tabs.Panel mih={200} value="TrainingProgram" pt="md">
-            <Stack spacing="md">
-              <Title order={2} size="h3">
-                {props.trainingProgram.title}
-              </Title>
-              <Text color="gray">{props.trainingProgram.description}</Text>
-            </Stack>
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Resources" pt="md">
-            <Resources
-              permissions={rabc.permissions}
-              resourceFiles={props.trainingProgram.resourceFiles}
-            />
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Projects" pt="md">
-            <ProjectFiles
-              permissions={rabc.permissions}
-              projectFiles={props.trainingProgram.projectFiles}
-            />
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Resume" pt="md">
-            <Alert icon={<IconGift />}>Coming soon!</Alert>
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Ask AI" pt="md">
-            <AskAI />
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </RootLayout>
+                ) : (
+                  <div className={css.playerEmpty}>
+                    {selectedTopic
+                      ? 'This lesson does not have a video yet.'
+                      : 'No lessons available yet.'}
+                  </div>
+                )}
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel value="notes" className={css.lessonPanel}>
+              <p>Lesson notes are not available yet.</p>
+            </Tabs.Panel>
+            <Tabs.Panel value="resources" className={css.lessonPanel}>
+              <Resources
+                permissions={rabc.permissions}
+                resourceFiles={selectedTopic?.attachments || []}
+              />
+            </Tabs.Panel>
+          </Tabs>
+          <h1 className={css.lessonTitle}>{selectedTopic?.title || program.title}</h1>
+          <Tabs
+            defaultValue="program"
+            data-testid="course-details"
+            classNames={{ tabsList: css.detailsTabs, tab: css.detailsTab }}
+          >
+            <Tabs.List aria-label="Course information">
+              <Tabs.Tab value="program">Training Program</Tabs.Tab>
+              <Tabs.Tab value="resources">Resources</Tabs.Tab>
+              <Tabs.Tab value="projects">Projects</Tabs.Tab>
+              <Tabs.Tab value="resume">Resume</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="program" className={css.detailPanel}>
+              <p>{program.description}</p>
+            </Tabs.Panel>
+            <Tabs.Panel value="resources" className={css.detailPanel}>
+              <Resources permissions={rabc.permissions} resourceFiles={program.resourceFiles} />
+            </Tabs.Panel>
+            <Tabs.Panel value="projects" className={css.detailPanel}>
+              <ProjectFiles permissions={rabc.permissions} projectFiles={program.projectFiles} />
+            </Tabs.Panel>
+            <Tabs.Panel value="resume" className={css.detailPanel}>
+              <p>Resume resources are not available yet.</p>
+            </Tabs.Panel>
+          </Tabs>
+        </div>
+      </main>
+      <dialog
+        ref={drawer}
+        className={css.drawer}
+        aria-label="Course syllabus"
+        onCancel={(event) => {
+          event.preventDefault();
+          setOpened(false);
+        }}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (
+            event.target === event.currentTarget &&
+            (event.clientX < rect.left ||
+              event.clientX > rect.right ||
+              event.clientY < rect.top ||
+              event.clientY > rect.bottom)
+          )
+            setOpened(false);
+        }}
+      >
+        <div className={css.drawerHeading}>
+          <h2>Syllabus</h2>
+          <button type="button" onClick={() => setOpened(false)} aria-label="Close syllabus">
+            <X size={20} />
+          </button>
+        </div>
+        {syllabus}
+      </dialog>
+    </div>
   );
 }
 
@@ -246,7 +228,8 @@ export const getServerSideProps = withPageAuthRequired({
     const trainingProgramId = idSchema.parse(context.params?.id);
 
     const trainingProgram = await backendForPage<TrainingProgram | null>(
-      context, `/api/lms/training-programs/${trainingProgramId}/content`
+      context,
+      `/api/lms/training-programs/${trainingProgramId}/content`
     );
 
     if (!trainingProgram) {

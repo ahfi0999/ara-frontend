@@ -2,19 +2,13 @@ import React, { ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import { Text, UnstyledButton, TextInput, Avatar, Menu, ActionIcon, Box } from '@mantine/core';
-import {
-  IconBook,
-  IconUser,
-  IconSearch,
-  IconBell,
-  IconLogout,
-  IconShieldCheck,
-} from '@tabler/icons-react';
+import { Text, UnstyledButton, Avatar, Menu, Box } from '@mantine/core';
+import { IconBook, IconUser, IconSearch, IconLogout, IconShieldCheck } from '@tabler/icons-react';
 import useRABC from '../hooks/useRABC';
 import { getPortalHome } from '../lib/auth0/access-policy';
 import PageHeader from './ui/PageHeader';
 import Logo from './Logo';
+import LearnerNotifications from './LearnerNotifications';
 import useGlassHeader from './ui/useGlassHeader';
 import SlidingDock from './ui/SlidingDock';
 import styles from '../styles/admin-shell.module.css';
@@ -72,13 +66,15 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       </a>
       <header ref={header} className={styles.topBar}>
         <span className={styles.brand}>
-          <Logo width={92} height={46} />
+          <Logo width={144} height={72} />
         </span>
         <SlidingDock className={styles.dock} route={router.pathname} label="Portal navigation">
           <nav aria-label="Main Menu" className={styles.dockInline}>
             {navItems.map((item) => {
               const isActive =
                 router.pathname === item.href ||
+                (item.href === '/my-training' &&
+                  router.pathname.startsWith('/training-program/')) ||
                 (item.href !== '/dashboard' && router.pathname.startsWith(item.href));
               return (
                 <Link
@@ -105,28 +101,15 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
           ) : null}
         </SlidingDock>
         <div className={styles.topActions}>
-          <TextInput
-            aria-label="Search training programs, lessons and resources"
-            placeholder="Search programs, lessons, resources"
-            icon={<IconSearch size={17} />}
-            radius="xl"
-            sx={{
-              width: 320,
-              maxWidth: '100%',
-              '& input': { background: '#ffffff', borderColor: 'rgba(17,19,34,.14)' },
-              '@media (max-width: 48em)': { width: '100%' },
-            }}
-          />
-          <ActionIcon
-            aria-label="Notifications"
-            size={44}
-            radius="xl"
-            variant="default"
-            sx={{ background: '#ffffff', borderColor: 'rgba(17,19,34,.12)', color: '#4a5068' }}
+          <Link
+            href={staffPortal ? home : '/dashboard#my-training-title'}
+            aria-label="Find training programs"
+            className={`${styles.dockItem} ${styles.portalSearch}`}
           >
-            {/* No notification source exists yet, so no unread dot is shown. */}
-            <IconBell size={19} />
-          </ActionIcon>
+            <IconSearch size={19} aria-hidden />
+            <span>Find training</span>
+          </Link>
+          <LearnerNotifications />
 
           <Menu shadow="lg" width={240} position="bottom-end" withinPortal>
             <Menu.Target>
@@ -177,6 +160,11 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
               >
                 {staffPortal ? 'My Dashboard' : 'My Training'}
               </Menu.Item>
+              {!staffPortal && (
+                <Menu.Item component={Link} href="/training-certificate-request">
+                  Request training certificate
+                </Menu.Item>
+              )}
               <Menu.Divider />
               <Menu.Item
                 color="red"

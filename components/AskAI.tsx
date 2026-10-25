@@ -42,6 +42,8 @@ function AskAI() {
       return res.data;
     },
     refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    retry: false,
     gcTime: Infinity,
     enabled: enableQuery,
   });
@@ -95,6 +97,7 @@ function AskAI() {
               disabled={!question}
               color={theme.primaryColor}
               variant="filled"
+              aria-label="Send question"
               onClick={getAnswer}
             >
               <IconSend size="1.1rem" stroke={1.5} />
@@ -115,6 +118,13 @@ function AskAI() {
                       ))}
                       <Skeleton height={14} mt={6} width="70%" radius="xl" />
                     </Box>
+                  ) : query.isError ? (
+                    <Alert color="orange" role="alert">
+                      {isAxiosError(query.error)
+                        ? query.error.response?.data?.message ||
+                          'AI responses are unavailable. Please try again later.'
+                        : 'AI responses are unavailable. Please try again later.'}
+                    </Alert>
                   ) : (
                     //   <Loader variant="dots" />
                     // </Center>

@@ -4,6 +4,6 @@ export default backendApi(
     const parts = Array.isArray(req.query.path) ? req.query.path : [];
     return '/api/lms/leads/' + parts.map(encodeURIComponent).join('/');
   },
-  ['GET', 'PUT', 'POST'],
+  ['GET', 'PUT', 'POST', 'PATCH'],
   { timeoutMs: 120000 }
 );

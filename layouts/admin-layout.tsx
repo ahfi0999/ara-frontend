@@ -3,6 +3,7 @@ import { Box } from '@mantine/core';
 import { useRouter } from 'next/router';
 import PageHeader from '../components/ui/PageHeader';
 import AdminTopBar from '../components/AdminTopBar';
+import AdminNavigationLoading from '../components/admin/AdminNavigationLoading';
 import useRABC from '../hooks/useRABC';
 import { notify } from '../lib/notify';
 import styles from '../styles/admin-shell.module.css';
@@ -43,6 +44,7 @@ function AdminLayout(props: AdminLayoutProps) {
       <AdminTopBar />
 
       <div id="admin-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
+        <AdminNavigationLoading>
         {props.noPadding ? (
           <div className={styles.flush}>{props.children}</div>
         ) : (
@@ -58,6 +60,7 @@ function AdminLayout(props: AdminLayoutProps) {
             {props.children}
           </div>
         )}
+        </AdminNavigationLoading>
       </div>
     </Box>
   );

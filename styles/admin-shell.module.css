@@ -344,3 +344,9 @@
     padding: 16px 16px 112px;
   }
 }
+
+/* Keep learner header actions on the same row as the logo on phones. */
+@media (max-width: 48em) {
+  .portalSearch { padding: 0; width: 44px; height: 44px; justify-content: center; flex-shrink: 0; }
+  .portalSearch span { display: none; }
+}

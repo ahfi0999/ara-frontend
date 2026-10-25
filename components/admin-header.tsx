@@ -1,10 +1,11 @@
-import { ActionIcon, Avatar, Box, Menu, Text } from '@mantine/core';
-import { IconMail, IconUser, IconLogout } from '@tabler/icons-react';
+import { Avatar, Box, Menu, Text } from '@mantine/core';
+import { IconUser, IconLogout } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import AdminGlobalSearch from './admin/AdminGlobalSearch';
+import AdminNotifications from './admin/AdminNotifications';
 
-/** Right-hand actions of the admin top bar: search, email center, account. */
+/** Right-hand actions of the admin top bar: search, notifications, account. */
 function AdminHeader() {
   const { user } = useUser();
 
@@ -20,22 +21,7 @@ function AdminHeader() {
   return (
     <>
       <AdminGlobalSearch />
-      <ActionIcon
-        component={Link}
-        href="/admin/email-center"
-        aria-label="Email"
-        size={44}
-        radius="xl"
-        variant="default"
-        sx={{
-          background: '#ffffff',
-          borderColor: 'rgba(17,19,34,.12)',
-          color: '#4a5068',
-          '&:hover': { background: '#ffffff', color: 'var(--ui-text)' },
-        }}
-      >
-        <IconMail size={19} />
-      </ActionIcon>
+      <AdminNotifications />
 
       <Menu position="bottom-end" withinPortal width={240}>
         <Menu.Target>

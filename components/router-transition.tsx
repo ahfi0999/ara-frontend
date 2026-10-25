@@ -7,7 +7,10 @@ export function RouterTransition() {
   const router = useRouter();
 
   useEffect(() => {
-    const handleStart = (url: string) => url !== router.asPath && nprogress.start();
+    const handleStart = (url: string) => {
+      if (router.pathname.startsWith('/admin') && url.startsWith('/admin')) return;
+      if (url !== router.asPath) nprogress.start();
+    };
     const handleComplete = () => nprogress.complete();
 
     router.events.on('routeChangeStart', handleStart);

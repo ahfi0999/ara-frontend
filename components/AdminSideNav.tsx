@@ -281,7 +281,6 @@ export function AdminBottomBar() {
         title="Navigation"
         position="bottom"
         size="85%"
-        radius={28}
         styles={{ content: { borderTopLeftRadius: 28, borderTopRightRadius: 28 } }}
       >
         <AllSections onNavigate={() => setOpened(false)} />

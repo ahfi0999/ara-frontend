@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { useDisclosure } from '@mantine/hooks';
 import UserButton from './user-button';
 import Logo from './Logo';
+import LearnerNotifications from './LearnerNotifications';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import useRABC from '../hooks/useRABC';
 
@@ -46,7 +47,15 @@ function RootHeader() {
 
   const links = (
     <Stack mt="md">
-      <Group position="center"></Group>
+      <Button component={Link} href="/dashboard" onClick={toggle}>
+        Dashboard
+      </Button>
+      <Button component={Link} href="/my-training" onClick={toggle}>
+        My Training
+      </Button>
+      <Button component={Link} href="/training-certificate-request" onClick={toggle}>
+        Training Certificate Request
+      </Button>
       <Button component={Link} href="/profile" leftIcon={<IconUser />}>
         Update Profile
       </Button>
@@ -59,37 +68,52 @@ function RootHeader() {
   return (
     <Header withBorder height={70} className={classes.wrapper}>
       <Logo />
-      <MediaQuery smallerThan="sm" styles={{ display: 'none' }}>
-        <Group spacing="md">
-          {rabc.check('view:admin_page') ? (
-            <Button variant="light" leftIcon={<IconUserCog />} component={Link} href="/admin">
-              Admin
-            </Button>
-          ) : null}
-          <Menu trigger="hover">
-            <Menu.Target>
-              <UserButton avatar={user.picture} name={user.name || ''} email={user.email || ''} />
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item component={Link} href="/profile" icon={<IconUser />}>
-                Update Profile
-              </Menu.Item>
-              <Menu.Item
-                component={Link}
-                href="/training-certificate-request"
-                icon={<IconCertificate />}
-              >
-                Training Certificate Request
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item icon={<IconLogout />} component={Link} href="/api/auth/logout" color="red">
-                Logout
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
-      </MediaQuery>
-      <Burger color="blue" opened={opened} onClick={toggle} className={classes.burger} size="sm" />
+      <Group spacing="xs" noWrap>
+        <LearnerNotifications />
+        <MediaQuery smallerThan="sm" styles={{ display: 'none' }}>
+          <Group spacing="md">
+            {rabc.check('view:admin_page') ? (
+              <Button variant="light" leftIcon={<IconUserCog />} component={Link} href="/admin">
+                Admin
+              </Button>
+            ) : null}
+            <Menu trigger="hover">
+              <Menu.Target>
+                <UserButton avatar={user.picture} name={user.name || ''} email={user.email || ''} />
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item component={Link} href="/profile" icon={<IconUser />}>
+                  Update Profile
+                </Menu.Item>
+                <Menu.Item
+                  component={Link}
+                  href="/training-certificate-request"
+                  icon={<IconCertificate />}
+                >
+                  Training Certificate Request
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Item
+                  icon={<IconLogout />}
+                  component={Link}
+                  href="/api/auth/logout"
+                  color="red"
+                >
+                  Logout
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
+        </MediaQuery>
+        <Burger
+          color="blue"
+          opened={opened}
+          onClick={toggle}
+          className={classes.burger}
+          size="sm"
+          aria-label="Open account navigation"
+        />
+      </Group>
       <Drawer
         opened={opened}
         onClose={toggle}
