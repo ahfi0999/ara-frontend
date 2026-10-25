@@ -20,7 +20,7 @@ export function SimpleLeadShell({ children }: { children: React.ReactNode }) {
                 Skip to content
               </a>
               <AdminTopBar />
-              <main id="crm-content" tabIndex={-1} className={styles.scroll}>
+              <main id="crm-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
                 <div className={styles.content}>{children}</div>
               </main>
             </div>

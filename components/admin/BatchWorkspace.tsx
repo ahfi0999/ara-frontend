@@ -18,12 +18,14 @@ import {
   Textarea,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { IconAlertTriangle, IconChevronLeft } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
 import { DataTable, EmptyState, SearchField, StatusBadge } from '../ui/Patterns';
 import http from '../../lib/http-client';
 import css from './BatchWorkspace.module.css';
+import LoadingSkeleton from '../ui/LoadingSkeleton';
 
 const RING = 2 * Math.PI * 14;
 const DIAL = 2 * Math.PI * 62;
@@ -340,7 +342,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
           {notice}
         </Alert>
       )}
-      {loading && <Text role="status">Loading batch…</Text>}
+      {loading && <LoadingSkeleton label="Loading batch…" detail />}
       {!batchId && (
         <>
           <div className={css.toolbar}>
@@ -437,6 +439,8 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                             strokeWidth="4"
                           />
                           <circle
+                            className={css.seatRing}
+                            style={{ '--ring-length': RING } as React.CSSProperties}
                             cx="18"
                             cy="18"
                             r="14"
@@ -460,24 +464,48 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                           ))}
                         </span>
                         {span ? (
-                          <span
-                            className={css.bar}
-                            data-status={b.status}
-                            style={{
-                              left: `${span.left}%`,
-                              width: `${span.width}%`,
-                              animationDelay: `${80 + Math.min(index, 12) * 60}ms`,
-                            }}
+                          <Tooltip
+                            withinPortal
+                            multiline
+                            width={260}
+                            openDelay={150}
+                            events={{ hover: true, focus: true, touch: true }}
+                            label={
+                              <div>
+                                <strong>{b.name}</strong>
+                                <div>{b.trainer || 'Unassigned trainer'}</div>
+                                <div>
+                                  {date(b.startDate)} – {date(b.endDate)}
+                                </div>
+                                <div>
+                                  {b.enrolled} / {b.capacity} seats · {label}
+                                </div>
+                              </div>
+                            }
                           >
-                            {label}
-                            <span className={css.barDates}>
-                              {date(b.startDate)} – {date(b.endDate)}
+                            <span
+                              tabIndex={0}
+                              aria-label={`${b.name}: ${label}, ${date(b.startDate)} – ${date(
+                                b.endDate
+                              )}, ${b.trainer || 'Unassigned trainer'}, ${b.enrolled} of ${
+                                b.capacity
+                              } seats`}
+                              className={css.bar}
+                              data-status={b.status}
+                              style={{
+                                left: `${span.left}%`,
+                                width: `${span.width}%`,
+                                animationDelay: `${80 + Math.min(index, 12) * 60}ms`,
+                              }}
+                            >
+                              {label}
+                              <span className={css.barDates}>
+                                {date(b.startDate)} – {date(b.endDate)}
+                              </span>
                             </span>
-                          </span>
+                          </Tooltip>
                         ) : (
-                          <span className={css.unscheduled}>
-                            {label}, dates not scheduled
-                          </span>
+                          <span className={css.unscheduled}>{label}, dates not scheduled</span>
                         )}
                       </span>
                       <span role="cell" className={css.open}>
@@ -558,8 +586,18 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                 role="img"
                 aria-label={`${active} of ${batch.capacity} seats in use`}
               >
-                <circle cx="74" cy="74" r="62" fill="none" stroke="var(--ui-subtle)" strokeWidth="12" />
                 <circle
+                  cx="74"
+                  cy="74"
+                  r="62"
+                  fill="none"
+                  stroke="var(--ui-subtle)"
+                  strokeWidth="12"
+                />
+                <circle
+                  key={batch.id}
+                  className={css.seatRing}
+                  style={{ '--ring-length': DIAL } as React.CSSProperties}
                   cx="74"
                   cy="74"
                   r="62"
@@ -620,323 +658,323 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
             </dl>
           </aside>
           <section aria-label="Batch workspace" className={css.sheet}>
-          <Tabs
-            value={tab}
-            onTabChange={(value) => {
-              setTab(value);
-              setSearch('');
-            }}
-            keepMounted={false}
-          >
-            <Tabs.List mb="lg">
-              {['overview', 'trainees', 'schedule', 'attendance', 'progress'].map((t) => (
-                <Tabs.Tab key={t} value={t}>
-                  {t[0].toUpperCase() + t.slice(1)}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-            <Tabs.Panel value="overview">
-              <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-                <Paper withBorder p="xl" radius="md">
-                  <Title order={3} mb="md">
-                    Batch details
-                  </Title>
-                  <Stack spacing="sm">
-                    <Text>
-                      Course:{' '}
-                      <Link href={`/admin/training-programs/${batch.trainingProgramId}`}>
-                        {batch.courseTitle}
-                      </Link>
-                    </Text>
-                    <Text>
-                      Trainers:{' '}
-                      {detail.trainers.map((t) => t.name).join(', ') ||
-                        batch.trainer ||
-                        'Not assigned'}
-                    </Text>
-                    <Text>Available seats: {Math.max(0, batch.capacity - active)}</Text>
-                    <Text>Scheduled sessions: {detail.sessions.length}</Text>
-                  </Stack>
+            <Tabs
+              value={tab}
+              onTabChange={(value) => {
+                setTab(value);
+                setSearch('');
+              }}
+              keepMounted={false}
+            >
+              <Tabs.List mb="lg">
+                {['overview', 'trainees', 'schedule', 'attendance', 'progress'].map((t) => (
+                  <Tabs.Tab key={t} value={t}>
+                    {t[0].toUpperCase() + t.slice(1)}
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+              <Tabs.Panel value="overview">
+                <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+                  <Paper withBorder p="xl" radius="md">
+                    <Title order={3} mb="md">
+                      Batch details
+                    </Title>
+                    <Stack spacing="sm">
+                      <Text>
+                        Course:{' '}
+                        <Link href={`/admin/training-programs/${batch.trainingProgramId}`}>
+                          {batch.courseTitle}
+                        </Link>
+                      </Text>
+                      <Text>
+                        Trainers:{' '}
+                        {detail.trainers.map((t) => t.name).join(', ') ||
+                          batch.trainer ||
+                          'Not assigned'}
+                      </Text>
+                      <Text>Available seats: {Math.max(0, batch.capacity - active)}</Text>
+                      <Text>Scheduled sessions: {detail.sessions.length}</Text>
+                    </Stack>
+                  </Paper>
+                  <Paper withBorder p="xl" radius="md">
+                    <Title order={3} mb="md">
+                      Next steps
+                    </Title>
+                    <Stack>
+                      <Text size="sm">1. Confirm the course, trainers and dates.</Text>
+                      <Button variant="light" onClick={() => setTab('trainees')}>
+                        2. Add trainees to this batch
+                      </Button>
+                      <Button variant="light" onClick={() => setTab('schedule')}>
+                        3. Schedule classes
+                      </Button>
+                      <Button variant="subtle" onClick={() => setTab('progress')}>
+                        Review trainee progress
+                      </Button>
+                      <Text size="sm" color="dimmed">
+                        Batch dates and status do not change trainee access expiry. Renewals stay in
+                        the trainee profile.
+                      </Text>
+                    </Stack>
+                  </Paper>
+                </SimpleGrid>
+              </Tabs.Panel>
+              <Tabs.Panel value="trainees">
+                <Paper withBorder p="lg" radius="md">
+                  <Group position="apart" mb="md">
+                    <Title order={3}>Trainees ({detail.trainees.length})</Title>
+                    <Group>
+                      <Button
+                        variant="default"
+                        onClick={() => exportRoster(detail.trainees, batch.id)}
+                        disabled={!detail.trainees.length}
+                      >
+                        Export CSV
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          setAdding(true);
+                          setEmails('');
+                          setResults([]);
+                          setError('');
+                        }}
+                        disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
+                      >
+                        Add trainees
+                      </Button>
+                    </Group>
+                  </Group>
+                  <SearchField
+                    aria-label="Search trainees"
+                    placeholder="Search name, email or trainee ID"
+                    value={search}
+                    onChange={(e) => setSearch(e.currentTarget.value)}
+                    mb="md"
+                  />
+                  <DataTable label="Batch trainees">
+                    <thead>
+                      <tr>
+                        <th>Trainee</th>
+                        <th>Email</th>
+                        <th>Access</th>
+                        <th>Expires</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {roster.map((t) => (
+                        <tr key={t.id}>
+                          <td>
+                            {t.name}
+                            <Text size="xs" color="dimmed">
+                              {t.traineeId}
+                            </Text>
+                          </td>
+                          <td>{t.email}</td>
+                          <td>
+                            <StatusBadge status={t.accessStatus} />
+                          </td>
+                          <td>{t.expiresAt ? date(t.expiresAt) : 'No expiry'}</td>
+                          <td>
+                            <Button
+                              component={Link}
+                              href={profileLink(t.email)}
+                              size="xs"
+                              variant="light"
+                            >
+                              Manage trainee
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                  {!roster.length && (
+                    <EmptyState
+                      title="No trainees to display"
+                      description="Add existing trainee accounts by email, or create a trainee first."
+                    />
+                  )}
                 </Paper>
-                <Paper withBorder p="xl" radius="md">
-                  <Title order={3} mb="md">
-                    Next steps
-                  </Title>
-                  <Stack>
-                    <Text size="sm">1. Confirm the course, trainers and dates.</Text>
-                    <Button variant="light" onClick={() => setTab('trainees')}>
-                      2. Add trainees to this batch
-                    </Button>
-                    <Button variant="light" onClick={() => setTab('schedule')}>
-                      3. Schedule classes
-                    </Button>
-                    <Button variant="subtle" onClick={() => setTab('progress')}>
-                      Review trainee progress
-                    </Button>
-                    <Text size="sm" color="dimmed">
-                      Batch dates and status do not change trainee access expiry. Renewals stay in
-                      the trainee profile.
-                    </Text>
-                  </Stack>
-                </Paper>
-              </SimpleGrid>
-            </Tabs.Panel>
-            <Tabs.Panel value="trainees">
-              <Paper withBorder p="lg" radius="md">
-                <Group position="apart" mb="md">
-                  <Title order={3}>Trainees ({detail.trainees.length})</Title>
-                  <Group>
+              </Tabs.Panel>
+              <Tabs.Panel value="schedule">
+                <Paper withBorder p="lg" radius="md">
+                  <Group position="apart" mb="md">
+                    <Title order={3}>Class schedule</Title>
                     <Button
-                      variant="default"
-                      onClick={() => exportRoster(detail.trainees, batch.id)}
-                      disabled={!detail.trainees.length}
-                    >
-                      Export CSV
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        setAdding(true);
-                        setEmails('');
-                        setResults([]);
-                        setError('');
-                      }}
+                      component={Link}
+                      href={`/admin/zoom?batchId=${batch.id}`}
                       disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
                     >
-                      Add trainees
+                      Schedule / link Zoom class
                     </Button>
                   </Group>
-                </Group>
-                <SearchField
-                  aria-label="Search trainees"
-                  placeholder="Search name, email or trainee ID"
-                  value={search}
-                  onChange={(e) => setSearch(e.currentTarget.value)}
-                  mb="md"
-                />
-                <DataTable label="Batch trainees">
-                  <thead>
-                    <tr>
-                      <th>Trainee</th>
-                      <th>Email</th>
-                      <th>Access</th>
-                      <th>Expires</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {roster.map((t) => (
-                      <tr key={t.id}>
-                        <td>
-                          {t.name}
-                          <Text size="xs" color="dimmed">
-                            {t.traineeId}
-                          </Text>
-                        </td>
-                        <td>{t.email}</td>
-                        <td>
-                          <StatusBadge status={t.accessStatus} />
-                        </td>
-                        <td>{t.expiresAt ? date(t.expiresAt) : 'No expiry'}</td>
-                        <td>
-                          <Button
-                            component={Link}
-                            href={profileLink(t.email)}
-                            size="xs"
-                            variant="light"
-                          >
-                            Manage trainee
-                          </Button>
-                        </td>
+                  <Text color="dimmed" size="sm" mb="md">
+                    Use the existing Zoom setup to link a meeting to this batch. Times below use
+                    your browser’s timezone.
+                  </Text>
+                  <DataTable label="Batch sessions">
+                    <thead>
+                      <tr>
+                        <th>Session</th>
+                        <th>When</th>
+                        <th>Duration</th>
+                        <th>Trainer</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-                {!roster.length && (
-                  <EmptyState
-                    title="No trainees to display"
-                    description="Add existing trainee accounts by email, or create a trainee first."
-                  />
-                )}
-              </Paper>
-            </Tabs.Panel>
-            <Tabs.Panel value="schedule">
-              <Paper withBorder p="lg" radius="md">
-                <Group position="apart" mb="md">
-                  <Title order={3}>Class schedule</Title>
-                  <Button
-                    component={Link}
-                    href={`/admin/zoom?batchId=${batch.id}`}
-                    disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
-                  >
-                    Schedule / link Zoom class
-                  </Button>
-                </Group>
-                <Text color="dimmed" size="sm" mb="md">
-                  Use the existing Zoom setup to link a meeting to this batch. Times below use your
-                  browser’s timezone.
-                </Text>
-                <DataTable label="Batch sessions">
-                  <thead>
-                    <tr>
-                      <th>Session</th>
-                      <th>When</th>
-                      <th>Duration</th>
-                      <th>Trainer</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.sessions.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.title}</td>
-                        <td>{new Date(s.scheduledStart).toLocaleString('en-IN')}</td>
-                        <td>{s.durationMinutes} min</td>
-                        <td>{s.trainer}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-                {!detail.sessions.length && <EmptyState title="No classes scheduled" />}
-              </Paper>
-            </Tabs.Panel>
-            <Tabs.Panel value="attendance">
-              <Paper withBorder p="lg" radius="md">
-                <Title order={3} mb="md">
-                  Session attendance
-                </Title>
-                {!detail.attendanceReady ? (
-                  <Alert>
-                    Attendance recording needs a database update before it can be used. Existing
-                    batch and trainee data are unchanged.
-                  </Alert>
-                ) : (
-                  <>
-                    <NativeSelect
-                      label="Session"
-                      value={sessionId}
-                      onChange={(e) => setSessionId(e.currentTarget.value)}
-                      data={[
-                        { value: '', label: 'Choose a session' },
-                        ...detail.sessions
-                          .filter((s) => new Date(s.scheduledStart).getTime() <= Date.now())
-                          .map((s) => ({
-                            value: s.id,
-                            label: `${s.title} — ${date(s.scheduledStart)}`,
-                          })),
-                      ]}
-                      mb="lg"
-                    />
-                    {sessionId && (
-                      <>
-                        <DataTable label="Attendance">
-                          <thead>
-                            <tr>
-                              <th>Trainee</th>
-                              <th>Attendance</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {detail.trainees.map((t) => (
-                              <tr key={t.id}>
-                                <td>
-                                  {t.name}
-                                  <Text size="xs">{t.email}</Text>
-                                </td>
-                                <td>
-                                  <NativeSelect
-                                    aria-label={`Attendance for ${t.email}`}
-                                    value={marks[t.email] || ''}
-                                    onChange={(e) =>
-                                      setMarks({ ...marks, [t.email]: e.currentTarget.value })
-                                    }
-                                    data={[
-                                      { value: '', label: 'Not recorded' },
-                                      ...['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((s) => ({
-                                        value: s,
-                                        label: s,
-                                      })),
-                                    ]}
-                                  />
-                                </td>
+                    </thead>
+                    <tbody>
+                      {detail.sessions.map((s) => (
+                        <tr key={s.id}>
+                          <td>{s.title}</td>
+                          <td>{new Date(s.scheduledStart).toLocaleString('en-IN')}</td>
+                          <td>{s.durationMinutes} min</td>
+                          <td>{s.trainer}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                  {!detail.sessions.length && <EmptyState title="No classes scheduled" />}
+                </Paper>
+              </Tabs.Panel>
+              <Tabs.Panel value="attendance">
+                <Paper withBorder p="lg" radius="md">
+                  <Title order={3} mb="md">
+                    Session attendance
+                  </Title>
+                  {!detail.attendanceReady ? (
+                    <Alert>
+                      Attendance recording needs a database update before it can be used. Existing
+                      batch and trainee data are unchanged.
+                    </Alert>
+                  ) : (
+                    <>
+                      <NativeSelect
+                        label="Session"
+                        value={sessionId}
+                        onChange={(e) => setSessionId(e.currentTarget.value)}
+                        data={[
+                          { value: '', label: 'Choose a session' },
+                          ...detail.sessions
+                            .filter((s) => new Date(s.scheduledStart).getTime() <= Date.now())
+                            .map((s) => ({
+                              value: s.id,
+                              label: `${s.title} — ${date(s.scheduledStart)}`,
+                            })),
+                        ]}
+                        mb="lg"
+                      />
+                      {sessionId && (
+                        <>
+                          <DataTable label="Attendance">
+                            <thead>
+                              <tr>
+                                <th>Trainee</th>
+                                <th>Attendance</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </DataTable>
-                        <Button
-                          mt="md"
-                          loading={busy}
-                          disabled={!Object.values(marks).some(Boolean)}
-                          onClick={() =>
-                            void run(async () => {
-                              await http.put(`/api/batches/${batch.id}/attendance`, {
-                                sessionId,
-                                marks: Object.entries(marks)
-                                  .filter(([, s]) => s)
-                                  .map(([email, status]) => ({ email, status })),
-                              });
-                              await refresh();
-                              setNotice('Attendance saved');
-                            })
-                          }
-                        >
-                          Save attendance
-                        </Button>
-                      </>
-                    )}
-                    {!detail.sessions.length && (
-                      <EmptyState title="Schedule a class before recording attendance" />
-                    )}
-                  </>
-                )}
-              </Paper>
-            </Tabs.Panel>
-            <Tabs.Panel value="progress">
-              <Paper withBorder p="lg" radius="md">
-                <Title order={3} mb="xs">
-                  Learning progress
-                </Title>
-                <Text size="sm" color="dimmed" mb="lg">
-                  Course progress and completion come from each trainee’s existing enrollment.
-                </Text>
-                <DataTable label="Trainee progress">
-                  <thead>
-                    <tr>
-                      <th>Trainee</th>
-                      <th>Course progress</th>
-                      <th>Status</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.trainees.map((t) => (
-                      <tr key={t.id}>
-                        <td>{t.name}</td>
-                        <td style={{ minWidth: 180 }}>
-                          <Text size="sm">{t.progressPct}%</Text>
-                          <Progress value={t.progressPct} />
-                        </td>
-                        <td>
-                          <StatusBadge status={t.accessStatus} />
-                        </td>
-                        <td>
+                            </thead>
+                            <tbody>
+                              {detail.trainees.map((t) => (
+                                <tr key={t.id}>
+                                  <td>
+                                    {t.name}
+                                    <Text size="xs">{t.email}</Text>
+                                  </td>
+                                  <td>
+                                    <NativeSelect
+                                      aria-label={`Attendance for ${t.email}`}
+                                      value={marks[t.email] || ''}
+                                      onChange={(e) =>
+                                        setMarks({ ...marks, [t.email]: e.currentTarget.value })
+                                      }
+                                      data={[
+                                        { value: '', label: 'Not recorded' },
+                                        ...['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((s) => ({
+                                          value: s,
+                                          label: s,
+                                        })),
+                                      ]}
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </DataTable>
                           <Button
-                            size="xs"
-                            variant="light"
-                            component={Link}
-                            href={profileLink(t.email)}
+                            mt="md"
+                            loading={busy}
+                            disabled={!Object.values(marks).some(Boolean)}
+                            onClick={() =>
+                              void run(async () => {
+                                await http.put(`/api/batches/${batch.id}/attendance`, {
+                                  sessionId,
+                                  marks: Object.entries(marks)
+                                    .filter(([, s]) => s)
+                                    .map(([email, status]) => ({ email, status })),
+                                });
+                                await refresh();
+                                setNotice('Attendance saved');
+                              })
+                            }
                           >
-                            Profile / certificates
+                            Save attendance
                           </Button>
-                        </td>
+                        </>
+                      )}
+                      {!detail.sessions.length && (
+                        <EmptyState title="Schedule a class before recording attendance" />
+                      )}
+                    </>
+                  )}
+                </Paper>
+              </Tabs.Panel>
+              <Tabs.Panel value="progress">
+                <Paper withBorder p="lg" radius="md">
+                  <Title order={3} mb="xs">
+                    Learning progress
+                  </Title>
+                  <Text size="sm" color="dimmed" mb="lg">
+                    Course progress and completion come from each trainee’s existing enrollment.
+                  </Text>
+                  <DataTable label="Trainee progress">
+                    <thead>
+                      <tr>
+                        <th>Trainee</th>
+                        <th>Course progress</th>
+                        <th>Status</th>
+                        <th />
                       </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-                {!detail.trainees.length && (
-                  <EmptyState title="Add trainees to see their progress" />
-                )}
-              </Paper>
-            </Tabs.Panel>
-          </Tabs>
+                    </thead>
+                    <tbody>
+                      {detail.trainees.map((t) => (
+                        <tr key={t.id}>
+                          <td>{t.name}</td>
+                          <td style={{ minWidth: 180 }}>
+                            <Text size="sm">{t.progressPct}%</Text>
+                            <Progress value={t.progressPct} />
+                          </td>
+                          <td>
+                            <StatusBadge status={t.accessStatus} />
+                          </td>
+                          <td>
+                            <Button
+                              size="xs"
+                              variant="light"
+                              component={Link}
+                              href={profileLink(t.email)}
+                            >
+                              Profile / certificates
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                  {!detail.trainees.length && (
+                    <EmptyState title="Add trainees to see their progress" />
+                  )}
+                </Paper>
+              </Tabs.Panel>
+            </Tabs>
           </section>
         </div>
       )}

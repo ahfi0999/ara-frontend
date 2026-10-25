@@ -42,7 +42,7 @@ function AdminLayout(props: AdminLayoutProps) {
       </a>
       <AdminTopBar />
 
-      <div id="admin-content" tabIndex={-1} className={styles.scroll}>
+      <div id="admin-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
         {props.noPadding ? (
           <div className={styles.flush}>{props.children}</div>
         ) : (

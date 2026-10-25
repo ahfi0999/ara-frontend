@@ -496,7 +496,24 @@ button:disabled {
     min-height: 44px;
   }
 }
+/* Skeletons share one inexpensive paint-only shimmer; geometry stays stable. */
+.mantine-Skeleton-root::after {
+  background: linear-gradient(100deg, #e4e6ec 20%, #f4f5f7 50%, #e4e6ec 80%);
+  background-size: 220% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mantine-Skeleton-root::after {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

@@ -4,7 +4,7 @@ import {
   Box,
   Button,
   Group,
-  Loader,
+  Skeleton,
   Modal,
   Stack,
   Text,
@@ -117,10 +117,12 @@ export default function AdminGlobalSearch() {
                 Type at least 2 characters. Use Tab to navigate results and Escape to close.
               </Text>
             ) : pending ? (
-              <Group>
-                <Loader size="sm" />
+              <Stack spacing="sm">
                 <Text size="sm">Searching all four categories…</Text>
-              </Group>
+                {[0, 1, 2].map((row) => (
+                  <Skeleton key={row} height={58} aria-hidden />
+                ))}
+              </Stack>
             ) : results.isError ? (
               <Alert color="red">
                 Search could not load.{' '}

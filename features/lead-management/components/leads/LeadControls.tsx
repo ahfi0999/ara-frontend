@@ -95,7 +95,11 @@ export function LeadModal({
           onClose();
       }}
     >
-      <style>{'.lead-dialog::backdrop { background: rgba(15, 23, 42, .45); }'}</style>
+      <style>
+        {
+          '.lead-dialog::backdrop { background: rgba(17, 19, 34, .18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }'
+        }
+      </style>
       <Group position="apart" mb="lg">
         <Title id={titleId} order={3}>
           {title}

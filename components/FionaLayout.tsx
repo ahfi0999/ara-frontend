@@ -15,6 +15,8 @@ import useRABC from '../hooks/useRABC';
 import { getPortalHome } from '../lib/auth0/access-policy';
 import PageHeader from './ui/PageHeader';
 import Logo from './Logo';
+import useGlassHeader from './ui/useGlassHeader';
+import SlidingDock from './ui/SlidingDock';
 import styles from '../styles/admin-shell.module.css';
 
 interface FionaLayoutProps {
@@ -29,6 +31,7 @@ interface FionaLayoutProps {
  * menu are unchanged; only their presentation moved from a sidebar to the top bar.
  */
 export default function FionaLayout({ children, title, subtitle }: FionaLayoutProps) {
+  const header = useGlassHeader();
   const rabc = useRABC();
   const canSeeAdminPortal = rabc.check('admin:dashboards');
 
@@ -67,11 +70,11 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       <a href="#portal-content" className="ui-skip-link">
         Skip to content
       </a>
-      <header className={styles.topBar}>
+      <header ref={header} className={styles.topBar}>
         <span className={styles.brand}>
           <Logo width={92} height={46} />
         </span>
-        <div className={styles.dock}>
+        <SlidingDock className={styles.dock} route={router.pathname} label="Portal navigation">
           <nav aria-label="Main Menu" className={styles.dockInline}>
             {navItems.map((item) => {
               const isActive =
@@ -100,7 +103,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
               </nav>
             </>
           ) : null}
-        </div>
+        </SlidingDock>
         <div className={styles.topActions}>
           <TextInput
             aria-label="Search training programs, lessons and resources"
@@ -188,7 +191,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
         </div>
       </header>
 
-      <div id="portal-content" tabIndex={-1} className={styles.scroll}>
+      <div id="portal-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
         <div className={styles.content} key={router.asPath.split('?')[0]}>
           {title && <PageHeader title={title} subtitle={subtitle} />}
           {children}

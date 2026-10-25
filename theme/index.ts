@@ -158,7 +158,7 @@ const theme: MantineThemeOverride = {
         centered: true,
         radius: 'xl',
         padding: 'xl',
-        overlayProps: { opacity: 0.4, color: '#111322', blur: 2 },
+        overlayProps: { opacity: 0.18, color: '#111322', blur: 6 },
         transitionProps: { transition: 'pop', duration: 220 },
         closeButtonProps: { 'aria-label': 'Close dialog' },
       },
@@ -182,8 +182,22 @@ const theme: MantineThemeOverride = {
       },
     },
     Menu: {
-      defaultProps: { radius: 'lg', shadow: 'lg', transitionProps: { transition: 'pop-top-right' } },
-      styles: { item: { borderRadius: 12, fontSize: 15, minHeight: 40 } },
+      defaultProps: {
+        radius: 'lg',
+        shadow: 'lg',
+        transitionProps: { transition: 'pop-top-right' },
+      },
+      styles: {
+        dropdown: {
+          background: '#ffffff',
+          border: '1px solid rgba(255,255,255,.85)',
+          '@supports (backdrop-filter: blur(12px))': {
+            background: 'rgba(255,255,255,.92)',
+            backdropFilter: 'blur(12px)',
+          },
+        },
+        item: { borderRadius: 12, fontSize: 15, minHeight: 40 },
+      },
     },
     Popover: { defaultProps: { radius: 'lg', shadow: 'lg' } },
     Tooltip: {

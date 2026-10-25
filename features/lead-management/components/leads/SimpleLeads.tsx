@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Loader,
   Pagination,
   Paper,
   SimpleGrid,
@@ -19,6 +18,7 @@ import {
 } from '@mantine/core';
 import { LeadModal, LeadSelect } from './LeadControls';
 import { LeadIntegrations } from './LeadIntegrations';
+import LoadingSkeleton from '../../../../components/ui/LoadingSkeleton';
 
 const sources = ['Website', 'Email', 'Phone', 'WhatsApp', 'Facebook', 'Other'];
 // One colour per source, told apart by lightness too (navy → periwinkle, then mint, amber, slate).
@@ -260,16 +260,16 @@ export function SimpleLeads() {
         </Alert>
       )}
       {!data && loading ? (
-        <Group>
-          <Loader size="sm" />
-          <Text>Loading leads…</Text>
-        </Group>
+        <LoadingSkeleton label="Loading leads…" />
       ) : (
         data && (
           <>
             {/* Same counts as before: the total, then every source, drawn as one
                 proportional strip so the mix reads at a glance. */}
-            <section aria-label="Leads by source" className="flex flex-wrap items-end gap-x-12 gap-y-6">
+            <section
+              aria-label="Leads by source"
+              className="flex flex-wrap items-end gap-x-12 gap-y-6"
+            >
               <div className="flex flex-col">
                 <span className="font-display text-[72px] font-light leading-none tracking-[-0.05em] tabular-nums">
                   {data.metrics.total}

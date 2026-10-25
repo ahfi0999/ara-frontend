@@ -21,6 +21,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from '../styles/admin-shell.module.css';
+import SlidingDock from './ui/SlidingDock';
 
 /*
  * Admin navigation, Timeline design: a floating dock instead of a left sidebar.
@@ -142,6 +143,7 @@ function DockGroup({
         <UnstyledButton
           className={holdsActive ? styles.dockGroupActive : styles.dockItem}
           aria-expanded={opened}
+          data-dock-active={holdsActive || undefined}
         >
           {group.label}
           <IconChevronDown
@@ -193,7 +195,7 @@ function DockGroup({
 export function AdminDock() {
   const pathname = usePathname();
   return (
-    <div className={styles.dock}>
+    <SlidingDock className={styles.dock} route={pathname}>
       <nav aria-label="Main" className={styles.dockInline}>
         {adminSections[0].items.map((item) => (
           <DockLink key={item.href} item={item} pathname={pathname} />
@@ -203,7 +205,7 @@ export function AdminDock() {
       {dockGroups.map((group) => (
         <DockGroup key={group.label} group={group} pathname={pathname} />
       ))}
-    </div>
+    </SlidingDock>
   );
 }
 
@@ -250,7 +252,7 @@ export function AdminBottomBar() {
   const quick = adminSections[0].items.slice(0, 3);
   return (
     <>
-      <nav aria-label="Quick links" className={styles.bottomBar}>
+      <SlidingDock label="Quick links" className={styles.bottomBar} route={pathname}>
         {quick.map((item) => {
           const active = isNavItemActive(item, pathname);
           return (
@@ -272,7 +274,7 @@ export function AdminBottomBar() {
         >
           <IconMenu2 size={20} aria-hidden />
         </UnstyledButton>
-      </nav>
+      </SlidingDock>
       <Drawer
         opened={opened}
         onClose={() => setOpened(false)}
