@@ -47,13 +47,14 @@
   max-width: 1440px;
   margin: 0 auto;
   padding: 28px 40px 72px;
-  animation: pageIn var(--ui-dur-base) var(--ui-ease-out) both;
+  animation: pageIn 420ms var(--ui-ease-out) backwards;
 }
 /* Pages hand over: the bar stays put while the page beneath it settles in. */
 @keyframes pageIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(14px);
+    filter: blur(3px);
   }
   to {
     opacity: 1;

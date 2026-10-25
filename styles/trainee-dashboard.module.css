@@ -22,7 +22,7 @@
   z-index: -2;
   transform: translate(var(--px, 0px), var(--py, 0px)) scale(1.03);
   transition: transform 300ms var(--ui-ease-out);
-  animation: heroIn 1100ms var(--ui-ease-out) both;
+  animation: heroIn 1100ms var(--ui-ease-out) backwards;
 }
 .heroShade {
   position: absolute;
@@ -88,7 +88,7 @@
   border-radius: 999px;
   background: #ffffff;
   transform-origin: left center;
-  animation: grow 1000ms var(--ui-ease-out) 300ms both;
+  animation: grow 1000ms var(--ui-ease-out) 300ms backwards;
 }
 .progressNow {
   position: absolute;
@@ -215,7 +215,7 @@
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
   transform-style: preserve-3d;
   transition: transform 140ms linear, box-shadow 300ms;
-  animation: coverIn var(--ui-dur-slow) var(--ui-ease-out) both;
+  animation: coverIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
 }
 .cover[data-tilting] {
   box-shadow: 0 40px 70px rgb(17 19 34 / 28%);

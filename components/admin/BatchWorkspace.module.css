@@ -91,7 +91,7 @@
   min-height: 80px;
   border-bottom: 1px solid rgb(17 19 34 / 7%);
   transition: background-color var(--ui-dur-base) ease;
-  animation: rowIn var(--ui-dur-slow) var(--ui-ease-out) both;
+  animation: rowIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
 }
 .row:hover {
   background: rgb(17 19 34 / 3%);
@@ -172,7 +172,7 @@
   white-space: nowrap;
   overflow: hidden;
   transform-origin: left center;
-  animation: growX 800ms var(--ui-ease-out) both;
+  animation: growX 800ms var(--ui-ease-out) backwards;
   transition: transform var(--ui-dur-base) var(--ui-ease-out), filter var(--ui-dur-base);
 }
 .row:hover .bar {
@@ -227,7 +227,7 @@
   background: var(--ui-signal);
   pointer-events: none;
   transform-origin: top center;
-  animation: dropY 500ms var(--ui-ease-out) 900ms both;
+  animation: dropY 500ms var(--ui-ease-out) 900ms backwards;
 }
 .legend {
   display: flex;
@@ -343,7 +343,7 @@
   background: var(--ui-surface);
   border: 1px solid rgb(17 19 34 / 6%);
   box-shadow: var(--ui-shadow-card);
-  animation: sheetIn var(--ui-dur-slow) var(--ui-ease-out) both;
+  animation: sheetIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
 }
 
 /* Panels inside the sheet lose their own frames: one surface, not boxes in boxes. */

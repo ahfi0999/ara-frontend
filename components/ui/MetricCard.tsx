@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import useCountUp from './useCountUp';
 
 /** A missing observation is not a measured zero. */
 export function metricCount(value: unknown): number | null {
@@ -28,6 +29,12 @@ export default function MetricCard({
   distinguishUnavailable?: boolean;
 }) {
   const count = Number(value);
+  const measured = distinguishUnavailable
+    ? metricCount(value)
+    : Number.isFinite(count)
+    ? count
+    : 0;
+  const shown = useCountUp(measured);
   return (
     <div className="ui-metric">
       {icon && (
@@ -40,9 +47,7 @@ export default function MetricCard({
         className="ui-metric-value"
         data-unavailable={(distinguishUnavailable && metricCount(value) === null) || undefined}
       >
-        {distinguishUnavailable
-          ? metricText(value)
-          : (Number.isFinite(count) ? count : 0).toLocaleString('en-US')}
+        {shown === null ? 'Unavailable' : shown.toLocaleString('en-US')}
       </p>
       {description && <p className="ui-metric-detail">{description}</p>}
     </div>
