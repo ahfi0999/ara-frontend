@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Alert, Button, Group, Select, Stack, TextInput, Textarea } from '@mantine/core';
+import { Alert, Button, Group, Stack, TextInput, Textarea } from '@mantine/core';
 import FileField from '../../../components/FileField';
 import AdminLayout from '../../../layouts/admin-layout';
 import { trainingProgramDetailsSchema } from '../../../lib/schemas/zod-schemas';
@@ -13,7 +13,6 @@ import logger from '../../../lib/logger';
 import { useRouter } from 'next/router';
 import { notify } from '../../../lib/notify';
 import { withPageAuthRequired } from '../../../lib/page-auth';
-import content from '../../../lib/data/content';
 import { checkAuthorizationForPage } from '../../../lib/auth-utils';
 
 const trainingProgramSchemaWithPictureFile = trainingProgramDetailsSchema.extend({
@@ -38,10 +37,6 @@ function NewTrainingProgramPage() {
       formData.append('description', data.description);
       if (data.liveLink) {
         formData.append('liveLink', data.liveLink);
-      }
-
-      if (data.contentLink) {
-        formData.append('contentLink', data.contentLink);
       }
 
       formData.append('picture', data.picture);
@@ -71,7 +66,6 @@ function NewTrainingProgramPage() {
     },
     [picturePreview]
   );
-  logger.error(formState.errors);
 
   const onSubmit = (data: FormInputData) => {
     mutation.mutate(data);
@@ -112,20 +106,7 @@ function NewTrainingProgramPage() {
             description="Training Program description"
           />
 
-          <Controller
-            name="contentLink"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Select
-                data={content}
-                label="Content"
-                error={fieldState.error?.message}
-                value={field.value}
-                clearable
-                onChange={(value) => field.onChange(value || undefined)}
-              />
-            )}
-          />
+
 
           <Controller
             name="picture"

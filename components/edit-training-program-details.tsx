@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Stack, TextInput, Textarea, FileInput, Group, Button, Select } from '@mantine/core';
+import { Stack, TextInput, Textarea, FileInput, Group, Button } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { Controller, useForm } from 'react-hook-form';
@@ -9,7 +9,6 @@ import { notify } from '../lib/notify';
 import Image from 'next/image';
 import { trainingProgramDetailsSchema } from '../lib/schemas/zod-schemas';
 import type { AdminProgramContent } from '../types/backend';
-import content from '../lib/data/content';
 
 const trainingProgramSchemaWithPictureFile = trainingProgramDetailsSchema.extend({
   picture: z.any().optional(),
@@ -92,20 +91,7 @@ function EditTrainingProgramDetails(props: EditTrainingProgramDetailsProps) {
           description="Training Program description"
         />
 
-        <Controller
-          name="contentLink"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Select
-              data={content}
-              label="Content link"
-              error={fieldState.error?.message}
-              value={field.value}
-              clearable
-              onChange={(value) => field.onChange(value || undefined)}
-            />
-          )}
-        />
+
 
         <Controller
           name="picture"

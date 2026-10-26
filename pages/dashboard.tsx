@@ -1,3 +1,4 @@
+import { watchTime } from '../lib/watch-time';
 import { getHomeForPage } from '../lib/auth-utils';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ export default function TraineeDashboard({
   userName,
 }: DashboardProps) {
   const [search, setSearch] = useState('');
+  const watched = watchTime(stats.secondsWatched ?? stats.hoursWatched * 3600);
 
   const filteredTrainingPrograms = search
     ? trainingPrograms.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()))
@@ -43,8 +45,8 @@ export default function TraineeDashboard({
           <span className={css.statLabel}>training programs in progress</span>
         </li>
         <li className={css.stat}>
-          <span className={css.statValue}>{stats.hoursWatched}</span>
-          <span className={css.statLabel}>hours completed</span>
+          <span className={css.statValue}>{watched.value}</span>
+          <span className={css.statLabel}>{watched.unit} watched</span>
         </li>
         <li className={css.stat}>
           <span className={css.statValue}>{stats.trainingCertificates}</span>

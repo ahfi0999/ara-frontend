@@ -1,3 +1,4 @@
+import typography from '../styles/admin-typography.module.css';
 import { useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { useRouter } from 'next/router';
@@ -37,7 +38,7 @@ function AdminLayout(props: AdminLayoutProps) {
   }, []);
 
   return (
-    <Box className={styles.shell}>
+    <Box className={`${styles.shell} ${typography.shell}`}>
       <a href="#admin-content" className="ui-skip-link">
         Skip to content
       </a>

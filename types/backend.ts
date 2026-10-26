@@ -141,6 +141,7 @@ export type TraineeTrainingProgram = {
   trainingCertificateIssuedAt: string | null;
 };
 export type TraineeStats = {
+  secondsWatched?: number;
   totalTrainingPrograms: number;
   inProgress: number;
   completed: number;

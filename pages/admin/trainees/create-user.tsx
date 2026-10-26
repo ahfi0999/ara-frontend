@@ -165,14 +165,15 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
             {!isTrainee && (
               <Grid align="center" mb={20}>
                 <Grid.Col span={12} sm={4}>
-                  <Text weight={600} size="sm" color="#1c2e46">
+                  <Text component="label" htmlFor="create-user-name" weight={600} size="sm" color="#1c2e46">
                     Full Name <span style={{ color: 'red' }}>*</span>
                   </Text>
                 </Grid.Col>
                 <Grid.Col span={12} sm={8}>
                   <TextInput
                     required
-                    placeholder="John Doe"
+                    id="create-user-name"
+                  placeholder="John Doe"
                     icon={<IconUser size="1rem" stroke={1.5} color="#adb5bd" />}
                     value={form.name}
                     onChange={(e) => handleChange('name', e.target.value)}
@@ -205,13 +206,14 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
             )}
             <Grid align="center" mb={20}>
               <Grid.Col span={12} sm={4}>
-                <Text weight={600} size="sm" color="#1c2e46">
+                <Text component="label" htmlFor="create-user-email" weight={600} size="sm" color="#1c2e46">
                   Email Address <span style={{ color: 'red' }}>*</span>
                 </Text>
               </Grid.Col>
               <Grid.Col span={12} sm={8}>
                 <TextInput
                   required
+                  id="create-user-email"
                   placeholder="user@example.com"
                   type="email"
                   icon={<IconMail size="1rem" stroke={1.5} color="#adb5bd" />}
@@ -227,13 +229,14 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
 
             <Grid align="flex-start" mb={20}>
               <Grid.Col span={12} sm={4} pt="sm">
-                <Text weight={600} size="sm" color="#1c2e46">
+                <Text component="label" htmlFor="create-user-password" weight={600} size="sm" color="#1c2e46">
                   Temporary Password
                 </Text>
               </Grid.Col>
               <Grid.Col span={12} sm={8}>
                 <PasswordInput
                   required
+                  id="create-user-password"
                   placeholder="Must be at least 8 characters"
                   icon={<IconLock size="1rem" stroke={1.5} color="#adb5bd" />}
                   value={form.password}

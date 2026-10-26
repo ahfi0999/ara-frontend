@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { FileInput, FileInputProps } from '@mantine/core';
 
 /**
@@ -15,7 +16,11 @@ type FileFieldProps = Omit<FileInputProps<false>, 'value' | 'onChange'> & {
   placeholder?: string;
 };
 
-export default function FileField({ value, onChange, ...props }: FileFieldProps) {
+const FileField = forwardRef<HTMLButtonElement, FileFieldProps>(function FileField(
+  { value, onChange, ...props }, ref
+) {
   const Input = FileInput as unknown as React.ComponentType<Record<string, unknown>>;
-  return <Input {...props} value={value ?? null} onChange={onChange} />;
-}
+  return <Input {...props} ref={ref} value={value ?? null} onChange={onChange} />;
+});
+
+export default FileField;

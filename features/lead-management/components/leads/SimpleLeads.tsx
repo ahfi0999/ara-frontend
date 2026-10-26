@@ -270,10 +270,10 @@ export function SimpleLeads() {
     <Stack spacing={28}>
       <div className="flex flex-wrap items-end gap-6">
         <div className="min-w-0 flex-[1_1_420px]">
-          <h1 className="m-0 font-display text-[clamp(44px,7vw,96px)] font-light leading-[.95] tracking-[-0.05em]">
+          <h1 className="m-0 font-display text-[clamp(28px,3vw,32px)] font-light leading-[1.2] tracking-[-0.05em]">
             Leads
           </h1>
-          <p className="mt-3 text-[17px] text-mute">
+          <p className="mt-3 text-[16px] text-mute">
             Manage enquiries and enroll leads into training.
           </p>
         </div>
@@ -309,7 +309,7 @@ export function SimpleLeads() {
               className="flex flex-wrap items-end gap-x-12 gap-y-6"
             >
               <div className="flex flex-col">
-                <span className="font-display text-[72px] font-light leading-none tracking-[-0.05em] tabular-nums">
+                <span className="font-display text-[40px] font-light leading-none tracking-[-0.05em] tabular-nums">
                   {data.metrics.total}
                 </span>
                 <Text size="md" color="dimmed" mt={8}>

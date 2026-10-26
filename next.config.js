@@ -11,6 +11,8 @@ module.exports = withBundleAnalyzer({
   distDir: process.env.FIONA_BUILD_DIR || '.next',
   outputFileTracingRoot: __dirname,
   reactStrictMode: false,
+  // Keep multi-portal development compilations below the restart threshold.
+  experimental: { webpackMemoryOptimizations: true },
   webpack(config, { isServer, webpack }) {
     config.plugins.push(new webpack.NormalModuleReplacementPlugin(
       /^@crm\/lib\/session-headers$/,

@@ -392,7 +392,7 @@ export default function EmailCenterPage() {
     refetch: refetchAccounts,
   } = useQuery<EmailAccount[]>({
     queryKey: ['email-accounts'],
-    queryFn: () => http.get('/api/email-accounts').then((r) => r.data),
+    queryFn: ({ signal }) => http.get('/api/email-accounts', { signal }).then((r) => r.data),
   });
 
   const currentAccountId =
@@ -405,13 +405,16 @@ export default function EmailCenterPage() {
     refetch: refetchList,
   } = useQuery<{ emails: EmailSummary[]; total: number }>({
     queryKey: ['emails', currentAccountId, activeFolder, page],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       http
         .get('/api/emails/list', {
+          signal,
           params: { accountId: currentAccountId, folder: activeFolder, page },
         })
         .then((r) => r.data),
     enabled: !!currentAccountId,
+    // Credential failures need administrator action, not repeated logins.
+    retry: false,
     placeholderData: keepPreviousData,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -422,13 +425,15 @@ export default function EmailCenterPage() {
 
   const { data: selectedEmail, isLoading: detailLoading } = useQuery<EmailDetail>({
     queryKey: ['email-detail', currentAccountId, activeFolder, selectedUid],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       http
         .get(`/api/emails/${selectedUid}`, {
+          signal,
           params: { accountId: currentAccountId, folder: activeFolder },
         })
         .then((r) => r.data),
     enabled: !!selectedUid && !!currentAccountId,
+    retry: false,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

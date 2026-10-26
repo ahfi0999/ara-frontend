@@ -1,8 +1,10 @@
 import 'server-only';
-import { getAccessToken, getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '@auth0/nextjs-auth0';
 import { getTokenPayload } from '../../../lib/auth-utils';
 import { hasAccess } from '../../../lib/auth0/access-policy';
-import type { BetaSession } from './beta-session';
+import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+import { betaOrigin, type BetaSession } from './beta-session';
 
 /** Read the encrypted Auth0 session in this request, without fetching our own API.
  * A cold dev compilation of /api/lead-management/session used to exceed the
@@ -13,10 +15,19 @@ export async function readBetaServerSession(): Promise<{
   status: number;
 }> {
   try {
-    const session = await getSession();
+    // Auth0 v3's no-argument helper reads Next cookies synchronously. Pass an
+    // explicit request built from the awaited cookie store for Next 15.
+    const cookieStore = await cookies();
+    const request = new NextRequest(betaOrigin(), {
+      headers: { cookie: cookieStore.toString() },
+    });
+    const session = await getSession(request, new NextResponse());
     if (!session?.user?.sub) return { status: 401 };
-    const { accessToken } = await getAccessToken();
-    if (!accessToken) return { status: 401 };
+    // Server Components cannot persist refreshed session cookies. Expired
+    // sessions go through the existing login route, where cookies can be set.
+    const accessToken = session.accessToken;
+    if (!accessToken || !session.accessTokenExpiresAt ||
+        session.accessTokenExpiresAt * 1000 <= Date.now()) return { status: 401 };
     let permissions: string[];
     try {
       permissions = getTokenPayload(accessToken).permissions || [];

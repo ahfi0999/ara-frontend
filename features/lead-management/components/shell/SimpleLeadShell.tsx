@@ -1,4 +1,5 @@
 'use client';
+import typography from '../../../../styles/admin-typography.module.css';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserProvider } from '@auth0/nextjs-auth0/client';
@@ -15,7 +16,7 @@ export function SimpleLeadShell({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={client}>
         <MantineProvider theme={{ ...theme, colorScheme: 'light' }}>
           <ModalsProvider>
-            <div className={styles.shell}>
+            <div className={`${styles.shell} ${typography.shell}`}>
               <a className="ui-skip-link" href="#crm-content">
                 Skip to content
               </a>

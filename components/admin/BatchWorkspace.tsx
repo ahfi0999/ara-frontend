@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import {
   Alert,
   Button,
-  Checkbox,
   Group,
   Modal,
   NativeSelect,
@@ -25,6 +24,8 @@ import AdminLayout from '../../layouts/admin-layout';
 import { DataTable, EmptyState, SearchField, StatusBadge } from '../ui/Patterns';
 import http from '../../lib/http-client';
 import css from './BatchWorkspace.module.css';
+import BatchPicker from './BatchPicker';
+import BatchCourseCreate from './BatchCourseCreate';
 import LoadingSkeleton from '../ui/LoadingSkeleton';
 
 const RING = 2 * Math.PI * 14;
@@ -178,6 +179,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [creatingCourse, setCreatingCourse] = useState(false);
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [form, setForm] = useState<Form>(blank);
@@ -251,6 +253,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
     }
   }
   function openEditor() {
+    setCreatingCourse(false);
     const b = detail?.batch;
     setEditing(b?.id || null);
     setForm(
@@ -271,6 +274,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   }
   async function save() {
     await run(async () => {
+      if (!form.trainingProgramId) throw { response: { data: { message: 'Select a course before saving the batch.' } } };
       const body = { ...form, trainingProgramId: Number(form.trainingProgramId) };
       const response = editing
         ? await http.put(`/api/batches/${editing}`, body)
@@ -981,10 +985,15 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
       <Modal
         opened={editor}
         onClose={() => !busy && setEditor(false)}
-        title={editing ? 'Edit batch' : 'Create batch'}
+        title={creatingCourse ? 'Create course' : editing ? 'Edit batch' : 'Create batch'}
         size="lg"
         closeOnClickOutside={!busy}
       >
+        {creatingCourse ? <BatchCourseCreate onBusyChange={setBusy} onCancel={() => setCreatingCourse(false)} onCreated={course => {
+          setData(current => ({ ...current, courses: [...current.courses.filter(c => c.id !== course.id), course] }));
+          setForm(current => ({ ...current, trainingProgramId: String(course.id) }));
+          setCreatingCourse(false);
+        }} /> : (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1001,40 +1010,11 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
               maxLength={120}
               onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
             />
-            <NativeSelect
-              required
-              disabled={Boolean(editing)}
-              label="Course"
-              value={form.trainingProgramId}
-              onChange={(e) => setForm({ ...form, trainingProgramId: e.currentTarget.value })}
-              data={[
-                { value: '', label: 'Select a course' },
-                ...data.courses.map((c) => ({ value: String(c.id), label: c.title })),
-              ]}
-            />
-            <Text size="sm" weight={500}>
-              Assigned trainers
-            </Text>
-            {!data.trainers.length && (
-              <Text size="sm">
-                No active trainers. <Link href="/admin/trainers">Manage trainers</Link>
-              </Text>
-            )}
-            {data.trainers.map((t) => (
-              <Checkbox
-                key={t.id}
-                label={t.name}
-                checked={form.trainerIds.includes(t.id)}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    trainerIds: e.currentTarget.checked
-                      ? [...form.trainerIds, t.id]
-                      : form.trainerIds.filter((id) => id !== t.id),
-                  })
-                }
-              />
-            ))}
+            <BatchPicker label="Course" disabled={Boolean(editing)} options={data.courses.map(c => ({ value: String(c.id), label: c.title }))}
+              selected={form.trainingProgramId ? [form.trainingProgramId] : []} onChange={values => setForm({ ...form, trainingProgramId: values[0] || '' })} />
+            {!editing && <Button variant="subtle" style={{ alignSelf: 'flex-start' }} onClick={() => setCreatingCourse(true)}>+ Create course</Button>}
+            <BatchPicker label="Assigned trainers" multiple options={data.trainers.map(t => ({ value: t.id, label: t.name }))}
+              selected={form.trainerIds} onChange={trainerIds => setForm({ ...form, trainerIds })} />
             <SimpleGrid cols={2}>
               <TextInput
                 required
@@ -1076,6 +1056,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
             </Group>
           </Stack>
         </form>
+        )}
       </Modal>
       <Modal
         opened={adding && Boolean(batch)}

@@ -5,7 +5,14 @@ import styles from '../../styles/module-loading.module.css';
 
 export function moduleName(url: string) {
   const path = url.split(/[?#]/)[0];
-  if (path === '/admin') return 'dashboard';
+  if (path === '/admin' || path === '/dashboard') return 'dashboard';
+  if (path === '/my-training') return 'my training';
+  if (path.startsWith('/training-program/progress/')) return 'training progress';
+  if (path.startsWith('/training-program/')) return 'lesson';
+  if (path.startsWith('/trainer')) return 'assigned training';
+  if (path.startsWith('/reports')) return 'reports';
+  if (path === '/profile') return 'settings';
+  if (path.startsWith('/training-certificate')) return 'training certificates';
   const names: Record<string, string> = {
     batches: 'batches', 'training-batches': 'batches', 'training-programs': 'courses',
     analytics: 'reports', trainers: 'trainers', trainees: 'trainees',
@@ -23,7 +30,7 @@ export default function ModuleLoading({ name = 'page', updating = false }: { nam
     const timer = setTimeout(() => setSlow(true), 8000);
     return () => clearTimeout(timer);
   }, [name, updating]);
-  const cards = ['dashboard', 'courses', 'reports'].includes(name);
+  const cards = ['dashboard', 'courses', 'reports', 'my training', 'assigned training', 'training progress'].includes(name);
   return (
     <section className={styles.wrapper} aria-label={`${updating ? 'Updating' : 'Loading'} ${name}`}>
       <div className={styles.status} role="status" aria-live="polite">

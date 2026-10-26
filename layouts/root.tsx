@@ -1,4 +1,5 @@
 import { AppShell, Box } from '@mantine/core';
+import NavigationLoading from '../components/ui/NavigationLoading';
 import RootHeader from '../components/root-header';
 
 type RootLayoutProps = {
@@ -17,7 +18,7 @@ function RootLayout(props: RootLayoutProps) {
 
   return (
     <AppShell header={<RootHeader />} pb="xl">
-      <Box>{props.children}</Box>
+      <NavigationLoading><Box>{props.children}</Box></NavigationLoading>
     </AppShell>
   );
 }

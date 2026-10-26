@@ -217,7 +217,7 @@
 }
 .lessonTitle {
   font-family: var(--ui-font);
-  font-size: clamp(24px, 2.7vw, 38px);
+  font-size: clamp(24px, 2.7vw, 32px);
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: -1px;
@@ -374,3 +374,62 @@
     transition: none;
   }
 }
+
+/* Keep the learning workspace within the viewport, including video controls. */
+.shell { overflow: hidden; }
+.main { overflow: hidden; padding: 16px 24px; }
+.main > div[aria-busy] { display: flex; flex-direction: column; min-height: 0; }
+.lessonContent { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mediaSection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mediaTabs { align-self: flex-start; flex-shrink: 0; margin-bottom: 10px; }
+.videoPanel, .videoFrame, .trackedPlayer { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.videoPanel[hidden] { display: none; }
+.trackedPlayer > :not(.player) { flex-shrink: 0; }
+.player { flex: 1; min-height: 0; aspect-ratio: auto; }
+.player iframe, .player video { width: 100%; height: 100%; object-fit: contain; }
+.lessonTitle { flex-shrink: 0; font-size: clamp(18px, 1.7vw, 24px); margin: 12px 0 6px; line-height: 1.3; }
+.courseDetails { flex-shrink: 0; }
+.detailPanel { max-height: 100px; overflow-y: auto; padding: 10px 0; line-height: 1.5; }
+.lessonPanel { min-height: 0; flex: 1; overflow-y: auto; }
+.mobileToggle { flex-shrink: 0; }
+@media (max-width: 767px) {
+  .main { padding: 10px 12px; }
+  .mobileToggle { margin-bottom: 6px; padding: 6px 0; }
+  .lessonTitle { font-size: 18px; margin-top: 10px; }
+  .detailPanel { max-height: 80px; font-size: 13px; }
+}
+@media (max-height: 650px) {
+  .main { padding-top: 8px; padding-bottom: 8px; }
+  .mediaTab { padding-top: 6px; padding-bottom: 6px; }
+  .lessonTitle { font-size: 16px; margin: 6px 0 2px; }
+  .detailPanel { max-height: 48px; padding: 6px 0; }
+}
+
+/* Prioritize the lesson video; secondary course material opens on demand. */
+.lessonContent { position: relative; }
+.playbackStatus { display: flex; align-items: center; gap: 12px; font-size: 13px; flex-shrink: 0; }
+.informationDisclosure { flex-shrink: 0; font-size: 13px; }
+.informationDisclosure > summary { cursor: pointer; padding: 6px 0; color: #344678; }
+.informationDisclosure[open] { max-height: 180px; overflow-y: auto; }
+@media (min-width: 1000px) {
+  .playbackStatus { position: absolute; top: 4px; right: 0; height: 44px; }
+  .mediaTabs { margin-bottom: 12px; }
+}
+@media (max-width: 999px) {
+  .playbackStatus { margin-bottom: 8px; }
+}
+
+.lessonResources { margin: 6px 10px 14px 30px; }
+.module .lessonResources > summary {
+  display: flex; width: fit-content; max-width: 100%; gap: 8px;
+  padding: 8px 10px; border: 1px solid #cbd2e3; border-radius: 8px;
+  color: #243d79; background: #fff; font-size: 12px; font-weight: 500;
+}
+.lessonResources[open] > summary { background: #eef1fa; }
+.lessonResources[open] > summary > svg:last-child { transform: rotate(180deg); }
+.module .lessonResources ul { margin: 8px 0 0; padding: 6px 10px; border: 1px solid #e1e5ee; border-radius: 8px; background: #f8f9fc; }
+.lessonResources li { padding: 6px 0; overflow-wrap: anywhere; }
+.lessonResources a { display: flex; gap: 8px; align-items: flex-start; color: #163685; text-decoration: none; }
+.lessonResources a:hover { text-decoration: underline; }
+.lessonResources svg { flex-shrink: 0; }
+.lessonResources p { color: #68728d; font-size: 12px; margin: 4px 0 0; }

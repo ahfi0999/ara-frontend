@@ -32,7 +32,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { attachmentSchema, idSchema, updateModuleSchema } from '../lib/schemas/zod-schemas';
 import DownloadFile from './DownloadFile';
 import DownloadFileLink from './DownloadFileLink';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 
 const formInputSchema = updateModuleSchema.pick({
   title: true,
@@ -178,7 +178,7 @@ function EditModule(props: EditTopicsProps) {
               props.module.topics.find((t) => t.id === topic.id)?.attachments ?? [];
 
             return (
-              <>
+              <Fragment key={topic.key}>
                 <Flex justify="space-between" align="center" key={topic.key} gap="xl">
                   <Box w="10px">
                     <Text fw="bold">{index + 1}</Text>
@@ -217,13 +217,13 @@ function EditModule(props: EditTopicsProps) {
                     </Text>
                   ) : null}
                   {attachments.map((attachment) => (
-                    <>
+                    <Fragment key={attachment.id}>
                       <List withPadding icon={<IconPaperclip size="0.7rem" />}>
                         <List.Item>
                           <DownloadFileLink link={attachment.file} title={attachment.title} />
                         </List.Item>
                       </List>
-                    </>
+                    </Fragment>
                   ))}
                   {
                     // Show this only if topic is already created
@@ -248,7 +248,7 @@ function EditModule(props: EditTopicsProps) {
                     ) : null
                   }
                 </Box>
-              </>
+              </Fragment>
             );
           })}
         </Stack>

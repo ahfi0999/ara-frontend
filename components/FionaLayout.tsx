@@ -7,11 +7,13 @@ import { IconBook, IconUser, IconSearch, IconLogout, IconShieldCheck } from '@ta
 import useRABC from '../hooks/useRABC';
 import { getPortalHome } from '../lib/auth0/access-policy';
 import PageHeader from './ui/PageHeader';
+import NavigationLoading from './ui/NavigationLoading';
 import Logo from './Logo';
 import LearnerNotifications from './LearnerNotifications';
 import useGlassHeader from './ui/useGlassHeader';
 import SlidingDock from './ui/SlidingDock';
 import styles from '../styles/admin-shell.module.css';
+import learnerStyles from '../styles/learner-typography.module.css';
 
 interface FionaLayoutProps {
   children: ReactNode;
@@ -60,7 +62,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       ];
 
   return (
-    <Box className={styles.shell}>
+    <Box className={`${styles.shell} ${learnerStyles.shell}`}>
       <a href="#portal-content" className="ui-skip-link">
         Skip to content
       </a>
@@ -180,10 +182,12 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       </header>
 
       <div id="portal-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
+        <NavigationLoading scrollId="portal-content">
         <div className={styles.content} key={router.asPath.split('?')[0]}>
           {title && <PageHeader title={title} subtitle={subtitle} />}
           {children}
         </div>
+        </NavigationLoading>
       </div>
     </Box>
   );

@@ -6,7 +6,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { UserProvider } from '@auth0/nextjs-auth0/client';
 import { ModalsProvider } from '@mantine/modals';
-import { RouterTransition } from '../components/router-transition';
 import queryClient from '../lib/query-client';
 import theme from '../theme';
 import modals from '../lib/modals';
@@ -34,7 +33,6 @@ export default function App(props: AppProps) {
               withNormalizeCSS
             >
               <ModalsProvider modals={modals} modalProps={{ centered: true }}>
-                <RouterTransition />
                 <Component {...pageProps} />
                 <Notifications position="top-right" />
               </ModalsProvider>

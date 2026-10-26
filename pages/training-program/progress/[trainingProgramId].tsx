@@ -1,3 +1,4 @@
+import { watchTime } from '../../../lib/watch-time';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
 import { getSession } from '@auth0/nextjs-auth0';
@@ -22,6 +23,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
     trainingCertificateSerial,
     trainingProgramId,
   } = detail;
+  const watched = watchTime(modules.reduce((sum, module) => sum + module.topics.reduce((total, topic) => total + topic.secondsWatched, 0), 0));
   const percent = Math.max(0, Math.min(100, Number.isFinite(progressPct) ? progressPct : 0));
   const complete = topicCount > 0 && topicsRemaining === 0;
   return (
@@ -122,7 +124,7 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
           </div>
           <div>
             <dd>
-              {hoursWatched} <span>Hrs</span>
+              {watched.value} <span>{watched.unit.startsWith('second') ? 'sec' : watched.unit.startsWith('minute') ? 'min' : 'hrs'}</span>
             </dd>
             <dt>Time watched</dt>
           </div>

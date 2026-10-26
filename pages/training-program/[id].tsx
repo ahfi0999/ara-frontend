@@ -1,15 +1,15 @@
+import NavigationLoading from '../../components/ui/NavigationLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Tabs } from '@mantine/core';
 import { GetServerSidePropsContext, InferGetServerSidePropsType } from 'next';
 import Link from 'next/link';
-import ReactPlayer from 'react-player';
+import TrackedLessonPlayer from '../../components/TrackedLessonPlayer';
 import { Menu, X, ChevronDown, UserRound } from 'lucide-react';
 import { Topic, TrainingProgram } from '../../types/training-programs';
 import { idSchema } from '../../lib/schemas/zod-schemas';
 import { backendForPage } from '../../lib/backend';
 import { useWindowReady } from '../../hooks/useWindowReady';
-import Resources from '../../components/Resources';
-import ProjectFiles from '../../components/ProjectFiles';
+import LessonResources from '../../components/LessonResources';
 import Logo from '../../components/Logo';
 import LearnerNotifications from '../../components/LearnerNotifications';
 import { withPageAuthRequired } from '../../lib/page-auth';
@@ -19,9 +19,9 @@ import css from '../../styles/learner-course.module.css';
 
 type TrainingProgramPageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
 function TrainingProgramPage(props: TrainingProgramPageProps) {
-  const program: TrainingProgram = props.trainingProgram;
+  const program: TrainingProgram & { resumeTopicId?: number } = props.trainingProgram;
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(
-    () => program.modules.flatMap((module) => module.topics)[0] || null
+    () => { const topics = program.modules.flatMap((module) => module.topics); return topics.find((topic) => topic.id === program.resumeTopicId) || topics[0] || null; }
   );
   const [mediaTab, setMediaTab] = useState<string | null>('video');
   const [videoFailed, setVideoFailed] = useState(false);
@@ -71,6 +71,7 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
                   <span className={css.dot} aria-hidden />
                   <span>{topic.title}</span>
                 </button>
+                <LessonResources files={topic.attachments || []} lesson={topic.title} />
               </li>
             ))}
             {module.topics.length === 0 && <li className={css.empty}>No lessons yet</li>}
@@ -104,6 +105,7 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
         {syllabus}
       </aside>
       <main id="course-content" tabIndex={-1} className={css.main}>
+        <NavigationLoading scrollId="course-content">
         <button
           ref={syllabusButton}
           type="button"
@@ -117,78 +119,37 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
         <div className={css.lessonContent}>
           <Tabs
             value={mediaTab}
-            onTabChange={setMediaTab}
+            onTabChange={(tab) => { setMediaTab(tab); if (tab !== 'video') setPlaying(false); }}
+            className={css.mediaSection}
             classNames={{ tabsList: css.mediaTabs, tab: css.mediaTab }}
           >
             <Tabs.List aria-label="Lesson content">
               <Tabs.Tab value="video">Video</Tabs.Tab>
               <Tabs.Tab value="notes">Notes</Tabs.Tab>
-              <Tabs.Tab value="resources">Resources</Tabs.Tab>
             </Tabs.List>
-            <Tabs.Panel value="video">
+            <Tabs.Panel value="video" className={css.videoPanel} hidden={mediaTab !== 'video'} style={{ display: mediaTab === 'video' ? 'flex' : 'none' }}>
               {videoFailed && (
                 <Alert color="orange" role="alert" mb="sm">
                   This video could not load. Check your connection or contact your trainer.
                 </Alert>
               )}
-              <div className={css.player} data-testid="course-video-frame">
-                {selectedTopic?.videoLink && ready ? (
-                  <ReactPlayer
-                    key={selectedTopic.id}
-                    width="100%"
-                    height="100%"
-                    url={selectedTopic.videoLink}
-                    playing={playing && mediaTab === 'video'}
-                    controls
-                    onPlay={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
-                    onError={() => setVideoFailed(true)}
-                  />
-                ) : (
-                  <div className={css.playerEmpty}>
-                    {selectedTopic
-                      ? 'This lesson does not have a video yet.'
-                      : 'No lessons available yet.'}
-                  </div>
-                )}
+              <div data-testid="course-video-frame" className={css.videoFrame}>
+                {selectedTopic?.videoLink && ready && rabc.isSuccess ? (
+                  <TrackedLessonPlayer key={selectedTopic.id} topicId={selectedTopic.id}
+                    url={selectedTopic.videoLink} playing={playing} tracking={rabc.check('read:my-training')}
+                    onPlaying={setPlaying} onError={() => setVideoFailed(true)} />
+                ) : <div className={css.playerEmpty}>{!ready || !rabc.isSuccess ? 'Loading lesson?' : selectedTopic ? 'This lesson does not have a video yet.' : 'No lessons available yet.'}</div>}
               </div>
             </Tabs.Panel>
-            <Tabs.Panel value="notes" className={css.lessonPanel}>
+            <Tabs.Panel value="notes" className={css.lessonPanel} hidden={mediaTab !== 'notes'} style={{ display: mediaTab === 'notes' ? 'block' : 'none' }}>
               <p>Lesson notes are not available yet.</p>
             </Tabs.Panel>
-            <Tabs.Panel value="resources" className={css.lessonPanel}>
-              <Resources
-                permissions={rabc.permissions}
-                resourceFiles={selectedTopic?.attachments || []}
-              />
-            </Tabs.Panel>
+
           </Tabs>
           <h1 className={css.lessonTitle}>{selectedTopic?.title || program.title}</h1>
-          <Tabs
-            defaultValue="program"
-            data-testid="course-details"
-            classNames={{ tabsList: css.detailsTabs, tab: css.detailsTab }}
-          >
-            <Tabs.List aria-label="Course information">
-              <Tabs.Tab value="program">Training Program</Tabs.Tab>
-              <Tabs.Tab value="resources">Resources</Tabs.Tab>
-              <Tabs.Tab value="projects">Projects</Tabs.Tab>
-              <Tabs.Tab value="resume">Resume</Tabs.Tab>
-            </Tabs.List>
-            <Tabs.Panel value="program" className={css.detailPanel}>
-              <p>{program.description}</p>
-            </Tabs.Panel>
-            <Tabs.Panel value="resources" className={css.detailPanel}>
-              <Resources permissions={rabc.permissions} resourceFiles={program.resourceFiles} />
-            </Tabs.Panel>
-            <Tabs.Panel value="projects" className={css.detailPanel}>
-              <ProjectFiles permissions={rabc.permissions} projectFiles={program.projectFiles} />
-            </Tabs.Panel>
-            <Tabs.Panel value="resume" className={css.detailPanel}>
-              <p>Resume resources are not available yet.</p>
-            </Tabs.Panel>
-          </Tabs>
+
         </div>
+      </NavigationLoading>
       </main>
       <dialog
         ref={drawer}

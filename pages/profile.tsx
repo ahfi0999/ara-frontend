@@ -21,6 +21,7 @@ import {
 import { IconUserCircle, IconLock, IconCheck, IconX, IconMail } from '@tabler/icons-react';
 import FionaLayout from '../components/FionaLayout';
 import http from '../lib/http-client';
+import useRABC from '../hooks/useRABC';
 import usePasswordResetMutation from '../hooks/usePasswordResetMutation';
 import { backendForPage } from '../lib/backend';
 
@@ -47,6 +48,7 @@ type Props = {
 };
 
 export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
+  const rabc = useRABC();
   const [activeTab, setActiveTab] = useState<string | null>('profile-info');
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -116,8 +118,9 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
                   )}
                 </Group>
                 <Text size="sm" color="dimmed">
-                  {user.email} • Enrolled in {enrolledCount}{' '}
-                  {enrolledCount === 1 ? 'training program' : 'training programs'}
+                  {user.email}
+                  {rabc.check('read:my-training') && <> ? Enrolled in {enrolledCount}{' '}
+                    {enrolledCount === 1 ? 'training program' : 'training programs'}</>}
                 </Text>
               </Stack>
             </Group>
