@@ -479,3 +479,14 @@ When updating this handoff, record:
 ## Handoff publication update
 
 On 26 October 2026, after verifying both application branches matched GitHub, this handoff was copied into the frontend repository as `brain.md` for publication on `codex`. Earlier statements that the handoff was local-only describe its initial creation. The application commit references above remain the last application-code changes; this publication is documentation-only. The workspace-root copy is a separate file, not automatically synchronized with the repository copy. Update both deliberately when maintaining this handoff.
+
+## Branch cleanup update — 26 October 2026
+
+After the user's explicit request to compare and remove feature/batch-workflow, fresh remote comparisons showed frontend feature tip 661a901 was 10 commits behind origin/codex with no unique commits, and backend feature tip c9f9ea1 was one commit behind origin/codex with no unique commits. Each feature branch was one commit ahead of dev; no feature commits were merged into dev during cleanup.
+
+The only unique frontend working-tree change was an accessible CRM Edit-button label; it was transferred to codex-frotend/pages/admin/crm.tsx. Five backend pending files matched codex exactly; the remaining test file contained an older expectation superseded by codex. Both old checkouts' pending changes were saved with git stash push --include-untracked under the message "Preserve local work before removing feature/batch-workflow 2026-10-26". At creation these were stash@{0} in frontend-beta and backend-beta; stash indexes can change, so locate by message. Do not blindly apply the old backend test over codex.
+
+The older frontend-beta and backend-beta folders now use dev and remain present, including ignored tooling. Their local feature/batch-workflow branches were deleted. Remote deletion is part of this cleanup; verify remote refs if resuming midway. Active codex folders remain the current application workspaces. This update supersedes earlier statements that the old folders are checked out on feature/batch-workflow with unstashed changes.
+
+Cleanup completed: GitHub confirmed deletion of feature/batch-workflow in both repositories. Frontend TypeScript passed after preserving the CRM Edit-button label. No dev commits were changed.
+

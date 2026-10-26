@@ -940,7 +940,7 @@ export default function CRMPage({
                       />
                       <Group spacing={4} noWrap>
                         <Tooltip label="Edit">
-                          <ActionIcon variant="light" onClick={() => openEdit(record)}>
+                          <ActionIcon aria-label={`Edit ${record.firstName} ${record.lastName}`} variant="light" onClick={() => openEdit(record)}>
                             <IconEdit size={16} />
                           </ActionIcon>
                         </Tooltip>
