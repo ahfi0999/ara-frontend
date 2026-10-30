@@ -2,7 +2,26 @@ import { prepareDirectUpload } from './direct-upload';
 
 describe('direct S3 uploads', () => {
   const originalFetch = global.fetch;
-  afterEach(() => { global.fetch = originalFetch; });
+  const originalLocation = window.location;
+  beforeEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: new URL('https://lms.example.com') });
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+  });
+
+  it.each(['localhost', '127.0.0.1', '[::1]'])('keeps local course uploads authenticated and same-origin on %s', async hostname => {
+    Object.defineProperty(window, 'location', { configurable: true, value: new URL(`http://${hostname}:3000`) });
+    global.fetch = jest.fn();
+    const data = new FormData();
+    const picture = new File(['image'], 'course.png', { type: 'image/png' });
+    data.append('picture', picture);
+    data.append('title', 'Local demo course');
+    expect(await prepareDirectUpload('/api/training-programs', 'post', data)).toBe(data);
+    expect(data.get('picture')).toBe(picture);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 
   it('sends file bytes only to S3 and forwards a ticket with the record metadata', async () => {
     const fetchMock = jest.fn()

@@ -490,3 +490,26 @@ The older frontend-beta and backend-beta folders now use dev and remain present,
 
 Cleanup completed: GitHub confirmed deletion of feature/batch-workflow in both repositories. Frontend TypeScript passed after preserving the CRM Edit-button label. No dev commits were changed.
 
+
+## Vimeo account setup — 26 October 2026
+
+Using the user's signed-in visible Chrome Vimeo tab, confirmed account Trainings Ara Solutions (user 265161858), Standard plan, 4 TB storage, initially no uploaded videos. Created library folders: 01 - LMS Courses (31035591), 02 - Class Recordings (31035596), 03 - Drafts and Review (31035602), 99 - Archive (31035620).
+
+Saved and reload-verified upload defaults: Embed only; downloads disabled; adding to collections disabled; automatic captions remain enabled. Created and saved Ara LMS - Training Player preset and selected it as the default embed preset. Hidden title, profile picture, byline, Like, Watch later, Share, Embed and Vimeo logo. Kept playback, progress, volume, captions, quality, speed and fullscreen controls. End screen is Empty. Vimeo AI control appeared checked/disabled and was not modified. Skipping forward remains enabled; LMS unique-coverage rules still control completion.
+
+Still pending: user must provide final LMS domain(s) and source training video folder/link. Embedding remains Anywhere until domain allow-list is configured; Embed only is not domain restriction or DRM. No source videos uploaded, no lesson URLs replaced, no new-account learner playback verified, no API app/token created and no password/billing/team invitations changed. Content-rating default is unset pending actual content review. Browser remains open on Library. Evidence: codex-frotend/.runtime/vimeo-library-setup.jpg and vimeo-upload-defaults.jpg (ignored local files). Vimeo settings sometimes showed stale values on navigation; explicit reload confirmed persisted defaults.
+
+## Local production upload fix — 26 October 2026
+
+A course image upload in the production-mode localhost demo failed with S3 CORS. Root cause: lib/direct-upload.ts only selected authenticated multipart forwarding when NODE_ENV was development. Removed that build-mode condition; exact loopback hosts localhost, 127.0.0.1 and [::1] now use the authenticated multipart path in production-mode demos too. Hosted domains retain direct S3 uploads; their bucket CORS remains a separate deployment concern.
+
+Expanded direct-upload.test.ts to cover the three loopback hosts while explicitly testing hosted direct upload and failure handling. Six tests and TypeScript passed; optimized build succeeded. Running demo restarted on port 3000 from .next-demo-fixed, backend target http://127.0.0.1:8001. Homepage HTTP 200. Build-generated tsconfig/next-env changes restored. Source fix is local, not pushed. Existing browser tabs need refresh to load new JavaScript (unsaved form data may be lost).
+
+Authenticated end-to-end upload was not verified in this run: previous CDP 9333/9334 connections were unavailable; the dedicated admin Chrome profile was reopened but no authenticated localhost page was available. Do not claim a course was created by this verification. A broad browser inventory command was rejected by automatic approval review; narrower localhost-only inspection was approved and used instead.
+
+### 2026-10-26: intermittent Auth0 callback 500 / backend 401
+- Reproduced fresh admin token issued ~1 second ahead of local backend: immediate `/api/me` returned 401; same token subsequently worked. Trainee identity sync in afterCallback surfaced this as callback HTTP 500.
+- `codex-backend/app/auth.py` now uses PyJWT `leeway=5` for a bounded clock difference, retaining issuer/audience/signature/required claims validation. Regression tests cover small future iat/nbf acceptance and larger future/expired rejection. 11 auth tests pass.
+- Restarted Codex backend on 8001 (actual worker PID 22420); logs `.runtime/auth-fixed.stdout.log` and `.runtime/auth-fixed.stderr.log`. Frontend production demo remains on 3000 with `.next-demo-fixed`.
+- Visible Chrome fresh admin and QA trainee logins verified: `/admin` and `/dashboard` render, authenticated `/api/me` 200. Dedicated Chrome 9334 remains open. No secrets or tokens saved by diagnostics; private existing QA credentials reused.
+- Changes are local, not pushed. Earlier missing-state callback errors require starting a fresh login; replaying an old callback URL is not a valid login test.
