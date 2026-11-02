@@ -1,16 +1,6 @@
 'use client';
 import { useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  TextInput,
-  SimpleGrid,
-} from '@mantine/core';
+import { Alert, Button, Group, Loader, Stack, Text, TextInput, SimpleGrid } from '@mantine/core';
 import {
   Globe,
   Mail,
@@ -22,6 +12,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { LeadModal } from './LeadControls';
+import ui from '../../../../components/admin/comms/workspace.module.css';
 
 type Connections = {
   website: { configured: boolean };
@@ -262,22 +253,27 @@ export function LeadIntegrations() {
                 const item = guides[id];
                 const Icon = item.icon;
                 return (
-                  <div
-                    key={id}
-                    style={{
-                      border: '1px solid #e4e9ef',
-                      borderRadius: 12,
-                      padding: 16,
-                      background: '#fff',
-                    }}
-                  >
+                  <div key={id} className={ui.tile}>
                     <Group position="apart" mb="sm">
-                      <Icon size={23} color={item.color} />
-                      <Badge size="xs" color={ready ? 'blue' : 'gray'} variant="light">
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: '50%',
+                          display: 'grid',
+                          placeItems: 'center',
+                          background: '#fff',
+                          border: '1px solid var(--ui-border)',
+                        }}
+                      >
+                        <Icon size={20} color={item.color} />
+                      </span>
+                      <span className={ui.pill} data-tone={ready ? 'green' : undefined}>
                         {ready ? 'Details added' : 'Not connected'}
-                      </Badge>
+                      </span>
                     </Group>
-                    <Text size="sm" weight={600}>
+                    <Text size="md" weight={700}>
                       {item.name}
                     </Text>
                     <Text size="xs" color="dimmed" mt={4} style={{ minHeight: 34 }}>
@@ -285,9 +281,9 @@ export function LeadIntegrations() {
                     </Text>
                     <Button
                       fullWidth
-                      size="xs"
+                      size="sm"
                       mt="sm"
-                      variant={ready ? 'default' : 'light'}
+                      variant="default"
                       onClick={() => void openSetup(id)}
                     >
                       {ready ? 'Manage connection' : 'Add connection'}
@@ -328,8 +324,9 @@ export function LeadIntegrations() {
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
-                    fontSize: 12,
-                    color: '#376b91',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: 'var(--ui-primary)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 5,
@@ -396,9 +393,7 @@ export function LeadIntegrations() {
                   </Text>
                 </Group>
                 {selected === 'email' && setup.googleCallback && (
-                  <div
-                    style={{ marginTop: 18, padding: 12, background: '#f5f8fb', borderRadius: 8 }}
-                  >
+                  <div className={ui.tile} style={{ marginTop: 18 }}>
                     <Group position="apart">
                       <Text size="xs" weight={600}>
                         Google authorized redirect URL
@@ -419,9 +414,7 @@ export function LeadIntegrations() {
                   </div>
                 )}
                 {selected !== 'email' && setup.callbackUrl && (
-                  <div
-                    style={{ marginTop: 18, padding: 12, background: '#f5f8fb', borderRadius: 8 }}
-                  >
+                  <div className={ui.tile} style={{ marginTop: 18 }}>
                     <Group position="apart">
                       <Text size="xs" weight={600}>
                         Callback URL to add in your provider
@@ -456,7 +449,12 @@ export function LeadIntegrations() {
                     {setup.message}
                   </Text>
                 )}
-                <Group position="apart" mt="lg" pt="md" style={{ borderTop: '1px solid #edf0f3' }}>
+                <Group
+                  position="apart"
+                  mt="lg"
+                  pt="md"
+                  style={{ borderTop: '1px solid var(--ui-border)' }}
+                >
                   <Button type="button" variant="default" disabled={loading} onClick={close}>
                     Cancel
                   </Button>

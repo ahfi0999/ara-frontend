@@ -2,50 +2,38 @@ import { withPageAuthRequired } from '../../lib/page-auth';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ActionIcon,
-  Avatar,
-  Badge,
   Box,
   Button,
-  Center,
-  createStyles,
-  Divider,
   Group,
-  Loader,
+  Menu,
   Modal,
   Pagination,
   PasswordInput,
-  rem,
-  ScrollArea,
   Select,
   Stack,
-  Table,
   Text,
   TextInput,
-  Title,
-  Tooltip,
-  ThemeIcon,
-  Collapse,
 } from '@mantine/core';
 import {
-  IconCheck,
+  IconChartBar,
   IconChevronDown,
-  IconChevronRight,
-  IconEdit,
-  IconKey,
   IconRefresh,
-  IconSearch,
+  IconSchool,
   IconShield,
   IconShieldCheck,
-  IconTrash,
-  IconUserCheck,
-  IconUserCircle,
+  IconUser,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import AdminLayout from '../../layouts/admin-layout';
 import { confirmAction } from '../../lib/confirm-action';
+import { DIALOG_WIDTH, dialogClassNames } from '../../components/admin/admin-dialog';
+import {
+  dialogTitleSub,
+  kebabDanger,
+  kebabMenuClassNames,
+} from '../../components/admin/kebab-menu';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import UserStatusFilter, {
   STATUS_HELP,
@@ -55,6 +43,9 @@ import type { UserStatus } from '../../types/backend';
 import { useDebouncedValue } from '@mantine/hooks';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
+import { DataTable, EmptyState, LoadingState, SearchField } from '../../components/ui/Patterns';
+import PersonAvatar from '../../components/admin/PersonAvatar';
+import styles from '../../components/admin/People.module.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -111,96 +102,80 @@ const PERM_LABELS: Record<string, string> = {
   'manage:trainer-assignments': 'Manage Trainer Assignments',
 };
 
-const ROLE_COLORS: Record<string, string> = {
-  admin: 'cyan',
-  trainee: 'blue',
-  trainer: 'teal',
-  reporter: 'orange',
+const ROLE_TONES: Record<string, string> = {
+  admin: styles.roleAdmin,
+  trainer: styles.roleTrainer,
+  reporter: styles.roleReporter,
 };
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+function RolePill({ name }: { name?: string | null }) {
+  if (!name) return <span className={styles.rolePill}>No role</span>;
+  return (
+    <span className={`${styles.rolePill} ${ROLE_TONES[name.toLowerCase()] ?? ''}`}>{name}</span>
+  );
+}
 
-const useStyles = createStyles((theme) => ({
-  roleCard: {
-    backgroundColor: 'white',
-    border: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    borderRadius: theme.radius.md,
-    padding: rem(16),
-    flex: 1,
-    minWidth: 240,
-  },
-  tableCard: {
-    backgroundColor: 'white',
-    border: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    borderRadius: theme.radius.md,
-    overflow: 'hidden',
-  },
-  permBadge: {
-    fontSize: rem(11),
-    fontWeight: 500,
-  },
-}));
+const ROLE_ICONS: Record<string, { icon: JSX.Element; tone: string }> = {
+  admin: { icon: <IconShieldCheck size={22} stroke={1.8} />, tone: styles.iconNavy },
+  reporter: { icon: <IconChartBar size={22} stroke={1.8} />, tone: '' },
+  trainee: { icon: <IconUser size={22} stroke={1.8} />, tone: '' },
+  trainer: { icon: <IconSchool size={22} stroke={1.8} />, tone: styles.iconRed },
+};
 
 // ─── Role Card ────────────────────────────────────────────────────────────────
 
 function RoleCard({ role }: { role: RoleData }) {
-  const { classes } = useStyles();
   const [expanded, setExpanded] = useState(false);
-  const color = ROLE_COLORS[role.name?.toLowerCase()] ?? 'gray';
+  const look = ROLE_ICONS[role.name?.toLowerCase()] ?? {
+    icon: <IconShield size={22} stroke={1.8} />,
+    tone: '',
+  };
 
   return (
-    <Box className={classes.roleCard}>
-      <Group position="apart" mb="xs">
-        <Group spacing="xs">
-          <ThemeIcon color={color} variant="light" size="md" radius="md">
-            <IconShield size={16} />
-          </ThemeIcon>
-          <Text weight={700} size="sm" sx={{ textTransform: 'capitalize' }}>
-            {role.name}
-          </Text>
-        </Group>
-        <Badge color={color} variant="light" size="sm">
-          {role.userCount} users
-        </Badge>
-      </Group>
-
-      {role.description && (
-        <Text size="xs" color="dimmed" mb="sm">
-          {role.description}
-        </Text>
-      )}
-
-      <Group spacing={4} mb="xs">
+    <article className={styles.roleCard}>
+      <div className={styles.roleCardTop}>
+        <span className={`${styles.iconCircle} ${look.tone}`} aria-hidden="true">
+          {look.icon}
+        </span>
+        <span className={styles.tag}>
+          {role.userCount} {role.userCount === 1 ? 'user' : 'users'}
+        </span>
+      </div>
+      <h2 className={styles.cardTitle}>{role.name}</h2>
+      {role.description && <p className={styles.cardSub}>{role.description}</p>}
+      <ul className={styles.chipList} style={{ margin: '14px 0 10px' }}>
         {role.permissions.slice(0, expanded ? undefined : 4).map((p) => (
-          <Badge key={p} size="xs" variant="outline" color={color} className={classes.permBadge}>
+          <li key={p} className={styles.chip}>
             {PERM_LABELS[p] ?? p}
-          </Badge>
+          </li>
         ))}
         {!expanded && role.permissions.length > 4 && (
-          <Badge
-            size="xs"
-            variant="filled"
-            color="gray"
-            sx={{ cursor: 'pointer' }}
-            onClick={() => setExpanded(true)}
-          >
-            +{role.permissions.length - 4} more
-          </Badge>
+          <li>
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.chipMuted}`}
+              onClick={() => setExpanded(true)}
+            >
+              +{role.permissions.length - 4} more
+            </button>
+          </li>
         )}
-      </Group>
-
-      {expanded && (
-        <Text size="xs" color="blue" sx={{ cursor: 'pointer' }} onClick={() => setExpanded(false)}>
-          Show less
-        </Text>
-      )}
-
-      <Divider mt="xs" mb="xs" />
-      <Text size="xs" color="dimmed">
-        <IconKey size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+        {expanded && (
+          <li>
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.chipMuted}`}
+              onClick={() => setExpanded(false)}
+            >
+              Show less
+            </button>
+          </li>
+        )}
+      </ul>
+      <span className={styles.roleFoot}>
         {role.permissions.length} permission{role.permissions.length !== 1 ? 's' : ''}
-      </Text>
-    </Box>
+      </span>
+    </article>
   );
 }
 
@@ -251,37 +226,24 @@ function AssignRoleModal({
       opened={opened}
       onClose={onClose}
       title={
-        <Group spacing="xs">
-          <IconShieldCheck size={18} color="#2f46ab" />
-          <Text weight={600}>Change Role</Text>
-        </Group>
+        <>
+          Change Role
+          <span className={dialogTitleSub}>
+            {[user.name, user.email].filter(Boolean).join(' · ')}
+          </span>
+        </>
       }
       centered
-      size="sm"
+      size={DIALOG_WIDTH}
+      classNames={dialogClassNames}
     >
-      <Group mb="lg" spacing="sm">
-        <Avatar src={user.picture} size={40} radius="xl" />
-        <Box>
-          <Text size="sm" weight={600}>
-            {user.name}
-          </Text>
-          <Text size="xs" color="dimmed">
-            {user.email}
-          </Text>
-        </Box>
-      </Group>
 
-      <Text size="xs" color="dimmed" weight={600} mb={6}>
+      <Text size="xs" color="dimmed" weight={700} mb={6} sx={{ letterSpacing: '0.06em' }}>
         CURRENT ROLE
       </Text>
-      <Badge
-        color={ROLE_COLORS[user.role?.roleName?.toLowerCase() ?? ''] ?? 'gray'}
-        variant="light"
-        mb="md"
-        size="md"
-      >
-        {user.role?.roleName ?? 'No role assigned'}
-      </Badge>
+      <Box mb="md">
+        <RolePill name={user.role?.roleName ?? 'No role assigned'} />
+      </Box>
 
       <Select
         label="Assign New Role"
@@ -289,20 +251,19 @@ function AssignRoleModal({
         data={roleOptions}
         value={selectedRoleId}
         onChange={setSelectedRoleId}
-        icon={<IconShield size={14} />}
-        mb="lg"
+        rightSection={<IconChevronDown size={16} aria-hidden />}
+        styles={{ rightSection: { pointerEvents: 'none', color: 'var(--ui-muted)' } }}
+        mb={16}
       />
 
-      <Group position="right">
-        <Button variant="subtle" color="gray" onClick={onClose}>
+      <Group position="right" spacing={10} mt={16}>
+        <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
         <Button
-          leftIcon={<IconCheck size={14} />}
           loading={mutation.isPending}
           disabled={!selectedRoleId || selectedRoleId === user.role?.roleId}
           onClick={() => mutation.mutate()}
-          color="cyan"
         >
           Save Role
         </Button>
@@ -358,8 +319,15 @@ function UpdateUserModal({
   if (!user) return null;
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Edit User" centered size="sm">
-      <Stack spacing="sm">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title="Edit User"
+      centered
+      size={DIALOG_WIDTH}
+      classNames={dialogClassNames}
+    >
+      <Stack spacing={16}>
         <TextInput
           label="Name"
           required
@@ -387,9 +355,11 @@ function UpdateUserModal({
           value={form.roleId || null}
           onChange={(value) => setForm((current) => ({ ...current, roleId: value || '' }))}
           placeholder="Select a role"
+          rightSection={<IconChevronDown size={16} aria-hidden />}
+          styles={{ rightSection: { pointerEvents: 'none', color: 'var(--ui-muted)' } }}
         />
-        <Group position="right" mt="md">
-          <Button variant="subtle" color="gray" onClick={onClose}>
+        <Group position="right" spacing={10} mt={16}>
+          <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
           <Button
@@ -400,7 +370,6 @@ function UpdateUserModal({
               (form.password.length > 0 && form.password.length < 8)
             }
             onClick={() => mutation.mutate()}
-            color="cyan"
           >
             Save changes
           </Button>
@@ -413,7 +382,6 @@ function UpdateUserModal({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function UsersRolesPage() {
-  const { classes } = useStyles();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -475,7 +443,8 @@ export default function UsersRolesPage() {
     if (
       !(await confirmAction(
         `Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`,
-        'Delete user'
+        'Delete User',
+        'Delete User'
       ))
     )
       return;
@@ -502,308 +471,245 @@ export default function UsersRolesPage() {
     })),
   ];
 
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
+    queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
+    queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
+  };
+
   return (
     <AdminLayout
       title="Users & Roles"
-      breadcrumbs={[
-        { title: 'Admin', href: '/admin' },
-        { title: 'Users & Roles', href: '/admin/users-roles' },
-      ]}
-    >
-      {/* Header */}
-      <Group position="apart" mb="xl">
-        <Box>
-          <Title order={3} weight={700}>
-            Users & Roles
-          </Title>
-          <Text size="sm" color="dimmed" mt={4}>
-            Manage Auth0 roles and permissions for all platform users.
-          </Text>
-        </Box>
-        <Group spacing="xs">
-          <Tooltip label="Refresh">
-            <ActionIcon
-              size="lg"
-              variant="light"
-              color="blue"
-              loading={usersQuery.isFetching}
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
-                queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
-                queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
-                queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
-              }}
-            >
-              <IconRefresh size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </Group>
-
-      {/* Role Cards */}
-      <Box mb="xl">
-        <Text
-          size="xs"
-          weight={700}
-          color="dimmed"
-          mb="sm"
-          sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
+      eyebrow="Settings"
+      subtitle="Manage Auth0 roles and permissions for all platform users."
+      actionButton={
+        <Button
+          variant="default"
+          leftIcon={<IconRefresh size={16} />}
+          loading={usersQuery.isFetching}
+          onClick={refresh}
         >
-          Roles Overview
+          Refresh
+        </Button>
+      }
+    >
+      {/* Role Cards */}
+      <h2 className={styles.sectionLabel}>Roles overview</h2>
+      {rolesQuery.isLoading ? (
+        <LoadingState label="Loading roles" rows={2} />
+      ) : (rolesQuery.data ?? []).length === 0 ? (
+        <Text size="sm" color="dimmed" mb="xl">
+          {rolesQuery.isError
+            ? 'Unable to load roles. Please refresh and try again.'
+            : 'No roles found.'}
         </Text>
-        {rolesQuery.isLoading ? (
-          <Center py="md">
-            <Loader size="sm" />
-          </Center>
-        ) : (
-          <Group align="flex-start" grow>
-            {(rolesQuery.data ?? []).map((role) => (
-              <RoleCard key={role.id} role={role} />
-            ))}
-            {(rolesQuery.data ?? []).length === 0 && (
-              <Text size="sm" color="dimmed">
-                {rolesQuery.isError
-                  ? 'Unable to load roles. Please refresh and try again.'
-                  : 'No roles found.'}
-              </Text>
-            )}
-          </Group>
-        )}
-      </Box>
+      ) : (
+        <div className={styles.roleGrid}>
+          {(rolesQuery.data ?? []).map((role) => (
+            <RoleCard key={role.id} role={role} />
+          ))}
+        </div>
+      )}
 
       {/* Users Table */}
-      <Box mb="md">
-        <Text
-          size="xs"
-          weight={700}
-          color="dimmed"
-          mb="sm"
-          sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
-        >
-          All Users
-        </Text>
+      <section className={styles.card} aria-labelledby="all-users-title">
+        <div className={styles.cardHead} style={{ alignItems: 'center' }}>
+          <div>
+            <h2 id="all-users-title" className={styles.cardTitle}>
+              All users
+            </h2>
+            <p className={styles.cardSub}>{STATUS_HELP}</p>
+          </div>
+          <div className={styles.filters}>
+            <SearchField
+              aria-label="Search by name or email"
+              placeholder="Search by name or email..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.currentTarget.value);
+                setPage(0);
+              }}
+            />
+            <Select
+              aria-label="Filter by role"
+              placeholder="All Roles"
+              radius="xl"
+              value={roleFilter || null}
+              onChange={(v) => {
+                setRoleFilter(v ?? '');
+                setPage(0);
+              }}
+              data={roleFilterOptions}
+              sx={{ width: 160 }}
+              clearable
+            />
+            <UserStatusFilter
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(0);
+              }}
+            />
+            {hasFilters && (
+              <Button variant="subtle" leftIcon={<IconX size={14} />} onClick={clearFilters}>
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
 
-        <Group mb="md" spacing="sm">
-          <TextInput
-            placeholder="Search by name or email..."
-            icon={<IconSearch size={14} />}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.currentTarget.value);
-              setPage(0);
-            }}
-            sx={{ flex: 1 }}
-          />
-          <Select
-            placeholder="All Roles"
-            icon={<IconShield size={14} />}
-            value={roleFilter || null}
-            onChange={(v) => {
-              setRoleFilter(v ?? '');
-              setPage(0);
-            }}
-            data={roleFilterOptions}
-            sx={{ width: 160 }}
-            clearable
-          />
-          <UserStatusFilter
-            value={statusFilter}
-            onChange={(value) => {
-              setStatusFilter(value);
-              setPage(0);
-            }}
-          />
-          {hasFilters && (
-            <Button
-              variant="subtle"
-              color="gray"
-              leftIcon={<IconX size={14} />}
-              onClick={clearFilters}
-            >
-              Clear
-            </Button>
-          )}
-        </Group>
-
-        <Text size="xs" color="dimmed" mb="sm">
-          {STATUS_HELP}
-        </Text>
         {usersQuery.isError && (
-          <Text color="red" role="alert">
+          <Text color="red" role="alert" mb="sm">
             Unable to load users. Use Refresh to try again.
           </Text>
         )}
-        <Box className={classes.tableCard} sx={{ overflowX: 'auto' }}>
-          <Table highlightOnHover verticalSpacing="sm">
-            <thead>
+        <DataTable label="All users" verticalSpacing="sm">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Login</th>
+              <th className={styles.actionsCell}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {usersQuery.isError ? (
               <tr>
-                <th>User</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Last Login</th>
-                <th>Actions</th>
+                <td colSpan={6}>
+                  <Text align="center" color="red" py="lg">
+                    User records could not be loaded.
+                  </Text>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {usersQuery.isError ? (
-                <tr>
-                  <td colSpan={6}>
-                    <Text align="center" color="red" py="lg">
-                      User records could not be loaded.
-                    </Text>
+            ) : usersQuery.isFetching || search !== debouncedSearch ? (
+              <tr>
+                <td colSpan={6}>
+                  <LoadingState label="Loading users" rows={4} />
+                </td>
+              </tr>
+            ) : users.length === 0 ? (
+              <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    icon={<IconUsers size={24} stroke={1.6} />}
+                    title="No users found"
+                    action={
+                      hasFilters ? (
+                        <Button size="sm" variant="subtle" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </td>
+              </tr>
+            ) : (
+              users.map((user) => (
+                <tr key={user.id}>
+                  <td>
+                    <div className={styles.userCell}>
+                      <PersonAvatar
+                        name={user.name || user.email}
+                        picture={user.picture}
+                        size={40}
+                      />
+                      <Text className={styles.cellTitle} lineClamp={1}>
+                        {user.name}
+                      </Text>
+                    </div>
+                  </td>
+                  <td>{user.email}</td>
+                  <td>
+                    <RolePill name={user.role?.roleName} />
+                  </td>
+                  <td>
+                    <UserStatusBadge status={user.status} />
+                  </td>
+                  <td className={user.lastLogin ? undefined : styles.muted}>
+                    {user.lastLogin
+                      ? new Date(user.lastLogin).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : 'Never'}
+                  </td>
+                  <td className={styles.actionsCell}>
+                    <Menu position="bottom-end" withinPortal classNames={kebabMenuClassNames}>
+                      <Menu.Target>
+                        <Button
+                          variant="default"
+                          size="sm"
+                          className={styles.btnSm}
+                          loading={deletingUserId === user.id}
+                          rightIcon={<IconChevronDown size={14} />}
+                          aria-label={`Actions for ${user.name || user.email}`}
+                        >
+                          Actions
+                        </Button>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item
+                          component={Link}
+                          href={`/admin/trainees/manage-user?email=${encodeURIComponent(
+                            user.email
+                          )}`}
+                        >
+                          View Profile
+                        </Menu.Item>
+                        <Menu.Item
+                          onClick={() => {
+                            setEditUser(user);
+                            setEditModal(true);
+                          }}
+                        >
+                          Edit User
+                        </Menu.Item>
+                        <Menu.Item
+                          onClick={() => openAssign(user)}
+                        >
+                          Change Role
+                        </Menu.Item>
+                        <Menu.Divider />
+                        <Menu.Item
+                          color="red"
+                          className={kebabDanger}
+                          onClick={() => deleteUser(user)}
+                        >
+                          Delete User
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
                   </td>
                 </tr>
-              ) : usersQuery.isFetching || search !== debouncedSearch ? (
-                <tr>
-                  <td colSpan={6}>
-                    <Center py="xl">
-                      <Loader size="sm" />
-                    </Center>
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>
-                    <Center py="xl">
-                      <Stack align="center" spacing="xs">
-                        <IconUsers size={36} color="#9aa0a6" />
-                        <Text color="dimmed" size="sm">
-                          {usersQuery.isError
-                            ? 'Unable to load users. Please refresh and try again.'
-                            : 'No users found'}
-                        </Text>
-                        {hasFilters && (
-                          <Button size="xs" variant="subtle" onClick={clearFilters}>
-                            Clear filters
-                          </Button>
-                        )}
-                      </Stack>
-                    </Center>
-                  </td>
-                </tr>
-              ) : (
-                users.map((user) => {
-                  const roleColor = ROLE_COLORS[user.role?.roleName?.toLowerCase() ?? ''] ?? 'gray';
-                  return (
-                    <tr key={user.id}>
-                      <td>
-                        <Group spacing="sm" noWrap>
-                          <Avatar src={user.picture} size={34} radius="xl" />
-                          <Text size="sm" weight={500} lineClamp={1}>
-                            {user.name}
-                          </Text>
-                        </Group>
-                      </td>
-                      <td>
-                        <Text size="sm" color="dimmed">
-                          {user.email}
-                        </Text>
-                      </td>
-                      <td>
-                        {user.role ? (
-                          <Badge
-                            color={roleColor}
-                            variant="light"
-                            size="sm"
-                            leftSection={<IconShield size={10} />}
-                            sx={{ textTransform: 'capitalize' }}
-                          >
-                            {user.role.roleName}
-                          </Badge>
-                        ) : (
-                          <Badge color="gray" variant="outline" size="sm">
-                            No role
-                          </Badge>
-                        )}
-                      </td>
-                      <td>
-                        <UserStatusBadge status={user.status} />
-                      </td>
-                      <td>
-                        <Text size="xs" color="dimmed">
-                          {user.lastLogin
-                            ? new Date(user.lastLogin).toLocaleDateString([], {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'Never'}
-                        </Text>
-                      </td>
-                      <td>
-                        <Group spacing={4}>
-                          <Tooltip label="Change Role">
-                            <ActionIcon
-                              size="sm"
-                              variant="light"
-                              color="cyan"
-                              onClick={() => openAssign(user)}
-                            >
-                              <IconShieldCheck size={14} />
-                            </ActionIcon>
-                          </Tooltip>
-                          <Tooltip label="Edit User">
-                            <ActionIcon
-                              size="sm"
-                              variant="light"
-                              color="teal"
-                              onClick={() => {
-                                setEditUser(user);
-                                setEditModal(true);
-                              }}
-                            >
-                              <IconEdit size={14} />
-                            </ActionIcon>
-                          </Tooltip>
-                          <Tooltip label="Delete User">
-                            <ActionIcon
-                              size="sm"
-                              variant="light"
-                              color="red"
-                              loading={deletingUserId === user.id}
-                              onClick={() => deleteUser(user)}
-                            >
-                              <IconTrash size={14} />
-                            </ActionIcon>
-                          </Tooltip>
-                          <Tooltip label="View Profile">
-                            <ActionIcon
-                              size="sm"
-                              variant="light"
-                              color="blue"
-                              component={Link}
-                              href={`/admin/trainees/manage-user?email=${encodeURIComponent(
-                                user.email
-                              )}`}
-                            >
-                              <IconUserCircle size={14} />
-                            </ActionIcon>
-                          </Tooltip>
-                        </Group>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </Table>
+              ))
+            )}
+          </tbody>
+        </DataTable>
 
-          {totalPages > 1 && (
-            <Group position="apart" px="md" py="sm" sx={{ borderTop: '1px solid #e0e0e0' }}>
-              <Text size="xs" color="dimmed">
-                Showing {page * 25 + 1}–{Math.min((page + 1) * 25, total)} of {total} users
-              </Text>
-              <Pagination
-                total={totalPages}
-                value={page + 1}
-                onChange={(p) => setPage(p - 1)}
-                size="sm"
-              />
-            </Group>
-          )}
-        </Box>
-      </Box>
+        {totalPages > 1 && (
+          <div className={styles.pager}>
+            <span className={styles.pagerInfo}>
+              Showing {page * 25 + 1}–{Math.min((page + 1) * 25, total)} of {total} users
+            </span>
+            <Pagination
+              total={totalPages}
+              value={page + 1}
+              onChange={(p) => setPage(p - 1)}
+              getControlProps={(control) =>
+                control === 'previous'
+                  ? { 'aria-label': 'Previous page' }
+                  : control === 'next'
+                  ? { 'aria-label': 'Next page' }
+                  : {}
+              }
+            />
+          </div>
+        )}
+      </section>
 
       {/* Assign Role Modal */}
       <AssignRoleModal
@@ -811,24 +717,14 @@ export default function UsersRolesPage() {
         roles={allRoles}
         opened={modalOpen}
         onClose={() => setModal(false)}
-        onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
-          queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
-          queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
-          queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
-        }}
+        onSaved={refresh}
       />
       <UpdateUserModal
         user={editUser}
         roles={allRoles}
         opened={editModalOpen}
         onClose={() => setEditModal(false)}
-        onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
-          queryClient.invalidateQueries({ queryKey: ['roles-detail'] });
-          queryClient.invalidateQueries({ queryKey: ['trainee-directory'] });
-          queryClient.invalidateQueries({ queryKey: ['admin-global-search'] });
-        }}
+        onSaved={refresh}
       />
     </AdminLayout>
   );

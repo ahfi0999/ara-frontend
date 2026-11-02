@@ -10,7 +10,7 @@ export default function AdminTopBar() {
   return (
     <header ref={header} className={styles.topBar}>
       <span className={styles.brand}>
-        <Logo width={144} height={72} href="/admin" />
+        <Logo width={92} height={46} href="/admin" />
       </span>
       <AdminSideNav />
       <div className={styles.topActions}>

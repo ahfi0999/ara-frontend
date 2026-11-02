@@ -7,52 +7,35 @@ import { getHomeForPage } from '../lib/auth-utils';
 import account from '../lib/data/account';
 import styles from '../styles/login.module.css';
 import Logo from '../components/Logo';
+import { Eyebrow } from '../components/ui/Patterns';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   return (
     <div className={styles.page}>
-      <header className={styles.brand}>
-        <Logo width={176} height={88} href="/" />
-      </header>
-      <div className={styles.grid}>
-        <section className={styles.intro} aria-label="Fiona learning portal">
+      <section className={styles.art} aria-label="Fiona learning portal">
+        <div className={styles.brand}>
+          <Logo width={112} height={56} href="/" />
+        </div>
+        <div className={styles.copy}>
+          <Eyebrow>{account.name} learning portal</Eyebrow>
           <h1>
-            Learn
-            <br />
-            something new
-            <br />
-            <em>every day</em>
+            Learn something new <span className={styles.underline}>every day</span>
           </h1>
-          <svg className={styles.ribbon} viewBox="0 0 850 650" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="ribbon"
-                x1="0"
-                y1="0"
-                x2="800"
-                y2="650"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#2f46ab" stopOpacity=".08" />
-                <stop offset=".43" stopColor="#40B9F5" stopOpacity=".6" />
-                <stop offset=".7" stopColor="#011a6e" stopOpacity=".4" />
-                <stop offset="1" stopColor="#2f46ab" stopOpacity=".08" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M-80 20C180 380 790 10 740 280C710 510 200 190 270 680"
-              stroke="url(#ribbon)"
-              strokeWidth="120"
-            />
-            <path
-              d="M-70 130C230 400 790 110 670 380C590 530 220 300 450 720"
-              stroke="url(#ribbon)"
-              strokeWidth="85"
-            />
-          </svg>
-        </section>
-        <section className={styles.card} aria-labelledby="login-title">
+          <p>
+            One sign-in for admins, trainers and trainees. Your account opens the right workspace.
+          </p>
+          <ul className={styles.roles} aria-label="Workspaces">
+            <li>Admin</li>
+            <li>Trainer</li>
+            <li>Trainee</li>
+          </ul>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.illustration} src="/img/hero-illustration.png" alt="" />
+      </section>
+      <section className={styles.panel} aria-labelledby="login-title">
+        <div className={styles.card}>
           <h2 id="login-title">Welcome back</h2>
           <p>Sign in to your admin, trainer, or trainee workspace with your Fiona account.</p>
           <form className={styles.form} action="/api/auth/login" method="get">
@@ -72,23 +55,23 @@ export default function LoginPage() {
               fullWidth
               size="md"
               className={styles.primary}
-              rightIcon={<IconArrowRight size={18} />}
+              rightIcon={<IconArrowRight size={15} aria-hidden />}
             >
               Continue to sign in
             </Button>
-            <p>
-              You’ll enter your password on the secure sign-in page. Your account determines which
-              workspace opens.
-            </p>
           </form>
+          <p className={styles.hint}>
+            You’ll enter your password on the secure sign-in page. Your account determines which
+            workspace opens.
+          </p>
           <p className={styles.contact}>
             Don&apos;t have an account yet?{' '}
             <a href={account.contactPage} target="_blank" rel="noreferrer">
               Contact Fiona Admissions
             </a>
           </p>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

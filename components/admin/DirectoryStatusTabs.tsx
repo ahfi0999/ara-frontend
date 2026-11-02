@@ -1,6 +1,7 @@
-import { Badge, Button, Group } from '@mantine/core';
 import type { UserStatus } from '../../types/backend';
+import styles from './People.module.css';
 
+/** Pill status tabs with counts: navy for the selected status. */
 export default function DirectoryStatusTabs({
   rows,
   value,
@@ -20,27 +21,27 @@ export default function DirectoryStatusTabs({
     'Blocked',
   ];
   return (
-    <Group role="group" aria-label="Directory status" spacing="xs">
+    <div role="group" aria-label="Directory status" className={styles.tabs}>
       {statuses.map((status) => {
         const key = status === 'All' ? '' : status;
         const count = key ? rows.filter((row) => row.status === key).length : rows.length;
+        const active = value === key;
         return (
-          <Button
+          <button
             key={status}
-            variant={value === key ? 'filled' : 'light'}
-            color={status === 'Inactive' ? 'gray' : status === 'Blocked' ? 'red' : 'blue'}
-            aria-pressed={value === key}
+            type="button"
+            className={`${styles.tab} ${active ? styles.tabActive : ''}`}
+            aria-pressed={active}
             onClick={() => onChange(key)}
-            rightIcon={
-              <Badge variant="white" size="sm">
-                {count}
-              </Badge>
-            }
           >
-            {status}
-          </Button>
+            <span>{status}</span>
+            {/* Not inline, so screen readers announce "Active 3" rather than "Active3". */}
+            <span className={styles.count} style={{ display: 'inline-grid' }}>
+              {count}
+            </span>
+          </button>
         );
       })}
-    </Group>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import Logo from './Logo';
 import LearnerNotifications from './LearnerNotifications';
 import useGlassHeader from './ui/useGlassHeader';
 import SlidingDock from './ui/SlidingDock';
+import { profilePicture } from '../lib/avatar';
 import styles from '../styles/admin-shell.module.css';
 import learnerStyles from '../styles/learner-typography.module.css';
 
@@ -19,6 +20,13 @@ interface FionaLayoutProps {
   children: ReactNode;
   title?: string;
   subtitle?: string;
+  /** Small uppercase label above the title. */
+  eyebrow?: string;
+  /** Inner pages: back button target when the user has no previous page. */
+  back?: { href: string; label: string };
+  breadcrumbs?: { title: string; href: string }[];
+  /** Page actions shown at the right of the title. */
+  actions?: ReactNode;
 }
 
 /**
@@ -26,7 +34,7 @@ interface FionaLayoutProps {
  * as the admin portal. Destinations, the admin-portal shortcut and the account
  * menu are unchanged; only their presentation moved from a sidebar to the top bar.
  */
-export default function FionaLayout({ children, title, subtitle }: FionaLayoutProps) {
+export default function FionaLayout({ children, title, subtitle, eyebrow, back, breadcrumbs, actions }: FionaLayoutProps) {
   const header = useGlassHeader();
   const rabc = useRABC();
   const canSeeAdminPortal = rabc.check('admin:dashboards');
@@ -37,7 +45,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
   // Identity comes from the Auth0 session, never a placeholder person.
   const displayName = user?.name ?? user?.nickname ?? user?.email ?? '';
   const displayEmail = user?.email ?? '';
-  const avatarSrc = user?.picture ?? null;
+  const avatarSrc = profilePicture(user?.picture);
 
   const portalHome = getPortalHome(rabc.permissions);
   const staffPortal =
@@ -68,7 +76,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       </a>
       <header ref={header} className={styles.topBar}>
         <span className={styles.brand}>
-          <Logo width={144} height={72} />
+          <Logo width={92} height={46} />
         </span>
         <SlidingDock className={styles.dock} route={router.pathname} label="Portal navigation">
           <nav aria-label="Main Menu" className={styles.dockInline}>
@@ -129,7 +137,7 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
                   size={44}
                   styles={{
                     placeholder: {
-                      background: 'var(--ui-signal)',
+                      background: 'var(--ui-primary)',
                       color: '#ffffff',
                       fontWeight: 600,
                     },
@@ -184,7 +192,9 @@ export default function FionaLayout({ children, title, subtitle }: FionaLayoutPr
       <div id="portal-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
         <NavigationLoading scrollId="portal-content">
         <div className={styles.content} key={router.asPath.split('?')[0]}>
-          {title && <PageHeader title={title} subtitle={subtitle} />}
+          {(title || back) && (
+            <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} breadcrumbs={breadcrumbs} actions={actions} />
+          )}
           {children}
         </div>
         </NavigationLoading>

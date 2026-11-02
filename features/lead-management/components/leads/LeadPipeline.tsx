@@ -1,20 +1,11 @@
 'use client';
 import { useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Alert, Button, Group, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { createLeadTask, updateLeadTask } from '../../lib/api';
 import type { LeadTask } from '../../lib/types';
 import { LeadModal, LeadSelect } from './LeadControls';
+import ui from '../../../../components/admin/comms/workspace.module.css';
+import styles from './SimpleLeads.module.css';
 
 export const pipelineStages = [
   { value: 'new', label: 'New' },
@@ -37,17 +28,32 @@ export function followUpState(dueAt: string, now = new Date()) {
   if (due.getTime() < now.getTime()) return 'Overdue';
   return due.toDateString() === now.toDateString() ? 'Due today' : 'Upcoming';
 }
+/** "30 Oct 2026, 11:00" for display only. */
+export function formatDateTime(value: string) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return value;
+  return date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+const TASK_TONES: Record<string, string> = { done: 'green', cancelled: 'red', open: 'navy' };
 export function FollowUpBadge({ task }: { task: LeadTask }) {
   const state = followUpState(task.dueAt);
   return (
-    <Stack spacing={4}>
-      <Badge color={state === 'Overdue' ? 'red' : state === 'Due today' ? 'orange' : 'blue'}>
+    <Stack spacing={4} align="flex-start">
+      <span
+        className={ui.pill}
+        data-tone={state === 'Overdue' ? 'red' : state === 'Due today' ? 'amber' : 'navy'}
+      >
         {state}
-      </Badge>
-      <Text size="xs">{new Date(task.dueAt).toLocaleString()}</Text>
-      <Text size="xs" color="dimmed">
-        {task.assigneeName || 'Unassigned'}
-      </Text>
+      </span>
+      <span className={ui.cellSub}>
+        {formatDateTime(task.dueAt)} · {task.assigneeName || 'Unassigned'}
+      </span>
     </Stack>
   );
 }
@@ -134,8 +140,8 @@ export default function LeadPipeline({
               void action(() => savePipeline(lead.id, heat, status), 'Pipeline saved.');
             }}
           >
-            <Stack>
-              <Group grow>
+            <Stack className={ui.tile}>
+              <Group grow align="flex-end">
                 <LeadSelect
                   label="Interest level"
                   required
@@ -163,9 +169,11 @@ export default function LeadPipeline({
                 Use Enroll on the lead to create the trainee link. Interest level is separate from
                 the pipeline stage.
               </Text>
-              <Button type="submit" disabled={busy}>
-                Save pipeline
-              </Button>
+              <Group position="right">
+                <Button type="submit" disabled={busy}>
+                  Save pipeline
+                </Button>
+              </Group>
             </Stack>
           </form>
         )}
@@ -196,7 +204,7 @@ export default function LeadPipeline({
             }}
           >
             <Stack>
-              <Title order={4}>
+              <Title order={4} className={styles.sectionTitle}>
                 {editing ? 'Reschedule follow-up' : 'Schedule next follow-up'}
               </Title>
               <TextInput
@@ -228,7 +236,7 @@ export default function LeadPipeline({
                 value={notes}
                 onChange={(e) => setNotes(e.currentTarget.value)}
               />
-              <Group>
+              <Group position="right">
                 <Button type="submit" disabled={busy}>
                   {editing ? 'Save follow-up' : 'Schedule follow-up'}
                 </Button>
@@ -249,19 +257,23 @@ export default function LeadPipeline({
             </Stack>
           </form>
         )}
-        <Title order={4}>Follow-up history</Title>
+        <Title order={4} className={styles.sectionTitle}>
+          Follow-up history
+        </Title>
         {!tasks.length && <Text color="dimmed">No follow-ups scheduled yet.</Text>}
         {tasks.map((task) => (
-          <Paper key={task.id} withBorder p="md" radius="md">
+          <div key={task.id} className={ui.tile}>
             <Stack spacing="xs">
               <Group position="apart">
-                <Text weight={500}>{task.title}</Text>
-                <Badge>{task.status}</Badge>
+                <span className={ui.cellTitle}>{task.title}</span>
+                <span className={ui.pill} data-tone={TASK_TONES[task.status]}>
+                  {task.status[0].toUpperCase() + task.status.slice(1)}
+                </span>
               </Group>
               {task.status === 'open' ? (
                 <FollowUpBadge task={task} />
               ) : (
-                <Text size="xs">{new Date(task.dueAt).toLocaleString()}</Text>
+                <span className={ui.cellSub}>{formatDateTime(task.dueAt)}</span>
               )}
               {task.notes && (
                 <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
@@ -269,9 +281,10 @@ export default function LeadPipeline({
                 </Text>
               )}
               {task.status === 'open' && (
-                <Group>
+                <Group spacing="xs">
                   <Button
                     compact
+                    variant="default"
                     disabled={busy}
                     onClick={() =>
                       void action(
@@ -304,7 +317,7 @@ export default function LeadPipeline({
                 </Group>
               )}
             </Stack>
-          </Paper>
+          </div>
         ))}
       </Stack>
     </LeadModal>

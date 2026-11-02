@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ActionIcon, Alert, Badge, Button, Group, Stack, Text } from '@mantine/core';
-import { Bell, RefreshCw, X } from 'lucide-react';
+import { ActionIcon } from '@mantine/core';
+import { Bell, Check, RefreshCw, X } from 'lucide-react';
+import styles from './Notifications.module.css';
 
 type Item = { label: string; detail: string; href: string };
 type GroupData = { title: string; count: number; items: Item[] };
@@ -29,7 +30,10 @@ export default function AdminNotifications() {
       if (!anchor) return;
       dialog.style.top = `${Math.min(anchor.bottom + 8, window.innerHeight - 80)}px`;
       const width = Math.min(380, window.innerWidth - 24);
-      dialog.style.right = `${Math.min(window.innerWidth - width - 12, Math.max(12, window.innerWidth - anchor.right))}px`;
+      dialog.style.right = `${Math.min(
+        window.innerWidth - width - 12,
+        Math.max(12, window.innerWidth - anchor.right)
+      )}px`;
       dialog.style.maxHeight = `${Math.max(60, window.innerHeight - anchor.bottom - 20)}px`;
     };
     position();
@@ -74,6 +78,11 @@ export default function AdminNotifications() {
       : []),
   ];
   const total = groups.reduce((sum, group) => sum + group.count, 0);
+  // Panel sections: every LMS group, plus lead follow-ups (or a note when they cannot load).
+  const sections: (GroupData & { unavailable?: boolean })[] = [
+    ...groups,
+    ...(crm.isError ? [{ title: 'Overdue lead follow-ups', count: 0, items: [], unavailable: true }] : []),
+  ];
   const loading = lms.isLoading || crm.isLoading;
   const failed = lms.isError || crm.isError;
   const refresh = () => {
@@ -91,32 +100,21 @@ export default function AdminNotifications() {
         size={44}
         radius="xl"
         variant="default"
+        className={styles.trigger}
         onClick={() => setOpened((value) => !value)}
-        sx={{
-          position: 'relative',
-          background: '#fff',
-          borderColor: 'rgba(17,19,34,.12)',
-          color: '#4a5068',
-        }}
       >
         <Bell size={19} aria-hidden />
         {total > 0 && (
-          <Badge
-            size="xs"
-            color="red"
-            variant="filled"
-            aria-hidden
-            sx={{ position: 'absolute', right: -5, top: -4, pointerEvents: 'none' }}
-          >
+          <span className={styles.count} aria-hidden>
             {total > 99 ? '99+' : total}
-          </Badge>
+          </span>
         )}
       </ActionIcon>
       <dialog
         ref={dialogRef}
         id={dialogId}
         aria-label="Notifications"
-        className="admin-notifications-dialog"
+        className={styles.panel}
         onCancel={(event) => {
           event.preventDefault();
           setOpened(false);
@@ -132,108 +130,91 @@ export default function AdminNotifications() {
           )
             setOpened(false);
         }}
-        style={{
-          position: 'fixed',
-          left: 'auto',
-          bottom: 'auto',
-          margin: 0,
-          width: 380,
-          boxSizing: 'border-box',
-          maxWidth: 'calc(100vw - 24px)',
-          overflowY: 'auto',
-          padding: 16,
-          border: '1px solid #e5e7eb',
-          borderRadius: 16,
-          background: '#fff',
-          color: '#172b3a',
-          boxShadow: '0 12px 36px rgba(17,19,34,.16)',
-        }}
       >
-        <style>{'.admin-notifications-dialog::backdrop { background: transparent; }'}</style>
-        <Group position="apart" mb="xs">
-          <Text weight={600}>Notifications</Text>
-          <Group spacing={4}>
+        <div className={styles.head}>
+          <div>
+            <h2>Notifications</h2>
+            <p>Current items needing attention. Updates every minute.</p>
+          </div>
+          <div className={styles.headActions}>
             <ActionIcon
               aria-label="Refresh notifications"
+              radius="xl"
+              className={styles.roundButton}
               onClick={refresh}
               loading={lms.isFetching || crm.isFetching}
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={15} />
             </ActionIcon>
-            <ActionIcon aria-label="Close notifications" onClick={() => setOpened(false)}>
-              <X size={18} />
+            <ActionIcon
+              aria-label="Close notifications"
+              radius="xl"
+              className={styles.roundButton}
+              onClick={() => setOpened(false)}
+            >
+              <X size={16} />
             </ActionIcon>
-          </Group>
-        </Group>
-        <Text size="xs" color="dimmed" mb="md">
-          Current items needing attention. Updates every minute.
-        </Text>
+          </div>
+        </div>
         {loading && (
-          <Text role="status" size="sm">
+          <p role="status" className={styles.status}>
             Loading notifications…
-          </Text>
+          </p>
         )}
-        {failed && (
-          <Alert color="orange" role="alert" mb="sm">
-            {lms.isError ? 'LMS alerts could not load. ' : ''}
-            {crm.isError ? 'Lead follow-ups could not load. ' : ''}
-            <Button variant="subtle" size="xs" onClick={refresh}>
+        {lms.isError && (
+          <div role="alert" className={styles.alert}>
+            LMS alerts could not load.
+            <br />
+            <button type="button" onClick={refresh}>
               Retry notifications
-            </Button>
-          </Alert>
+            </button>
+          </div>
         )}
-        {!loading && !failed && total === 0 && (
-          <Stack align="center" spacing="xs" py="xl">
-            <Bell size={28} color="#7c8498" aria-hidden />
-            <Text weight={500}>You're all caught up</Text>
-            <Text size="sm" color="dimmed" align="center">
-              No upcoming deadlines or follow-ups need attention.
-            </Text>
-          </Stack>
-        )}
-        <Stack spacing="md">
-          {groups
-            .filter((group) => group.count > 0)
-            .map((group) => (
-              <section key={group.title} aria-label={group.title}>
-                <Group position="apart" mb="xs">
-                  <Text size="sm" weight={600}>
-                    {group.title}
-                  </Text>
-                  <Badge size="sm">{group.count}</Badge>
-                </Group>
-                <Stack spacing={6}>
-                  {group.items.map((item, index) => (
-                    <Link
-                      key={`${item.href}-${index}`}
-                      href={item.href}
-                      onClick={() => setOpened(false)}
-                      style={{
-                        display: 'block',
-                        padding: '10px 12px',
-                        borderRadius: 10,
-                        background: '#f5f6fa',
-                        color: '#172b3a',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <Text size="sm" weight={500}>
-                        {item.label}
-                      </Text>
-                      <Text size="xs" color="dimmed">
-                        {item.detail}
-                      </Text>
-                    </Link>
-                  ))}
-                </Stack>
-                {group.count > group.items.length && (
-                  <Text size="xs" color="dimmed" mt={6}>
-                    Showing {group.items.length} of {group.count}.
-                  </Text>
-                )}
-              </section>
-            ))}
-        </Stack>
+        {/* Every group keeps its place, so the panel reads the same with or without items. */}
+        {!loading &&
+          sections.map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              <div className={styles.groupHead}>
+                {group.title}
+                <span className={styles.groupCount}>{group.unavailable ? '–' : group.count}</span>
+              </div>
+              {group.unavailable ? (
+                <p role="alert" className={styles.groupNote}>
+                  Could not load right now.{' '}
+                  <button type="button" onClick={refresh}>
+                    Retry
+                  </button>
+                </p>
+              ) : (
+                group.count === 0 && (
+                  <p className={styles.groupNote}>
+                    <Check size={14} aria-hidden /> Nothing right now
+                  </p>
+                )
+              )}
+              {group.items.map((item, index) => (
+                <Link
+                  key={`${item.href}-${index}`}
+                  href={item.href}
+                  className={styles.item}
+                  onClick={() => setOpened(false)}
+                >
+                  <span className={styles.itemIcon} aria-hidden>
+                    <Bell size={17} />
+                  </span>
+                  <span>
+                    <strong>{item.label}</strong>
+                    <small>{item.detail}</small>
+                  </span>
+                </Link>
+              ))}
+              {group.count > group.items.length && (
+                <p className={styles.more}>
+                  Showing {group.items.length} of {group.count}.
+                </p>
+              )}
+            </section>
+          ))}
       </dialog>
     </>
   );

@@ -1,27 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { confirmAction } from '../../lib/confirm-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Badge,
-  Box,
   Button,
   Group,
-  Loader,
   Modal,
-  Paper,
   Select,
-  SimpleGrid,
   Stack,
-  Table,
   Text,
   TextInput,
   Textarea,
-  Title,
 } from '@mantine/core';
 import TraineeProfileFields, { emptyProfile, type TraineeProfile } from './TraineeProfileFields';
 import AssignmentWarnings from './AssignmentWarnings';
 import UserActivity from './UserActivity';
+import WelcomeCard from '../ui/WelcomeCard';
+import { DataTable, StatusBadge } from '../ui/Patterns';
+import { initials } from './PersonAvatar';
+import { formatDay } from './format-date';
+import styles from './People.module.css';
+import { DIALOG_WIDTH, confirmDanger, dialogClassNames, fieldsClass } from './admin-dialog';
+import { ChevronDown } from 'lucide-react';
+import LoadingSkeleton from '../ui/LoadingSkeleton';
 
 type Enrollment = {
   id: number;
@@ -57,7 +59,7 @@ export type TraineeManagementData = {
     revokedAt: string | null;
   }[];
 };
-const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : 'No expiry set');
+const dateLabel = (value: string | null) => (value ? formatDay(value) : 'No expiry set');
 export function renewalDate(value: string | null) {
   const now = new Date();
   const start = value && new Date(value) > now ? new Date(value) : now;
@@ -85,9 +87,11 @@ async function request(path: string, method = 'GET', body?: unknown, signal?: Ab
 function ManagementForm({
   data,
   refresh,
+  onDirtyChange,
 }: {
   data: TraineeManagementData;
   refresh: () => Promise<unknown>;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [profile, setProfile] = useState(data.profile || { ...emptyProfile });
   const [course, setCourse] = useState<string | null>(null);
@@ -104,6 +108,17 @@ function ManagementForm({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const userId = data.user.id;
+  // Unsaved edits in any of the forms below (the page warns before leaving).
+  const dirty =
+    !pending &&
+    (JSON.stringify(profile) !== JSON.stringify(data.profile || { ...emptyProfile }) ||
+      Boolean(course) ||
+      Boolean(holdReason.trim()) ||
+      Boolean(action && reason.trim()));
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const batchOptions = (id: number) =>
     data.batches
       .filter((b) => b.trainingProgramId === id)
@@ -132,31 +147,34 @@ function ManagementForm({
     }
   }
   return (
-    <Stack spacing="lg">
-      <Paper radius="lg" p="lg" withBorder shadow="xs">
-        <Group position="apart">
-          <Box>
-            <Title order={3}>{data.user.name}</Title>
-            <Text color="dimmed">{data.user.email}</Text>
-          </Box>
-          <Badge size="lg">{data.user.traineeId || 'ID assigned on save'}</Badge>
-        </Group>
-        <Text size="sm" mt="sm">
-          Access dates use UTC. Expiry is exclusive: access stops at 00:00 UTC on the displayed
-          expiry date.
-        </Text>
-        {data.user.blocked && (
-          <Alert color="red" mt="sm">
-            This identity is blocked. Renewing a course does not remove an identity block. Use the
-            trainee directory to unblock it after review.
-          </Alert>
-        )}
-        {data.manualHold && (
-          <Alert color="orange" mt="sm">
-            Access is on manual hold: {data.holdReason}
-          </Alert>
-        )}
-      </Paper>
+    <Stack spacing={24} className={fieldsClass}>
+      <WelcomeCard aria-label="Trainee">
+        <div className={styles.welcomeRow}>
+          <span className={styles.welcomeAvatar} aria-hidden="true">
+            {initials(data.user.name)}
+          </span>
+          <div>
+            <h2>{data.user.name}</h2>
+            <p>
+              {data.user.email}
+              <span className={styles.welcomePill}>
+                {data.user.traineeId || 'ID assigned on save'}
+              </span>
+            </p>
+            <p className={styles.welcomeNote}>
+              Access dates use UTC. Expiry is exclusive: access stops at 00:00 UTC on the displayed
+              expiry date.
+            </p>
+          </div>
+        </div>
+      </WelcomeCard>
+      {data.user.blocked && (
+        <Alert color="red">
+          This identity is blocked. Renewing a course does not remove an identity block. Use the
+          trainee directory to unblock it after review.
+        </Alert>
+      )}
+      {data.manualHold && <Alert color="orange">Access is on manual hold: {data.holdReason}</Alert>}
       {error && (
         <Alert color="red" role="alert">
           {error}
@@ -167,184 +185,181 @@ function ManagementForm({
           {message}
         </Alert>
       )}
-      <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-        <Paper radius="lg" p="lg" withBorder>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void mutate('/profile', 'PUT', { profile });
+      <form
+        className={styles.card}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void mutate('/profile', 'PUT', { profile });
+        }}
+      >
+        <h2 className={styles.cardTitle} style={{ marginBottom: 18 }}>
+          Trainee profile
+        </h2>
+        {!data.profile && (
+          <Text size="sm" color="orange" mb="md">
+            Complete the required profile details. Existing trainee IDs are preserved.
+          </Text>
+        )}
+        <TraineeProfileFields value={profile} onChange={setProfile} hideLegend />
+        <div className={styles.formActions}>
+          <Button type="submit" loading={pending}>
+            Save profile
+          </Button>
+        </div>
+      </form>
+      <form
+        className={styles.card}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void mutate('/enrollments', 'POST', {
+            trainingProgramId: Number(course),
+            trainingBatchId: batch ? Number(batch) : null,
+            enrolledOn,
+          });
+        }}
+      >
+        <h2 className={styles.cardTitle}>Assign a course</h2>
+        <p className={styles.cardSub} style={{ marginBottom: 18 }}>
+          New enrollments receive six calendar months of access. Each batch belongs to one course.
+        </p>
+        <div className={styles.formGrid}>
+          <Select
+            required
+            searchable
+            label="Course"
+            placeholder="Choose a course"
+            rightSection={<ChevronDown size={16} aria-hidden />}
+            styles={{ rightSection: { pointerEvents: 'none', color: 'var(--ui-muted)' } }}
+            value={course}
+            data={data.courses
+              .filter((c) => !data.enrollments.some((e) => e.trainingProgramId === c.id))
+              .map((c) => ({ value: String(c.id), label: c.title }))}
+            onChange={(v) => {
+              setCourse(v);
+              setBatch(null);
             }}
-          >
-            <Stack>
-              <Title order={4}>Trainee profile</Title>
-              {!data.profile && (
-                <Text size="sm" color="orange">
-                  Complete the required profile details. Existing trainee IDs are preserved.
-                </Text>
-              )}
-              <TraineeProfileFields value={profile} onChange={setProfile} />
-              <Button type="submit" loading={pending}>
-                Save profile
-              </Button>
-            </Stack>
-          </form>
-        </Paper>
-        <Paper radius="lg" p="lg" withBorder>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void mutate('/enrollments', 'POST', {
-                trainingProgramId: Number(course),
-                trainingBatchId: batch ? Number(batch) : null,
-                enrolledOn,
-              });
-            }}
-          >
-            <Stack>
-              <Title order={4}>Assign a course</Title>
-              <Text size="sm" color="dimmed">
-                New enrollments receive six calendar months of access. Each batch belongs to one
-                course.
-              </Text>
-              <Select
-                required
-                searchable
-                label="Course"
-                placeholder="Choose a course"
-                value={course}
-                data={data.courses
-                  .filter((c) => !data.enrollments.some((e) => e.trainingProgramId === c.id))
-                  .map((c) => ({ value: String(c.id), label: c.title }))}
-                onChange={(v) => {
-                  setCourse(v);
-                  setBatch(null);
-                }}
-              />
-              <Select
-                clearable
-                searchable
-                disabled={!course}
-                label="Batch (optional)"
-                placeholder="No batch"
-                value={batch}
-                data={batchOptions(Number(course))}
-                onChange={setBatch}
-              />
-              <TextInput
-                required
-                type="date"
-                label="Enrollment date (UTC)"
-                max={new Date().toISOString().slice(0, 10)}
-                value={enrolledOn}
-                onChange={(e) => setEnrolledOn(e.currentTarget.value)}
-              />
-              {batch && (
-                <AssignmentWarnings
-                  preview={{ userId, role: 'trainee', trainingBatchIds: [Number(batch)] }}
-                />
-              )}
-              <Button type="submit" disabled={!course} loading={pending}>
-                Enroll trainee
-              </Button>
-            </Stack>
-          </form>
-        </Paper>
-      </SimpleGrid>
-      <Paper radius="lg" p="lg" withBorder>
-        <Title order={4} mb="md">
+          />
+          <Select
+            clearable
+            searchable
+            disabled={!course}
+            label="Batch (optional)"
+            placeholder="No batch"
+            value={batch}
+            data={batchOptions(Number(course))}
+            onChange={setBatch}
+          />
+          <TextInput
+            required
+            type="date"
+            label="Enrollment date (UTC)"
+            max={new Date().toISOString().slice(0, 10)}
+            value={enrolledOn}
+            onChange={(e) => setEnrolledOn(e.currentTarget.value)}
+          />
+        </div>
+        {batch && (
+          <div style={{ marginTop: 18 }}>
+            <AssignmentWarnings
+              preview={{ userId, role: 'trainee', trainingBatchIds: [Number(batch)] }}
+            />
+          </div>
+        )}
+        <div className={styles.formActions}>
+          <Button type="submit" disabled={!course} loading={pending}>
+            Enroll trainee
+          </Button>
+        </div>
+      </form>
+      <section className={styles.card}>
+        <h2 className={styles.cardTitle} style={{ marginBottom: 14 }}>
           Course access &amp; renewals
-        </Title>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table verticalSpacing="md">
-            <thead>
-              <tr>
-                <th>Course / Batch</th>
-                <th>Enrolled (UTC)</th>
-                <th>Expiry (UTC)</th>
-                <th>Access</th>
-                <th>Progress</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.enrollments.map((enrollment) => (
-                <tr key={enrollment.id}>
-                  <td>
-                    <Text weight={600}>{enrollment.title}</Text>
-                    <Text size="xs" color="dimmed">
-                      {enrollment.batchName || 'No batch assigned'}
-                    </Text>
-                  </td>
-                  <td>{dateLabel(enrollment.enrolledAt)}</td>
-                  <td>{dateLabel(enrollment.expiresAt)}</td>
-                  <td>
-                    <Badge
-                      color={
-                        data.user.blocked || enrollment.accessStatus === 'Expired'
-                          ? 'red'
-                          : data.manualHold
-                          ? 'orange'
-                          : 'blue'
+        </h2>
+        <DataTable label="Enrollment access and renewals" verticalSpacing="md">
+          <thead>
+            <tr>
+              <th>Course / Batch</th>
+              <th>Enrolled (UTC)</th>
+              <th>Expiry (UTC)</th>
+              <th>Access</th>
+              <th>Progress</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.enrollments.map((enrollment) => (
+              <tr key={enrollment.id}>
+                <td>
+                  <div className={styles.cellTitle}>{enrollment.title}</div>
+                  <div className={styles.cellSub}>
+                    {enrollment.batchName || 'No batch assigned'}
+                  </div>
+                </td>
+                <td>{dateLabel(enrollment.enrolledAt)}</td>
+                <td>{dateLabel(enrollment.expiresAt)}</td>
+                <td>
+                  {data.user.blocked ? (
+                    <StatusBadge status="Blocked" />
+                  ) : data.manualHold ? (
+                    <Badge color="orange">On hold</Badge>
+                  ) : enrollment.accessStatus === 'Expired' ? (
+                    <Badge color="red">Expired</Badge>
+                  ) : (
+                    <StatusBadge status={enrollment.accessStatus} />
+                  )}
+                </td>
+                <td>{enrollment.progressPct}%</td>
+                <td>
+                  <Group spacing="xs" noWrap position="right">
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className={styles.btnSm}
+                      disabled={
+                        pending ||
+                        (!enrollment.expiresAt &&
+                          ['Active', 'Completed'].includes(enrollment.accessStatus))
                       }
+                      onClick={() => {
+                        setAction({ kind: 'renew', enrollment });
+                        setExpiresOn(renewalDate(enrollment.expiresAt));
+                        setReason('');
+                      }}
                     >
-                      {data.user.blocked
-                        ? 'Blocked'
-                        : data.manualHold
-                        ? 'On hold'
-                        : enrollment.accessStatus}
-                    </Badge>
-                  </td>
-                  <td>{enrollment.progressPct}%</td>
-                  <td>
-                    <Group spacing="xs" noWrap>
-                      <Button
-                        size="xs"
-                        variant="light"
-                        disabled={
-                          pending ||
-                          (!enrollment.expiresAt &&
-                            ['Active', 'Completed'].includes(enrollment.accessStatus))
-                        }
-                        onClick={() => {
-                          setAction({ kind: 'renew', enrollment });
-                          setExpiresOn(renewalDate(enrollment.expiresAt));
-                          setReason('');
-                        }}
-                      >
-                        Renew
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        disabled={pending}
-                        onClick={() => {
-                          setAction({ kind: 'batch', enrollment });
-                          setNextBatch(
-                            enrollment.trainingBatchId ? String(enrollment.trainingBatchId) : null
-                          );
-                          setReason('');
-                        }}
-                      >
-                        Change batch
-                      </Button>
-                    </Group>
-                  </td>
-                </tr>
-              ))}
-              {!data.enrollments.length && (
-                <tr>
-                  <td colSpan={6}>
-                    <Text align="center" color="dimmed">
-                      No course enrollments yet.
-                    </Text>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </Table>
-        </Box>
-      </Paper>
-      <Paper radius="lg" p="lg" withBorder>
+                      Renew
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className={styles.btnSm}
+                      disabled={pending}
+                      onClick={() => {
+                        setAction({ kind: 'batch', enrollment });
+                        setNextBatch(
+                          enrollment.trainingBatchId ? String(enrollment.trainingBatchId) : null
+                        );
+                        setReason('');
+                      }}
+                    >
+                      Change batch
+                    </Button>
+                  </Group>
+                </td>
+              </tr>
+            ))}
+            {!data.enrollments.length && (
+              <tr>
+                <td colSpan={6}>
+                  <Text align="center" color="dimmed">
+                    No course enrollments yet.
+                  </Text>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </DataTable>
+      </section>
+      <section className={styles.card} aria-label="Manual access hold">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -358,12 +373,14 @@ function ManagementForm({
               void mutate('/hold', 'PUT', { manualHold: !data.manualHold, reason: holdReason });
           }}
         >
-          <Stack>
-            <Title order={4}>Manual access hold</Title>
-            <Text size="sm" color="dimmed">
-              Use after reviewing a missed payment or another access issue. No automatic payment
-              blocking is enabled. Removing a hold does not renew expired courses.
-            </Text>
+          <Stack spacing="md">
+            <div>
+              <h2 className={styles.cardTitle}>Manual access hold</h2>
+              <p className={styles.cardSub}>
+                Use after reviewing a missed payment or another access issue. No automatic payment
+                blocking is enabled. Removing a hold does not renew expired courses.
+              </p>
+            </div>
             <Textarea
               required
               minLength={3}
@@ -371,12 +388,14 @@ function ManagementForm({
               label="Reason for access change"
               value={holdReason}
               onChange={(e) => setHoldReason(e.currentTarget.value)}
+              autosize
+              minRows={3}
             />
-            <Group>
+            <Group position="right">
               <Button
                 type="submit"
-                color={data.manualHold ? 'teal' : 'orange'}
-                variant="light"
+                color={data.manualHold ? 'teal' : 'red'}
+                className={data.manualHold ? undefined : confirmDanger}
                 loading={pending}
               >
                 {data.manualHold ? 'Remove hold' : 'Place on hold'}
@@ -384,8 +403,10 @@ function ManagementForm({
             </Group>
           </Stack>
         </form>
-      </Paper>
-      <UserActivity userId={userId} />
+      </section>
+      <div className={styles.activityCard}>
+        <UserActivity userId={userId} />
+      </div>
       <Modal
         opened={!!action}
         onClose={() => {
@@ -393,6 +414,8 @@ function ManagementForm({
         }}
         title={action?.kind === 'renew' ? 'Renew course access' : 'Change batch'}
         centered
+        size={DIALOG_WIDTH}
+        classNames={dialogClassNames}
       >
         {action && (
           <form
@@ -443,6 +466,8 @@ function ManagementForm({
                 minLength={3}
                 maxLength={500}
                 label="Reason"
+                minRows={3}
+                autosize
                 value={reason}
                 onChange={(e) => setReason(e.currentTarget.value)}
               />
@@ -456,9 +481,14 @@ function ManagementForm({
                   }}
                 />
               )}
-              <Button type="submit" loading={pending}>
-                Confirm {action.kind === 'renew' ? 'renewal' : 'batch change'}
-              </Button>
+              <Group position="right" spacing={10} mt={16}>
+                <Button variant="default" disabled={pending} onClick={() => setAction(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" loading={pending}>
+                  Confirm {action.kind === 'renew' ? 'renewal' : 'batch change'}
+                </Button>
+              </Group>
             </Stack>
           </form>
         )}
@@ -467,7 +497,14 @@ function ManagementForm({
   );
 }
 
-export default function TraineeManagement({ email }: { email: string }) {
+export default function TraineeManagement({
+  email,
+  onDirtyChange,
+}: {
+  email: string;
+  /** Called with whether any of the forms has unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const client = useQueryClient();
   const query = useQuery<TraineeManagementData>({
     queryKey: ['trainee-management', email],
@@ -475,7 +512,7 @@ export default function TraineeManagement({ email }: { email: string }) {
     queryFn: ({ signal }) =>
       request(`?${new URLSearchParams({ email })}`, 'GET', undefined, signal),
   });
-  if (query.isLoading) return <Loader aria-label="Loading trainee" />;
+  if (query.isLoading) return <LoadingSkeleton label="Loading trainee" detail />;
   if (query.isError || !query.data)
     return (
       <Alert color="red" role="alert">
@@ -489,6 +526,7 @@ export default function TraineeManagement({ email }: { email: string }) {
     <ManagementForm
       key={query.data.user.id}
       data={query.data}
+      onDirtyChange={onDirtyChange}
       refresh={() =>
         Promise.all(
           [

@@ -1,0 +1,141 @@
+/* Navy welcome card with a slowly moving decoration on the right. */
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 40px 44px;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-primary);
+  color: #ffffff;
+}
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+.art {
+  position: absolute;
+  inset: 0 0 0 45%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.art > span {
+  position: absolute;
+  transition: translate 0.6s var(--ui-ease-out);
+}
+.glow {
+  right: -6%;
+  top: -40%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(47 92 255 / 55%), rgb(47 92 255 / 0%) 65%);
+  filter: blur(10px);
+  animation: breathe 9s ease-in-out infinite;
+}
+.dots {
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 28%) 1.2px, transparent 1.4px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(100deg, transparent 5%, #000 55%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(100deg, transparent 5%, #000 55%, #000 80%, transparent 100%);
+  animation: dotsFlow 40s linear infinite;
+}
+.ringOuter,
+.ringInner,
+.orbitOuter,
+.orbitInner {
+  top: 50%;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.ringOuter,
+.orbitOuter {
+  width: 260px;
+  height: 260px;
+  right: 12%;
+}
+.ringInner,
+.orbitInner {
+  width: 150px;
+  height: 150px;
+  right: 21%;
+}
+.ringOuter {
+  border: 1.5px solid rgb(255 255 255 / 14%);
+  animation: drift 14s ease-in-out infinite;
+}
+.ringInner {
+  border: 1.5px solid rgb(255 255 255 / 22%);
+  animation: ringPulse 5s ease-in-out infinite;
+}
+.orbitInner {
+  animation: orbit 14s linear infinite;
+}
+.orbitOuter {
+  animation: orbit 26s linear infinite reverse;
+}
+.orbitInner i,
+.orbitOuter i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.orbitInner i {
+  width: 11px;
+  height: 11px;
+  background: var(--ui-signal);
+  box-shadow: 0 0 0 6px rgb(255 51 71 / 20%), 0 0 18px rgb(255 51 71 / 60%);
+}
+.orbitOuter i {
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 12%), 0 0 14px rgb(255 255 255 / 50%);
+}
+.bar {
+  right: 18%;
+  bottom: 18%;
+  width: 46px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--ui-signal);
+  animation: barBreathe 4s ease-in-out infinite;
+}
+
+@keyframes orbit {
+  from { transform: translateY(-50%) rotate(0deg); }
+  to { transform: translateY(-50%) rotate(360deg); }
+}
+@keyframes drift {
+  0%, 100% { transform: translateY(-50%) rotate(0deg); }
+  50% { transform: translateY(-53%) rotate(8deg); }
+}
+@keyframes ringPulse {
+  0%, 100% { transform: translateY(-50%) scale(1); border-color: rgb(255 255 255 / 22%); }
+  50% { transform: translateY(-50%) scale(1.06); border-color: rgb(255 255 255 / 34%); }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes dotsFlow {
+  from { background-position: 0 0; }
+  to { background-position: 180px 90px; }
+}
+@keyframes barBreathe {
+  0%, 100% { width: 46px; opacity: 1; }
+  50% { width: 72px; opacity: 0.75; }
+}
+
+@media (max-width: 760px) {
+  .card { padding: 28px 24px; }
+  .art { inset: 0 0 0 30%; opacity: 0.6; }
+  .orbitInner, .orbitOuter, .bar { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art > span { animation: none; transition: none; }
+}

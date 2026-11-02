@@ -1,5 +1,5 @@
-import { Stack, List, Alert, Group, Text, Button } from '@mantine/core';
-import { IconMoodEmpty } from '@tabler/icons-react';
+import { Button } from '@mantine/core';
+import styles from './admin/courses/Courses.module.css';
 import DownloadFileLink from './DownloadFileLink';
 import { Attachment } from '../types/utils';
 import useDeleteAttachment from '../hooks/useDeleteAttachment';
@@ -15,38 +15,31 @@ function Resources(props: ResourcesProps) {
   const deleteMutation = useDeleteAttachment();
 
   if (props.resourceFiles.length === 0) {
-    return (
-      <Alert icon={<IconMoodEmpty />}>
-        <Text>{props.emptyMessage || 'No resources available'}</Text>
-      </Alert>
-    );
+    return <p className={styles.muted}>{props.emptyMessage || 'No resources available'}</p>;
   }
 
   return (
-    <List withPadding spacing="md">
+    <ul className={styles.fileList}>
       {props.resourceFiles.map((resource) => (
-        <List.Item key={resource.id}>
-          <Stack spacing={2}>
+        <li key={resource.id} className={styles.fileItem}>
+          <div>
             <DownloadFileLink title={resource.title} link={resource.file} />
-            <Text color="gray">{resource.description || 'No description'}</Text>
-            {props.permissions.includes('write:resources') ? (
-              <Group>
-                <Button
-                  onClick={() => deleteMutation.mutate(resource.id)}
-                  loading={deleteMutation.isPending}
-                  variant="light"
-                  size="xs"
-                  color="red"
-                  mt="sm"
-                >
-                  Delete
-                </Button>
-              </Group>
-            ) : null}
-          </Stack>
-        </List.Item>
+            <span className={styles.fileDesc}>{resource.description || 'No description'}</span>
+          </div>
+          {props.permissions.includes('write:resources') ? (
+            <Button
+              onClick={() => deleteMutation.mutate(resource.id)}
+              loading={deleteMutation.isPending}
+              variant="subtle"
+              radius="xl"
+              className={`${styles.ghost} ${styles.dangerText}`}
+            >
+              Delete
+            </Button>
+          ) : null}
+        </li>
       ))}
-    </List>
+    </ul>
   );
 }
 export default Resources;

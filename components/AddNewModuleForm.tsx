@@ -1,4 +1,4 @@
-import { Button, Flex, Group, Paper, Stack, TextInput } from '@mantine/core';
+import { Button, Group, Paper, Stack, TextInput } from '@mantine/core';
 import { useFocusTrap } from '@mantine/hooks';
 import { useMutation } from '@tanstack/react-query';
 import http from '../lib/http-client';
@@ -8,6 +8,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { addModuleSchema } from '../lib/schemas/zod-schemas';
 import { z } from 'zod';
 import { useRouter } from 'next/router';
+import styles from './admin/courses/Courses.module.css';
+import { fieldsClass } from './admin/admin-dialog';
 
 type AddNewModuleFormProps = {
   trainingProgramId: number;
@@ -51,16 +53,18 @@ function AddNewModuleForm(props: AddNewModuleFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Flex gap="md" w="100%">
-        <TextInput w="100%" placeholder="Module name" {...register('title')} />
+      <Stack spacing={12} className={fieldsClass}>
+        <TextInput w="100%" label="Module name" {...register('title')} />
         <Button
           type="submit"
+          fullWidth
+          className={styles.btnSm}
           loading={addModuleMutation.isPending}
           disabled={formState.isSubmitting}
         >
           {addModuleMutation.isPending ? 'Submitting' : 'Submit'}
         </Button>
-      </Flex>
+      </Stack>
     </form>
   );
 }

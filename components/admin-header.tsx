@@ -1,9 +1,9 @@
 import { Avatar, Box, Menu, Text } from '@mantine/core';
-import { IconUser, IconLogout } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import AdminGlobalSearch from './admin/AdminGlobalSearch';
 import AdminNotifications from './admin/AdminNotifications';
+import { profilePicture } from '../lib/avatar';
 
 /** Right-hand actions of the admin top bar: search, notifications, account. */
 function AdminHeader() {
@@ -23,7 +23,7 @@ function AdminHeader() {
       <AdminGlobalSearch />
       <AdminNotifications />
 
-      <Menu position="bottom-end" withinPortal width={240}>
+      <Menu position="bottom-end" withinPortal width={270} offset={10}>
         <Menu.Target>
           <Box
             component="button"
@@ -42,11 +42,11 @@ function AdminHeader() {
             }}
           >
             <Avatar
-              src={user?.picture}
+              src={profilePicture(user?.picture)}
               radius="xl"
               size={44}
               styles={{
-                placeholder: { background: 'var(--ui-signal)', color: '#ffffff', fontWeight: 600 },
+                placeholder: { background: 'var(--ui-primary)', color: '#ffffff', fontWeight: 600 },
               }}
             >
               {initials}
@@ -54,8 +54,8 @@ function AdminHeader() {
           </Box>
         </Menu.Target>
         <Menu.Dropdown>
-          <Box px="sm" py={8}>
-            <Text weight={600} size="sm" lineClamp={1}>
+          <Box px="md" pt={12} pb={8}>
+            <Text weight={700} size="md" lineClamp={1}>
               {user?.name || 'Admin'}
             </Text>
             {user?.email && (
@@ -64,16 +64,11 @@ function AdminHeader() {
               </Text>
             )}
           </Box>
-          <Menu.Divider />
-          <Menu.Item component={Link} href="/profile" icon={<IconUser size={16} />}>
+          <Menu.Item component={Link} href="/profile">
             Update Profile
           </Menu.Item>
-          <Menu.Item
-            color="red"
-            component={Link}
-            href="/api/auth/logout"
-            icon={<IconLogout size={16} />}
-          >
+          <Menu.Divider />
+          <Menu.Item color="red" component={Link} href="/api/auth/logout">
             Logout
           </Menu.Item>
         </Menu.Dropdown>

@@ -1,26 +1,17 @@
 import {
   Alert,
-  Anchor,
   Box,
   Button,
   Collapse,
-  Container,
-  Flex,
-  Group,
-  Mark,
-  Paper,
   Popover,
   Space,
-  Stack,
   Tabs,
   Text,
-  Title,
   Tooltip,
-  UnstyledButton,
-  createStyles,
-  rem,
 } from '@mantine/core';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
+import Link from 'next/link';
+import dayjs from 'dayjs';
 import AdminLayout from '../../../layouts/admin-layout';
 import {
   idSchema,
@@ -36,10 +27,9 @@ import { notify } from '../../../lib/notify';
 import { useEffect, useMemo, useState } from 'react';
 import {
   IconAlertCircle,
-  IconChevronDown,
-  IconChevronUp,
   IconGripVertical,
   IconInfoCircle,
+  IconPlus,
 } from '@tabler/icons-react';
 import { formatDateWithTime } from '../../../lib/dates';
 import { useDisclosure } from '@mantine/hooks';
@@ -59,30 +49,18 @@ import { checkAuthorizationForPage } from '../../../lib/auth-utils';
 import { Permission } from '../../../types/auth0';
 import BulkEnrollment from '../../../components/BulkEnrollment';
 import AccessActivityHistory from '../../../components/AccessActivityHistory';
-
-const useStyles = createStyles((theme) => ({
-  item: {
-    backgroundColor: theme.colorScheme === 'dark' ? theme.colors.dark[7] : theme.white,
-  },
-
-  dragHandle: {
-    ...theme.fn.focusStyles(),
-    width: rem(40),
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '100%',
-    color: theme.colorScheme === 'dark' ? theme.colors.dark[1] : theme.colors.gray[6],
-  },
-
-  accordionTarget: {
-    ...theme.fn.focusStyles(),
-
-    '&:hover': {
-      backgroundColor: theme.colorScheme === 'dark' ? theme.colors.dark[6] : theme.colors.gray[0],
-    },
-  },
-}));
+import CourseCover from '../../../components/ui/CourseCover';
+import { StatusBadge } from '../../../components/ui/Patterns';
+import usePersistentState from '../../../lib/use-persistent-state';
+import { plural } from '../../../components/admin/courses/CourseCard';
+import styles from '../../../components/admin/courses/Courses.module.css';
+import {
+  DIALOG_WIDTH,
+  confirmClassNames,
+  confirmDanger,
+  dialogClassNames,
+  fieldsClass,
+} from '../../../components/admin/admin-dialog';
 
 const tabs = {
   details: {
@@ -110,10 +88,11 @@ const tabs = {
 type TrainingProgramTab = keyof typeof tabs;
 
 function TrainingProgramAdminPage(props: InferGetServerSidePropsType<typeof getServerSideProps>) {
-  const { classes } = useStyles();
-
   const windowReady = useWindowReady();
-  const [activeTab, setActiveTab] = useState<TrainingProgramTab | null>('details');
+  const [activeTab, setActiveTab] = usePersistentState<TrainingProgramTab | null>(
+    `admin-course:${props.trainingProgram.id}:tab`,
+    'details'
+  );
   const router = useRouter();
   const rabc = useRABC();
 
@@ -225,14 +204,18 @@ function TrainingProgramAdminPage(props: InferGetServerSidePropsType<typeof getS
   const handleArchiveTrainingProgram = () => {
     modals.openConfirmModal({
       title: 'Please confirm',
+      withCloseButton: false,
+      size: DIALOG_WIDTH,
+      classNames: confirmClassNames,
       children: (
-        <Text size="sm">
-          Are you sure you want to archive the training program{' '}
-          <Mark>{props.trainingProgram.title}</Mark>? Training Program will not longer be available
-          for enrolled trainees.
+        <Text size="sm" color="dimmed">
+          Are you sure you want to archive the training program {props.trainingProgram.title}?
+          Training Program will not longer be available for enrolled trainees.
         </Text>
       ),
       labels: { confirm: 'Confirm', cancel: 'Cancel' },
+      confirmProps: { className: confirmDanger },
+      cancelProps: { variant: 'default' },
       onConfirm: () => {
         deleteTrainingProgramMutation.mutate(props.trainingProgram.id);
       },
@@ -246,6 +229,8 @@ function TrainingProgramAdminPage(props: InferGetServerSidePropsType<typeof getS
     openContextModal({
       modal: 'uploadAttachment',
       title: 'Upload Attachment',
+      size: DIALOG_WIDTH,
+      classNames: dialogClassNames,
       innerProps: {
         attachmentType: type,
         trainingProgramId: props.trainingProgram.id,
@@ -273,237 +258,263 @@ function TrainingProgramAdminPage(props: InferGetServerSidePropsType<typeof getS
       draggableId={module.id.toString()}
     >
       {(provided) => (
-        <Flex
-          className={classes.item}
-          ref={provided.innerRef}
-          {...provided.draggableProps}
-          align="center"
-          gap="xl"
-          w="100%"
-          mb="xl"
-        >
-          <div className={classes.dragHandle} {...provided.dragHandleProps}>
-            <IconGripVertical size="1.5rem" stroke={1.5} />
+        <div className={styles.moduleRow} ref={provided.innerRef} {...provided.draggableProps}>
+          <div className={styles.dragHandle} {...provided.dragHandleProps}>
+            <IconGripVertical size={18} stroke={1.8} />
           </div>
 
-          <Paper w="inherit" withBorder shadow="md">
-            <UnstyledButton
-              className={classes.accordionTarget}
-              w="100%"
+          <div className={styles.moduleCard}>
+            <button
+              type="button"
+              className={styles.moduleToggle}
+              aria-expanded={isModuleAccordionOpen(module.id)}
               onClick={() => toggleModuleAccordion(module.id)}
             >
-              <Group position="apart" p="md">
-                <Stack spacing={4}>
-                  <Title order={5} pr="auto">
-                    {`${index + 1}. ${module.title}`}
-                  </Title>
-                  <Text color="dimmed" size="sm">
-                    <Tooltip label="Last updated at" position="bottom">
-                      <span>{formatDateWithTime(module.updatedAt)}</span>
-                    </Tooltip>
-                  </Text>
-                </Stack>
-                {isModuleAccordionOpen(module.id) ? (
-                  <IconChevronUp size="1.5rem" />
-                ) : (
-                  <IconChevronDown size="1.5rem" />
-                )}
-              </Group>
-            </UnstyledButton>
+              <strong>{`${index + 1}. ${module.title}`}</strong>
+              <span className={styles.moduleToggleEnd}>
+                <Tooltip
+                  label={`Last updated at ${formatDateWithTime(module.updatedAt)}`}
+                  position="bottom"
+                >
+                  <span>Updated {dayjs(module.updatedAt).format('D MMM YYYY')}</span>
+                </Tooltip>
+              </span>
+            </button>
             <Collapse sx={{ width: '100%' }} in={isModuleAccordionOpen(module.id)}>
-              <Stack spacing="xl" p="md" pt="sm">
+              <div className={styles.moduleBody}>
                 <EditModule
                   trainingProgramId={props.trainingProgram.id}
                   moduleId={module.id}
                   module={module}
                 />
-              </Stack>
+              </div>
             </Collapse>
-          </Paper>
-        </Flex>
+          </div>
+        </div>
       )}
     </Draggable>
   ));
 
+  const program = props.trainingProgram;
+
   return (
     <AdminLayout
-      title={props.trainingProgram.title}
+      back={{ href: '/admin/training-programs', label: 'Courses' }}
       breadcrumbs={[
-        { title: 'Admin', href: '/admin' },
-        { title: 'Training Programs', href: '/admin/training-programs' },
+        { title: 'Courses', href: '/admin/training-programs' },
         {
-          title: props.trainingProgram.title,
-          href: `/admin/training-programs/${props.trainingProgram?.id}`,
+          title: program.title,
+          href: `/admin/training-programs/${program?.id}`,
         },
       ]}
     >
-      {props.trainingProgram.archived ? (
+      <header className={styles.editorHead}>
+        <div className={styles.editorIdentity}>
+          <div className={styles.thumb}>
+            <CourseCover title={program.title} picture={program.picture} iconOnly />
+          </div>
+          <div>
+            <h1>{program.title}</h1>
+            <div className={styles.editorSub}>
+              <StatusBadge status={program.archived ? 'Archived' : 'Published'} />
+              <span>{plural(program.modules.length, 'Module', 'Modules')}</span>
+            </div>
+          </div>
+        </div>
+        <Button component={Link} href={`/training-program/${program.id}`} variant="default">
+          Preview Training Program
+        </Button>
+      </header>
+
+      {program.archived ? (
         <Alert mb="lg" icon={<IconAlertCircle />} color="red" title="Training Program archived">
           This training program is archived. You can unarchive it in the settings tab.
         </Alert>
       ) : null}
-      <Tabs
-        value={activeTab}
-        variant="default"
-        onTabChange={(value) => setActiveTab(value as TrainingProgramTab)}
-      >
-        <Tabs.List mb="lg">
-          <Tabs.Tab value={tabs.details.value}>
-            <Title order={5}>{tabs.details.title}</Title>
-          </Tabs.Tab>
-          <Tabs.Tab value={tabs.modules.value}>
-            <Title order={5}>{tabs.modules.title}</Title>
-          </Tabs.Tab>
-          <Tabs.Tab value={tabs.resources.value}>
-            <Title order={5}>{tabs.resources.title}</Title>
-          </Tabs.Tab>
-          <Tabs.Tab value={tabs.enrolledBy.value}>
-            <Title order={5}>{tabs.enrolledBy.title}</Title>
-          </Tabs.Tab>
-          <Tabs.Tab value={tabs.settings.value}>
-            <Title order={5}>{tabs.settings.title}</Title>
-          </Tabs.Tab>
+      <Tabs value={activeTab} onTabChange={(value) => setActiveTab(value as TrainingProgramTab)}>
+        <Tabs.List className={styles.tabs} aria-label="Course sections">
+          <Tabs.Tab value={tabs.details.value}>{tabs.details.title}</Tabs.Tab>
+          <Tabs.Tab value={tabs.modules.value}>{tabs.modules.title}</Tabs.Tab>
+          <Tabs.Tab value={tabs.resources.value}>{tabs.resources.title}</Tabs.Tab>
+          <Tabs.Tab value={tabs.enrolledBy.value}>{tabs.enrolledBy.title}</Tabs.Tab>
+          <Tabs.Tab value={tabs.settings.value}>{tabs.settings.title}</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="details">
-          <EditTrainingProgramDetails trainingProgram={props.trainingProgram} />
+          <EditTrainingProgramDetails trainingProgram={program} />
         </Tabs.Panel>
         <Tabs.Panel value={tabs.modules.value}>
-          <Container fluid>
-            <Stack spacing="xl">
-              <Group position="right">
-                <Popover
-                  opened={openedAddNewModule}
-                  onChange={toggleAddNewModule}
-                  width={600}
-                  trapFocus
-                  position="left"
-                  withArrow
-                  shadow="md"
+          <div className={styles.moduleList}>
+            <div className={styles.toolbarEnd}>
+              <Popover
+                opened={openedAddNewModule}
+                onChange={toggleAddNewModule}
+                width={340}
+                trapFocus
+                position="bottom-end"
+                shadow="md"
+                radius={24}
+              >
+                <Popover.Target>
+                  <Button
+                    onClick={() => toggleAddNewModule()}
+                    radius="xl"
+                    className={styles.btnSm}
+                    leftIcon={<IconPlus size={14} stroke={2.6} />}
+                    styles={{ leftIcon: { marginRight: 4 } }}
+                  >
+                    Add new module
+                  </Button>
+                </Popover.Target>
+                <Popover.Dropdown
+                  sx={(theme) => ({
+                    background: theme.colorScheme === 'dark' ? theme.colors.dark[7] : theme.white,
+                  })}
+                  w="100%"
+                  p={18}
                 >
-                  <Popover.Target>
-                    <Button onClick={() => toggleAddNewModule()} variant="outline">
-                      Add new module
-                    </Button>
-                  </Popover.Target>
-                  <Popover.Dropdown
-                    sx={(theme) => ({
-                      background: theme.colorScheme === 'dark' ? theme.colors.dark[7] : theme.white,
-                    })}
-                    w="100%"
-                  >
-                    <AddNewModuleForm
-                      cancel={() => toggleAddNewModule()}
-                      trainingProgramId={props.trainingProgram.id}
-                    />
-                  </Popover.Dropdown>
-                </Popover>
-              </Group>
-              <Box pos="relative">
-                {props.trainingProgram?.modules &&
-                props.trainingProgram?.modules.length > 0 &&
-                windowReady ? (
-                  <DragDropContext
-                    onDragEnd={({ destination, source }) => {
-                      if (!destination) {
-                        return;
-                      }
-                      handleModuleOrderChange({
-                        source: source.index,
-                        destination: destination.index,
-                        trainingProgramId: props.trainingProgram.id,
-                      });
-                    }}
-                  >
-                    <Droppable droppableId="dnd-list" direction="vertical">
-                      {(provided) => (
-                        <div ref={provided.innerRef} {...provided.droppableProps}>
-                          {items}
-                          {provided.placeholder}
-                        </div>
-                      )}
-                    </Droppable>
-                  </DragDropContext>
-                ) : (
-                  <Alert icon={<IconInfoCircle />}>
-                    Empty training program. Click "Add new module" to add new module.
-                  </Alert>
-                )}
-              </Box>
-            </Stack>
-          </Container>
+                  <AddNewModuleForm
+                    cancel={() => toggleAddNewModule()}
+                    trainingProgramId={program.id}
+                  />
+                </Popover.Dropdown>
+              </Popover>
+            </div>
+            <Box pos="relative">
+              {program?.modules && program?.modules.length > 0 && windowReady ? (
+                <DragDropContext
+                  onDragEnd={({ destination, source }) => {
+                    if (!destination) {
+                      return;
+                    }
+                    handleModuleOrderChange({
+                      source: source.index,
+                      destination: destination.index,
+                      trainingProgramId: program.id,
+                    });
+                  }}
+                >
+                  <Droppable droppableId="dnd-list" direction="vertical">
+                    {(provided) => (
+                      <div ref={provided.innerRef} {...provided.droppableProps}>
+                        {items}
+                        {provided.placeholder}
+                      </div>
+                    )}
+                  </Droppable>
+                </DragDropContext>
+              ) : (
+                <Alert icon={<IconInfoCircle />} radius="lg">
+                  Empty training program. Click "Add new module" to add new module.
+                </Alert>
+              )}
+            </Box>
+          </div>
         </Tabs.Panel>
         <Tabs.Panel value={tabs.resources.value}>
-          <Stack spacing="xl">
-            <Stack spacing="md">
-              <Title order={5}>Training Program Resources:</Title>
+          <div className={styles.stack}>
+            <section className={styles.panel} aria-labelledby="course-resources-title">
+              <h2 id="course-resources-title" className={styles.panelTitle}>
+                Training Program Resources
+              </h2>
               <Resources
                 permissions={rabc.permissions}
                 emptyMessage='There are no resources for this training program. Click "Add new resource" to add new resource.'
-                resourceFiles={props.trainingProgram.resourceFiles}
+                resourceFiles={program.resourceFiles}
               />
-              <Group>
-                <Anchor fw="bold" onClick={() => handleAttachmentUpload('resourceFile')}>
-                  + Add new resource
-                </Anchor>
-              </Group>
-            </Stack>
-            <Stack spacing="md">
-              <Title order={5}>Project Files:</Title>
+              <Button
+                variant="subtle"
+                radius="xl"
+                mt={12}
+                className={styles.ghost}
+                leftIcon={<IconPlus size={14} stroke={2.6} />}
+                styles={{ leftIcon: { marginRight: 4 } }}
+                onClick={() => handleAttachmentUpload('resourceFile')}
+              >
+                Add new resource
+              </Button>
+            </section>
+            <section className={styles.panel} aria-labelledby="course-projects-title">
+              <h2 id="course-projects-title" className={styles.panelTitle}>
+                Project Files
+              </h2>
               <ProjectFiles
                 permissions={rabc.permissions}
-                projectFiles={props.trainingProgram.projectFiles}
+                projectFiles={program.projectFiles}
                 emptyMessage='There are no projects for this training program. Click "Add new project file" to add new resource.'
               />
-              <Group>
-                <Anchor fw="bold" onClick={() => handleAttachmentUpload('projectFile')}>
-                  + Add new project file
-                </Anchor>
-              </Group>
-            </Stack>
-          </Stack>
+              <Button
+                variant="subtle"
+                radius="xl"
+                className={styles.ghost}
+                leftIcon={<IconPlus size={14} stroke={2.6} />}
+                styles={{ leftIcon: { marginRight: 4 } }}
+                onClick={() => handleAttachmentUpload('projectFile')}
+              >
+                Add new project file
+              </Button>
+            </section>
+          </div>
         </Tabs.Panel>
         <Tabs.Panel value={tabs.enrolledBy.value}>
           {viewAccessActivityHistory ? (
-            <AccessActivityHistory
-              close={() => setViewAccessActivityHistory(false)}
-              trainingProgramId={props.trainingProgram.id}
-            />
-          ) : (
-            <>
-              <EnrolledBy
-                openAccessActivityHistory={() => setViewAccessActivityHistory(true)}
-                trainingProgramId={props.trainingProgram.id}
+            <section className={styles.panel}>
+              <AccessActivityHistory
+                close={() => setViewAccessActivityHistory(false)}
+                trainingProgramId={program.id}
               />
-              <Space h="xl" />
-              <BulkEnrollment trainingProgramId={props.trainingProgram.id} />
-            </>
+            </section>
+          ) : (
+            <div className={styles.stack}>
+              <section className={styles.panel} aria-labelledby="course-enrolled-title">
+                <EnrolledBy
+                  titleId="course-enrolled-title"
+                  openAccessActivityHistory={() => setViewAccessActivityHistory(true)}
+                  trainingProgramId={program.id}
+                />
+              </section>
+              <section
+                className={`${styles.panel} ${styles.flushContainer} ${fieldsClass}`}
+                aria-labelledby="course-enroll-title"
+              >
+                <h2 id="course-enroll-title" className={styles.panelTitle}>
+                  Enroll trainees
+                </h2>
+                <BulkEnrollment trainingProgramId={program.id} layout="card" />
+              </section>
+            </div>
           )}
         </Tabs.Panel>
         <Tabs.Panel value={tabs.settings.value}>
-          <Stack spacing="xl">
-            <Group>
-              <Button
-                color="red"
-                onClick={() => {
-                  if (props.trainingProgram.archived) {
-                    return handleArchive();
-                  }
-                  return handleArchiveTrainingProgram();
-                }}
-                loading={
-                  deleteTrainingProgramMutation.isPending ||
-                  trainingProgramArchiveMutation.isPending
+          <section className={styles.panel} aria-labelledby="course-archive-title">
+            <h2 id="course-archive-title" className={styles.panelTitle}>
+              Archive
+            </h2>
+            <p className={styles.panelSub}>
+              Archived training programs are no longer available for enrolled trainees. You can
+              unarchive at any time.
+            </p>
+            <Button
+              color="red"
+              radius="xl"
+              className={program.archived ? undefined : styles.danger}
+              variant={program.archived ? 'outline' : 'filled'}
+              onClick={() => {
+                if (program.archived) {
+                  return handleArchive();
                 }
-              >
-                {props.trainingProgram.archived
-                  ? 'Unarchive training program'
-                  : 'Archive training program'}
-              </Button>
-            </Group>
-          </Stack>
+                return handleArchiveTrainingProgram();
+              }}
+              loading={
+                deleteTrainingProgramMutation.isPending || trainingProgramArchiveMutation.isPending
+              }
+            >
+              {program.archived ? 'Unarchive training program' : 'Archive training program'}
+            </Button>
+          </section>
         </Tabs.Panel>
       </Tabs>
+      <Space h="xl" />
     </AdminLayout>
   );
 }
@@ -519,7 +530,8 @@ export const getServerSideProps = withPageAuthRequired<{
     ] as Permission[]);
     const programId = idSchema.parse(context.params?.trainingProgramId);
     const trainingProgram = await backendForPage<AdminProgramContent | null>(
-      context, `/api/lms/training-programs/${programId}/admin-content`
+      context,
+      `/api/lms/training-programs/${programId}/admin-content`
     );
     if (!trainingProgram) return { notFound: true };
     return {

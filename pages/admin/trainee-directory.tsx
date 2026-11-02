@@ -17,11 +17,12 @@ export default function TraineesPage({ trainees, initialSearch, initialStatus }:
   return (
     <AdminLayout
       title="Trainees"
+      eyebrow="Learning community"
       subtitle="View registered trainees, course access and current status."
       actionButton={
         <Group spacing="sm">
           <Button
-            variant="outline"
+            variant="default"
             leftIcon={<IconSearch size={16} />}
             aria-expanded={searchOpen}
             aria-controls="trainee-search"
@@ -32,7 +33,7 @@ export default function TraineesPage({ trainees, initialSearch, initialStatus }:
           <Button
             component={Link}
             href="/admin/trainees/create-user"
-            leftIcon={<IconPlus size={16} />}
+            rightIcon={<IconPlus size={15} stroke={2.4} />}
           >
             Add
           </Button>

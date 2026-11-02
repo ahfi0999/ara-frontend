@@ -1,0 +1,84 @@
+/* Admin dialogs (and admin form pages, via .fields) as in the approved design: body-font title, round bordered close
+   button, 28px side padding, 48px inputs with 14px corners and 14px labels. */
+.header.header {
+  align-items: flex-start;
+  margin-bottom: 0;
+  padding: 24px 28px 8px;
+}
+.title.title {
+  font-family: var(--ui-font);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
+}
+.close.close {
+  flex-shrink: 0;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+}
+.close.close:hover {
+  border-color: var(--ui-primary);
+  background: var(--ui-surface);
+  color: var(--ui-primary);
+}
+.close svg {
+  width: 18px;
+  height: 18px;
+}
+.body.body {
+  padding: 16px 28px 24px;
+}
+.body :global(.mantine-InputWrapper-label),
+.fields :global(.mantine-InputWrapper-label) {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.body :global(.mantine-Input-input),
+.fields :global(.mantine-Input-input) {
+  min-height: 48px;
+  border-radius: 14px;
+}
+.body :global(.mantine-Input-input:not([data-with-icon])),
+.fields :global(.mantine-Input-input:not([data-with-icon])) {
+  padding-left: 20px;
+}
+.body textarea:global(.mantine-Input-input),
+.fields textarea:global(.mantine-Input-input) {
+  padding: 14px 18px;
+  line-height: 1.5;
+}
+/* Destructive confirm button (design: red filled). */
+.danger.danger {
+  background: #c2132a;
+  color: #ffffff;
+}
+.danger.danger:hover {
+  background: #a10f22;
+}
+/* Confirm dialogs: the message sits right under the title (design .modal-head p). */
+.confirmBody.confirmBody {
+  padding: 0 28px 24px;
+}
+.confirmBody :global(.mantine-Group-root) {
+  margin-top: 20px;
+}
+/* Password fields: the inner input fills the taller box and shares the 20px inset. */
+.body :global(.mantine-PasswordInput-innerInput),
+.fields :global(.mantine-PasswordInput-innerInput) {
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  padding-left: 20px;
+}
+.body :global(.mantine-PasswordInput-input),
+.fields :global(.mantine-PasswordInput-input) {
+  padding-left: 0;
+}

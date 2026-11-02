@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import { useQuery } from '@tanstack/react-query';
-import { ActionIcon, Alert, Badge, Button, Group, Stack, Text } from '@mantine/core';
-import { Bell, RefreshCw, X } from 'lucide-react';
+import { ActionIcon } from '@mantine/core';
+import { Bell, Check, RefreshCw, X } from 'lucide-react';
+import styles from './admin/Notifications.module.css';
 import useRABC from '../hooks/useRABC';
 import type { TraineeTrainingProgram } from '../types/backend';
 
@@ -81,11 +82,36 @@ export default function LearnerNotifications() {
       entries.push({ label: 'Certificate available', detail: program.title, href: '/my-training' });
     return entries;
   });
-  const groups: GroupData[] = [{ title: 'Your training updates', count: items.length, items }];
+  // Announcements from the trainers of the learner's batches (last 14 days). Optional:
+  // if they cannot load, the training updates above still show.
+  const notices = useQuery({
+    queryKey: ['learner-announcements', user?.sub],
+    staleTime: 30000,
+    refetchInterval: 60000,
+    retry: false,
+    enabled: enabled && Boolean(user?.sub),
+    queryFn: ({ signal }) =>
+      read<{ items: { id: number; title: string; authorName: string; batchName?: string; createdAt: string }[] }>(
+        '/api/learner/announcements',
+        signal
+      ),
+  });
+  const announcements: Item[] = (notices.data?.items || [])
+    .filter((item) => now - Date.parse(item.createdAt) <= 14 * 86400000)
+    .map((item) => ({
+      label: item.title,
+      detail: `${item.authorName}${item.batchName ? ' · ' + item.batchName : ''}`,
+      href: '/dashboard#announcements',
+    }));
+  const groups: GroupData[] = [
+    { title: 'From your trainers', count: announcements.length, items: announcements.slice(0, 5) },
+    { title: 'Your training updates', count: items.length, items },
+  ];
   const total = groups.reduce((sum, group) => sum + group.count, 0);
   const loading = alerts.isLoading;
   const failed = alerts.isError;
   const refresh = () => {
+    void notices.refetch();
     void alerts.refetch();
   };
   if (!enabled) return null;
@@ -100,32 +126,21 @@ export default function LearnerNotifications() {
         size={44}
         radius="xl"
         variant="default"
+        className={styles.trigger}
         onClick={() => setOpened((value) => !value)}
-        sx={{
-          position: 'relative',
-          background: '#fff',
-          borderColor: 'rgba(17,19,34,.12)',
-          color: '#4a5068',
-        }}
       >
         <Bell size={19} aria-hidden />
         {total > 0 && (
-          <Badge
-            size="xs"
-            color="red"
-            variant="filled"
-            aria-hidden
-            sx={{ position: 'absolute', right: -5, top: -4, pointerEvents: 'none' }}
-          >
+          <span className={styles.count} aria-hidden>
             {total > 99 ? '99+' : total}
-          </Badge>
+          </span>
         )}
       </ActionIcon>
       <dialog
         ref={dialogRef}
         id={dialogId}
         aria-label="Notifications"
-        className="learner-notifications-dialog"
+        className={styles.panel}
         onCancel={(event) => {
           event.preventDefault();
           setOpened(false);
@@ -141,107 +156,86 @@ export default function LearnerNotifications() {
           )
             setOpened(false);
         }}
-        style={{
-          position: 'fixed',
-          left: 'auto',
-          bottom: 'auto',
-          margin: 0,
-          width: 380,
-          boxSizing: 'border-box',
-          maxWidth: 'calc(100vw - 24px)',
-          overflowY: 'auto',
-          padding: 16,
-          border: '1px solid #e5e7eb',
-          borderRadius: 16,
-          background: '#fff',
-          color: '#172b3a',
-          boxShadow: '0 12px 36px rgba(17,19,34,.16)',
-        }}
       >
-        <style>{'.learner-notifications-dialog::backdrop { background: transparent; }'}</style>
-        <Group position="apart" mb="xs">
-          <Text weight={600}>Notifications</Text>
-          <Group spacing={4}>
+        <div className={styles.head}>
+          <div>
+            <h2>Notifications</h2>
+            <p>Trainer announcements, access reminders and certificates. Updates every minute.</p>
+          </div>
+          <div className={styles.headActions}>
             <ActionIcon
               aria-label="Refresh notifications"
+              radius="xl"
+              className={styles.roundButton}
               onClick={refresh}
               loading={alerts.isFetching}
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={15} />
             </ActionIcon>
-            <ActionIcon aria-label="Close notifications" onClick={() => setOpened(false)}>
-              <X size={18} />
+            <ActionIcon
+              aria-label="Close notifications"
+              radius="xl"
+              className={styles.roundButton}
+              onClick={() => setOpened(false)}
+            >
+              <X size={16} />
             </ActionIcon>
-          </Group>
-        </Group>
-        <Text size="xs" color="dimmed" mb="md">
-          Your access reminders and available certificates. Updates every minute.
-        </Text>
+          </div>
+        </div>
         {loading && (
-          <Text role="status" size="sm">
+          <p role="status" className={styles.status}>
             Loading notifications…
-          </Text>
+          </p>
         )}
         {failed && (
-          <Alert color="orange" role="alert" mb="sm">
+          <div role="alert" className={styles.alert}>
             Training updates could not load.
-            <Button variant="subtle" size="xs" onClick={refresh}>
+            <br />
+            <button type="button" onClick={refresh}>
               Retry notifications
-            </Button>
-          </Alert>
+            </button>
+          </div>
         )}
         {!loading && !failed && total === 0 && (
-          <Stack align="center" spacing="xs" py="xl">
-            <Bell size={28} color="#7c8498" aria-hidden />
-            <Text weight={500}>You're all caught up</Text>
-            <Text size="sm" color="dimmed" align="center">
-              No access reminders or certificates need attention.
-            </Text>
-          </Stack>
+          <div className={styles.empty}>
+            <span className={styles.emptyIcon} aria-hidden>
+              <Check size={22} />
+            </span>
+            <strong>You're all caught up</strong>
+            <span>No access reminders or certificates need attention.</span>
+          </div>
         )}
-        <Stack spacing="md">
-          {groups
-            .filter((group) => group.count > 0)
-            .map((group) => (
-              <section key={group.title} aria-label={group.title}>
-                <Group position="apart" mb="xs">
-                  <Text size="sm" weight={600}>
-                    {group.title}
-                  </Text>
-                  <Badge size="sm">{group.count}</Badge>
-                </Group>
-                <Stack spacing={6}>
-                  {group.items.map((item, index) => (
-                    <Link
-                      key={`${item.href}-${index}`}
-                      href={item.href}
-                      onClick={() => setOpened(false)}
-                      style={{
-                        display: 'block',
-                        padding: '10px 12px',
-                        borderRadius: 10,
-                        background: '#f5f6fa',
-                        color: '#172b3a',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <Text size="sm" weight={500}>
-                        {item.label}
-                      </Text>
-                      <Text size="xs" color="dimmed">
-                        {item.detail}
-                      </Text>
-                    </Link>
-                  ))}
-                </Stack>
-                {group.count > group.items.length && (
-                  <Text size="xs" color="dimmed" mt={6}>
-                    Showing {group.items.length} of {group.count}.
-                  </Text>
-                )}
-              </section>
-            ))}
-        </Stack>
+        {groups
+          .filter((group) => group.count > 0)
+          .map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              <div className={styles.groupHead}>
+                {group.title}
+                <span className={styles.groupCount}>{group.count}</span>
+              </div>
+              {group.items.map((item, index) => (
+                <Link
+                  key={`${item.href}-${index}`}
+                  href={item.href}
+                  className={styles.item}
+                  onClick={() => setOpened(false)}
+                >
+                  <span className={styles.itemIcon} aria-hidden>
+                    <Bell size={17} />
+                  </span>
+                  <span>
+                    <strong>{item.label}</strong>
+                    <small>{item.detail}</small>
+                  </span>
+                </Link>
+              ))}
+              {group.count > group.items.length && (
+                <p className={styles.more}>
+                  Showing {group.items.length} of {group.count}.
+                </p>
+              )}
+            </section>
+          ))}
       </dialog>
     </>
   );

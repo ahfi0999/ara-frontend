@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Group, Text } from '@mantine/core';
 import { ErrorState, LoadingState } from '../ui/Patterns';
+import styles from './People.module.css';
 
 export default function TraineeAttendance({ email }: { email: string }) {
   const query = useQuery<{
@@ -40,11 +41,11 @@ export default function TraineeAttendance({ email }: { email: string }) {
           ? 'No attendance recorded yet'
           : `${query.data.percentage}% attendance`}
       </Text>
-      <Group mt="xs">
+      <Group mt="xs" spacing={8}>
         {['present', 'late', 'absent', 'excused'].map((key) => (
-          <Text size="sm" key={key}>
+          <span className={styles.tag} key={key}>
             {key}: {query.data.counts[key] ?? 0}
-          </Text>
+          </span>
         ))}
       </Group>
       <Text size="xs" color="dimmed" mt="xs">

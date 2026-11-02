@@ -17,6 +17,10 @@ type AdminLayoutProps = {
   /** Primary action for the page, shown opposite the title. */
   actionButton?: React.ReactNode;
   breadcrumbs?: { title: string; href: string }[];
+  /** Small uppercase label above the title, e.g. "Course catalog". */
+  eyebrow?: string;
+  /** Inner pages: back button target when the user has no previous page. */
+  back?: { href: string; label: string };
   noPadding?: boolean;
   /** Kept for existing callers; every admin page now shares one appearance. */
   dashboard?: boolean;
@@ -50,12 +54,14 @@ function AdminLayout(props: AdminLayoutProps) {
           <div className={styles.flush}>{props.children}</div>
         ) : (
           <div className={styles.content} key={router.asPath.split('?')[0]}>
-            {(props.title || props.actionButton) && (
+            {(props.title || props.actionButton || props.back) && (
               <PageHeader
                 title={props.title}
                 subtitle={props.subtitle}
                 actions={props.actionButton}
                 breadcrumbs={props.breadcrumbs}
+                eyebrow={props.eyebrow}
+                back={props.back}
               />
             )}
             {props.children}

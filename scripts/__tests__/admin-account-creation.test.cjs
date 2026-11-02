@@ -5,7 +5,13 @@ require('@testing-library/jest-dom');
 jest.setTimeout(20000);
 const { MantineProvider } = require('@mantine/core');
 
-jest.mock('next/router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('next/router', () => ({
+  useRouter: () => ({
+    push: mockPush,
+    asPath: '/admin/trainees/create-user',
+    events: { on: jest.fn(), off: jest.fn(), emit: jest.fn() },
+  }),
+}));
 jest.mock('../../layouts/admin-layout.tsx', () => ({
   __esModule: true,
   default: ({ children, title }) =>

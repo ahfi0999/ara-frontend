@@ -1,19 +1,28 @@
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  Layers,
+  User,
+  Users,
+} from 'lucide-react';
 import type { DashboardOverview as Overview } from '../../types/backend';
 import styles from './DashboardOverview.module.css';
 import MetricCard, { metricCount } from '../ui/MetricCard';
+import WelcomeCard from '../ui/WelcomeCard';
 
 /**
- * Admin dashboard, Timeline design. Same four groups, same 16 metrics, same
- * descriptions and "Manage" destinations as before; the counts are only
- * presented differently (a lead sentence plus open figure groups, no card grid).
+ * Admin dashboard. Same four groups, same 16 metrics, same descriptions and
+ * "Manage" destinations as before, presented as a navy welcome card followed
+ * by four white group cards of metric tiles.
  */
 export default function DashboardOverview({ data }: { data: Overview }) {
   const sections = [
     {
       title: 'Trainee',
       href: '/admin/trainee-directory',
+      icon: User,
       tone: 'ink',
       description: 'Your learning community, at a glance.',
       metrics: [
@@ -34,6 +43,7 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     {
       title: 'Trainer',
       href: '/admin/trainers',
+      icon: Users,
       tone: 'violet',
       description: 'Your teaching team and its assignments.',
       provisional: !data.trainer?.metricsConfirmed,
@@ -51,6 +61,7 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     {
       title: 'Batch',
       href: '/admin/batches',
+      icon: Layers,
       tone: 'running',
       description: 'A clear view of every batch lifecycle.',
       metrics: [
@@ -63,6 +74,7 @@ export default function DashboardOverview({ data }: { data: Overview }) {
     {
       title: 'Course',
       href: '/admin/training-programs',
+      icon: BookOpen,
       tone: 'upcoming',
       description: 'Your live catalog and scheduled delivery.',
       metrics: [
@@ -88,31 +100,39 @@ export default function DashboardOverview({ data }: { data: Overview }) {
   const expiring = metricCount(data.trainee?.expiring);
   const n = (v: number) => v.toLocaleString('en-US');
   const plural = (v: number, one: string, many: string) => (v === 1 ? one : many);
+  // Same sentence as before; the counts are emphasised.
   const lede =
-    ongoing !== null && upcoming !== null && expiring !== null
-      ? `${n(ongoing)} ${plural(ongoing, 'batch is', 'batches are')} running, ${n(upcoming)} ${plural(
-          upcoming,
-          'is',
-          'are'
-        )} scheduled to begin, and ${n(expiring)} ${plural(
-          expiring,
-          'trainee loses',
-          'trainees lose'
-        )} access this month.`
-      : null;
+    ongoing !== null && upcoming !== null && expiring !== null ? (
+      <>
+        <strong>
+          {n(ongoing)} {plural(ongoing, 'batch', 'batches')}
+        </strong>{' '}
+        {plural(ongoing, 'is', 'are')} running, <strong>{n(upcoming)}</strong>{' '}
+        {plural(upcoming, 'is', 'are')} scheduled to begin, and{' '}
+        <strong>
+          {n(expiring)} {plural(expiring, 'trainee', 'trainees')}
+        </strong>{' '}
+        {plural(expiring, 'loses', 'lose')} access this month.
+      </>
+    ) : null;
 
   return (
     <section aria-label="Platform overview" className={styles.overview}>
-      <header className={styles.pageHeader}>
+      <WelcomeCard className={styles.welcome} aria-labelledby="dashboard-title">
         <p className={styles.period}>
-          <CalendarDays size={16} aria-hidden="true" />
+          <Calendar size={16} aria-hidden="true" />
           {data.month || 'Period unavailable'} / {data.timezone || 'Timezone unavailable'}
         </p>
-        <h1>Dashboard</h1>
+        <h1 id="dashboard-title">Dashboard</h1>
         {lede && <p className={styles.lede}>{lede}</p>}
-      </header>
+      </WelcomeCard>
       <div className={styles.caption}>
-        <span>People & learning operations</span>
+        <span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3 1 9l11 6 9-4.9V17h2V9z" />
+          </svg>
+          People & learning operations
+        </span>
         <span>Calendar-month metrics in {data.timezone || 'an unavailable timezone'}</span>
       </div>
       <div className={styles.quadrants}>
@@ -121,15 +141,21 @@ export default function DashboardOverview({ data }: { data: Overview }) {
             key={section.title}
             aria-labelledby={`overview-${section.title}`}
             className={styles.section}
+            data-pointer-light
             data-tone={section.tone}
           >
             <header className={styles.header}>
               <div className={styles.heading}>
-                <h2 id={`overview-${section.title}`}>{section.title}</h2>
-                <p>{section.description}</p>
-                {section.provisional && (
-                  <span className={styles.provisionalBadge}>Provisional</span>
-                )}
+                <span className={styles.icon} aria-hidden="true">
+                  <section.icon size={22} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <h2 id={`overview-${section.title}`}>{section.title}</h2>
+                  <p>{section.description}</p>
+                  {section.provisional && (
+                    <span className={styles.provisionalBadge}>Provisional</span>
+                  )}
+                </div>
               </div>
               <Link
                 href={section.href}

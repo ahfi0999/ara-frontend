@@ -2,12 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Badge,
   Button,
   Checkbox,
   Group,
-  Pagination,
-  Paper,
   SimpleGrid,
   Stack,
   Table,
@@ -16,16 +13,37 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
+import { IconDatabaseOff, IconPlus, IconSearch, IconUserSearch } from '@tabler/icons-react';
+import { RotateCw } from 'lucide-react';
 import { LeadModal, LeadSelect } from './LeadControls';
 import { LeadIntegrations } from './LeadIntegrations';
 import LoadingSkeleton from '../../../../components/ui/LoadingSkeleton';
-import LeadPipeline, { FollowUpBadge, followUpState, pipelineStages } from './LeadPipeline';
+import PageHeader from '../../../../components/ui/PageHeader';
+import { EmptyState } from '../../../../components/ui/Patterns';
+import ListPager from '../../../../components/ui/ListPager';
+import usePersistentState from '../../../../lib/use-persistent-state';
+import ui from '../../../../components/admin/comms/workspace.module.css';
+import leadStyles from './SimpleLeads.module.css';
+import LeadPipeline, {
+  FollowUpBadge,
+  followUpState,
+  formatDateTime,
+  pipelineStages,
+} from './LeadPipeline';
 import { getLeads, getLeadTasks } from '../../lib/api';
 import type { Lead as PipelineLead, LeadTask } from '../../lib/types';
 
 const sources = ['Website', 'Email', 'Phone', 'WhatsApp', 'Facebook', 'Other'];
-// One colour per source, told apart by lightness too (navy → periwinkle, then mint, amber, slate).
-const SOURCE_COLORS = ['#011a6e', '#2f46ab', '#7b8cff', '#44e3b5', '#ffb547', '#9aa0b4'];
+const capitalize = (value?: string) => (value ? value[0].toUpperCase() + value.slice(1) : value);
+// Pill colour for each pipeline stage.
+const STAGE_TONES: Record<string, string> = {
+  new: 'navy',
+  contacted: 'amber',
+  interested: 'green',
+  interested_in_demo: 'navy',
+  lost_lead: 'red',
+  enrolled: 'green',
+};
 const statuses = [
   { value: 'new', label: 'New' },
   { value: 'contacted', label: 'Contacted' },
@@ -101,11 +119,14 @@ export function SimpleLeads() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [search, setSearch] = useState('');
-  const [source, setSource] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [interest, setInterest] = useState<string | null>(null);
-  const [followFilter, setFollowFilter] = useState<string | null>(null);
+  const [search, setSearch] = usePersistentState('leads:search', '');
+  const [source, setSource] = usePersistentState<string | null>('leads:source', null);
+  const [status, setStatus] = usePersistentState<string | null>('leads:status', null);
+  const [interest, setInterest] = usePersistentState<string | null>('leads:interest', null);
+  const [followFilter, setFollowFilter] = usePersistentState<string | null>(
+    'leads:follow-up',
+    null
+  );
   const [pipeline, setPipeline] = useState<PipelineLead[]>([]);
   const [tasks, setTasks] = useState<LeadTask[]>([]);
   const [pipelineError, setPipelineError] = useState('');
@@ -265,171 +286,162 @@ export function SimpleLeads() {
     value === 'enrolled'
       ? 'Enrolled'
       : pipelineStages.find((s) => s.value === value)?.label || value.replace(/_/g, ' ');
+  const statusTone = (lead: Lead) =>
+    lead.conversion ? 'green' : STAGE_TONES[lead.status] || undefined;
+
+  const heatTone = (heat?: string) =>
+    heat === 'hot' ? 'red' : heat === 'warm' ? 'amber' : heat === 'cold' ? 'blue' : undefined;
 
   return (
-    <Stack spacing={28}>
-      <div className="flex flex-wrap items-end gap-6">
-        <div className="min-w-0 flex-[1_1_420px]">
-          <h1 className="m-0 font-display text-[clamp(28px,3vw,32px)] font-light leading-[1.2] tracking-[-0.05em]">
-            Leads
-          </h1>
-          <p className="mt-3 text-[16px] text-mute">
-            Manage enquiries and enroll leads into training.
-          </p>
-        </div>
-        <Group spacing="sm">
-          <LeadIntegrations />
-          <Button variant="default" onClick={() => void refreshAll()} loading={loading}>
-            Refresh
-          </Button>
-          <Button onClick={() => openLead(null)} disabled={!data}>
-            Add lead
-          </Button>
-        </Group>
-      </div>
-      {error && (
-        <Alert color="red" role="alert">
+    <Stack spacing={0} className={leadStyles.page}>
+      <PageHeader
+        eyebrow="Management"
+        title="Leads"
+        subtitle="Manage enquiries and enroll leads into training."
+        actions={
+          <>
+            <LeadIntegrations />
+            <Button
+              variant="default"
+              leftIcon={<RotateCw size={16} aria-hidden="true" />}
+              onClick={() => void refreshAll()}
+              loading={loading}
+            >
+              Refresh
+            </Button>
+            <Button
+              onClick={() => openLead(null)}
+              disabled={!data}
+              rightIcon={<IconPlus size={15} stroke={2.4} aria-hidden="true" />}
+            >
+              Add lead
+            </Button>
+          </>
+        }
+      />
+      {notice && (
+        <Alert color="green" withCloseButton onClose={() => setNotice('')} mb="lg">
+          {notice}
+        </Alert>
+      )}
+      {error && data && (
+        <Alert color="red" role="alert" mb="lg">
           {error}
         </Alert>
       )}
-      {notice && (
-        <Alert color="green" withCloseButton onClose={() => setNotice('')}>
-          {notice}
-        </Alert>
+      {error && !data && !loading && (
+        <section className={`${ui.card} ${ui.stateCard}`} role="alert">
+          <span className={ui.stateIcon} aria-hidden="true">
+            <IconDatabaseOff size={26} stroke={1.7} />
+          </span>
+          <h2 className={ui.stateTitle}>Leads are unavailable right now</h2>
+          <p className={ui.stateText}>{error}</p>
+          <p className={ui.stateText}>Your leads are safe. Try again in a moment.</p>
+          <Button
+            mt="sm"
+            leftIcon={<RotateCw size={16} aria-hidden="true" />}
+            onClick={() => void refreshAll()}
+          >
+            Try again
+          </Button>
+        </section>
       )}
       {!data && loading ? (
         <LoadingSkeleton label="Loading leads…" />
       ) : (
         data && (
           <>
-            {/* Same counts as before: the total, then every source, drawn as one
-                proportional strip so the mix reads at a glance. */}
-            <section
-              aria-label="Leads by source"
-              className="flex flex-wrap items-end gap-x-12 gap-y-6"
-            >
-              <div className="flex flex-col">
-                <span className="font-display text-[40px] font-light leading-none tracking-[-0.05em] tabular-nums">
-                  {data.metrics.total}
-                </span>
-                <Text size="md" color="dimmed" mt={8}>
-                  Total leads
-                </Text>
+            {/* Same counts as before: the total, then every source. */}
+            <section aria-label="Leads by source" className={`${ui.statRow} ${ui.statRowTight}`}>
+              <div className={`${ui.statCard} ${ui.statNavy}`}>
+                <div className={ui.statLabel}>Total leads</div>
+                <div className={ui.statValue}>{data.metrics.total}</div>
               </div>
-              <div className="min-w-0 flex-[1_1_520px]">
-                {data.metrics.total > 0 && (
-                  <div
-                    aria-hidden
-                    className="mb-3 flex h-[14px] gap-[3px] overflow-hidden rounded-full"
-                  >
-                    {sources.map((label, i) => {
-                      const n = data.metrics.sources[label] ?? 0;
-                      return n > 0 ? (
-                        <span
-                          key={label}
-                          style={{ flex: `${n} 1 0`, background: SOURCE_COLORS[i] }}
-                        />
-                      ) : null;
-                    })}
-                  </div>
-                )}
-                <div className="grid grid-cols-3 gap-x-6 gap-y-3 sm:grid-cols-6">
-                  {sources.map((label, i) => (
-                    <div key={label} className="flex min-w-0 flex-col">
-                      <span className="flex items-center gap-2 text-[14px] text-ink2">
-                        <span
-                          aria-hidden
-                          className="h-[10px] w-[10px] flex-none rounded-[3px]"
-                          style={{ background: SOURCE_COLORS[i] }}
-                        />
-                        <Text component="div" size="sm" color="dimmed" truncate>
-                          {label}
-                        </Text>
-                      </span>
-                      <span className="font-display text-[26px] font-light tracking-[-0.04em] tabular-nums">
-                        {data.metrics.sources[label] ?? 0}
-                      </span>
-                    </div>
-                  ))}
+              {sources.map((label) => (
+                <div key={label} className={ui.statCard}>
+                  <div className={ui.statLabel}>{label}</div>
+                  <div className={ui.statValue}>{data.metrics.sources[label] ?? 0}</div>
                 </div>
-              </div>
+              ))}
             </section>
-            <Paper p="lg" radius={32}>
+            <section className={`${ui.card} ${ui.filterCard}`} aria-label="Lead filters">
               {pipelineError && (
-                <Alert color="orange" role="alert" mb="md">
+                <Alert color="orange" role="alert">
                   {pipelineError}
                   <Button variant="subtle" onClick={() => void refreshPipeline()}>
                     Retry pipeline
                   </Button>
                 </Alert>
               )}
-              <Group mb="lg" spacing="xs" aria-label="Lead pipeline stages">
-                <Button
-                  variant={!status ? 'filled' : 'light'}
-                  size="xs"
+              <div className={ui.tabs} role="group" aria-label="Lead pipeline stages">
+                <button
+                  type="button"
+                  className={ui.tab}
+                  aria-pressed={!status}
                   onClick={() => setStatus(null)}
                 >
                   All stages
-                </Button>
+                </button>
                 {[...pipelineStages, { value: 'enrolled', label: 'Enrolled' }].map((stage) => (
-                  <Button
+                  <button
+                    type="button"
                     key={stage.value}
-                    size="xs"
-                    variant={status === stage.value ? 'filled' : 'light'}
+                    className={ui.tab}
+                    aria-pressed={status === stage.value}
                     onClick={() => setStatus(stage.value)}
                   >
                     {stage.label} · {data.leads.filter((l) => l.status === stage.value).length}
-                  </Button>
+                  </button>
                 ))}
-              </Group>
-              <Stack spacing={8} mb="lg">
-                <Text size="sm" weight={600}>
-                  Interest level
-                </Text>
-                <Group spacing="xs" aria-label="Lead interest levels">
-                  <Button
-                    size="xs"
-                    variant={!interest ? 'filled' : 'light'}
-                    onClick={() => setInterest(null)}
+              </div>
+              <div className={ui.chips} role="group" aria-label="Lead interest levels">
+                <button
+                  type="button"
+                  className={ui.chip}
+                  aria-pressed={!interest}
+                  onClick={() => setInterest(null)}
+                >
+                  All interest levels
+                </button>
+                {['cold', 'warm', 'hot'].map((level) => (
+                  <button
+                    type="button"
+                    key={level}
+                    className={ui.chip}
+                    data-tone={level}
+                    aria-pressed={interest === level}
+                    disabled={!!pipelineError}
+                    onClick={() => setInterest(level)}
                   >
-                    All interest levels
-                  </Button>
-                  {['cold', 'warm', 'hot'].map((level) => (
-                    <Button
-                      key={level}
-                      size="xs"
-                      color={level === 'hot' ? 'red' : level === 'warm' ? 'orange' : 'blue'}
-                      variant={interest === level ? 'filled' : 'light'}
-                      disabled={!!pipelineError}
-                      onClick={() => setInterest(level)}
-                    >
-                      {level[0].toUpperCase() + level.slice(1)} ·{' '}
-                      {pipelineError
-                        ? 'Unavailable'
-                        : pipeline.filter(
-                            (l) => l.heat === level && data.leads.some((row) => row.id === l.id)
-                          ).length}
-                    </Button>
-                  ))}
-                </Group>
-                <Text size="xs" color="dimmed">
+                    {level[0].toUpperCase() + level.slice(1)} ·{' '}
+                    {pipelineError
+                      ? 'Unavailable'
+                      : pipeline.filter(
+                          (l) => l.heat === level && data.leads.some((row) => row.id === l.id)
+                        ).length}
+                  </button>
+                ))}
+                <span className={ui.hint}>
                   Cold, Warm and Hot describe interest. New, Contacted and Enrolled describe
                   progress.
-                </Text>
-              </Stack>
-              <Group mb="md">
+                </span>
+              </div>
+              <div className={leadStyles.filters}>
                 <TextInput
                   aria-label="Search leads"
                   placeholder="Search name, email, phone or course"
                   radius="xl"
+                  type="search"
+                  icon={<IconSearch size={16} aria-hidden="true" />}
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
-                  style={{ flex: 1, minWidth: 220 }}
+                  className={leadStyles.search}
                 />
                 <LeadSelect
                   aria-label="Filter by source"
                   placeholder="All sources"
                   clearable
+                  radius="xl"
                   data={sources}
                   value={source}
                   onChange={setSource}
@@ -438,6 +450,7 @@ export function SimpleLeads() {
                   aria-label="Filter by status"
                   placeholder="All statuses"
                   clearable
+                  radius="xl"
                   data={[...pipelineStages, { value: 'enrolled', label: 'Enrolled' }]}
                   value={status}
                   onChange={setStatus}
@@ -446,14 +459,17 @@ export function SimpleLeads() {
                   aria-label="Filter by follow-up"
                   placeholder="All follow-ups"
                   clearable
+                  radius="xl"
                   data={['Overdue', 'Due today', 'Upcoming']}
                   value={followFilter}
                   onChange={setFollowFilter}
                   disabled={!!pipelineError}
                 />
-              </Group>
-              <div style={{ overflowX: 'auto' }}>
-                <Table verticalSpacing="sm" highlightOnHover>
+              </div>
+            </section>
+            <section className={`${ui.card} ${ui.cardTable}`} aria-label="Leads">
+              <div className={ui.tableWrap}>
+                <Table verticalSpacing="md" highlightOnHover className={leadStyles.table}>
                   <thead>
                     <tr>
                       {[
@@ -465,78 +481,85 @@ export function SimpleLeads() {
                         'Next follow-up',
                         'Interested course',
                         'Assigned to',
-                        'Actions',
                       ].map((h) => (
                         <th key={h}>{h}</th>
                       ))}
+                      <th style={{ textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.slice((currentPage - 1) * 20, currentPage * 20).map((lead) => (
                       <tr key={lead.id}>
                         <td>
-                          <Text weight={500}>{lead.name}</Text>
-                          <Text size="xs" color="dimmed">
-                            {lead.number}
-                          </Text>
+                          <div className={`${ui.cellTitle} ${leadStyles.leadName}`}>{lead.name}</div>
+                          <div className={ui.cellSub}>{lead.number}</div>
                         </td>
-                        <td>
-                          <Text size="sm">{lead.email || '—'}</Text>
-                          <Text size="xs" color="dimmed">
-                            {lead.phone || '—'}
-                          </Text>
+                        <td className={leadStyles.contact}>
+                          {/* Long addresses wrap just before the @, never mid-word. */}
+                          <div>
+                            {lead.email
+                              ? lead.email.split('@').map((part, index) => (
+                                  <span key={index}>
+                                    {index > 0 && <wbr />}
+                                    {index > 0 && '@'}
+                                    {part}
+                                  </span>
+                                ))
+                              : '—'}
+                          </div>
+                          <div className={ui.cellSub}>{lead.phone || 'Not set'}</div>
                         </td>
                         <td>{lead.sourceGroup}</td>
                         <td>
-                          <Badge color={lead.conversion ? 'green' : 'blue'}>
+                          <span className={ui.pill} data-tone={statusTone(lead)}>
                             {statusLabel(lead.status)}
-                          </Badge>
-                        </td>
-                        <td>
-                          <Badge
-                            color={
-                              interestFor(lead.id) === 'hot'
-                                ? 'red'
-                                : interestFor(lead.id) === 'warm'
-                                ? 'orange'
-                                : 'blue'
-                            }
-                          >
-                            {pipelineError ? 'Unavailable' : interestFor(lead.id) || 'Not set'}
-                          </Badge>
+                          </span>
                         </td>
                         <td>
                           {pipelineError ? (
-                            'Unavailable'
+                            <span className={ui.pill}>Unavailable</span>
+                          ) : (
+                            <span className={ui.pill} data-tone={heatTone(interestFor(lead.id))}>
+                              {capitalize(interestFor(lead.id)) || 'Not set'}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {pipelineError ? (
+                            <span className={ui.cellSub}>Unavailable</span>
                           ) : nextTask(lead.id) ? (
                             <FollowUpBadge task={nextTask(lead.id)} />
                           ) : (
-                            <Text size="sm" color="dimmed">
-                              Not scheduled
-                            </Text>
+                            <span className={ui.cellSub}>Not scheduled</span>
                           )}
                         </td>
                         <td>{lead.program || '—'}</td>
-                        <td>{lead.advisorName || 'Unassigned'}</td>
                         <td>
-                          <Group spacing="xs" noWrap>
+                          {lead.advisorName || <span className={ui.cellSub}>Unassigned</span>}
+                        </td>
+                        <td>
+                          <div className={ui.rowActions}>
                             <Button compact variant="subtle" onClick={() => openLead(lead)}>
                               Details
                             </Button>
                             <Button
                               compact
-                              variant="light"
+                              variant="subtle"
                               disabled={!!pipelineError || !interestFor(lead.id)}
                               onClick={() => setPipelineId(lead.id)}
                             >
                               Pipeline & follow-up
                             </Button>
                             {!lead.conversion && (
-                              <Button compact onClick={() => beginConversion(lead)}>
+                              <Button
+                                compact
+                                variant="default"
+                                onClick={() => beginConversion(lead)}
+                              >
                                 Enroll
                               </Button>
                             )}
-                          </Group>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -544,19 +567,27 @@ export function SimpleLeads() {
                 </Table>
               </div>
               {!filtered.length && (
-                <Text align="center" color="dimmed" py="xl">
-                  {data.leads.length
-                    ? 'No leads match your filters.'
-                    : 'No leads yet. Add your first lead to get started.'}
-                </Text>
+                <EmptyState
+                  icon={<IconUserSearch size={24} stroke={1.6} />}
+                  title={data.leads.length ? 'No leads match your filters.' : 'No leads yet'}
+                  description={
+                    data.leads.length
+                      ? 'Try another stage, interest level or search.'
+                      : 'Add your first lead to get started.'
+                  }
+                />
               )}
-              <Group position="apart" mt="md">
-                <Text size="sm" color="dimmed">
-                  {filtered.length} leads
-                </Text>
-                <Pagination total={pageCount} value={currentPage} onChange={setPage} />
-              </Group>
-            </Paper>
+              <div className={ui.listFoot}>
+                <ListPager
+                  page={currentPage}
+                  pageSize={20}
+                  total={filtered.length}
+                  onChange={setPage}
+                  label="leads"
+                  labelOne="lead"
+                />
+              </div>
+            </section>
           </>
         )
       )}
@@ -669,26 +700,43 @@ export function SimpleLeads() {
               onChange={(e) => setForm({ ...form, description: e.currentTarget.value })}
             />
             {!selected?.conversion && (
-              <Button type="submit" loading={saving}>
-                {selected ? 'Save changes' : 'Create lead'}
-              </Button>
+              <Group position="right" spacing="sm" className={leadStyles.foot}>
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={saving}
+                  onClick={() => setOpened(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={saving}>
+                  {selected ? 'Save changes' : 'Create lead'}
+                </Button>
+              </Group>
             )}
             {selected && (
-              <>
-                <Title order={5}>Lead history</Title>
+              <section aria-labelledby="lead-history-title" className={leadStyles.history}>
+                <Title order={4} id="lead-history-title" className={leadStyles.sectionTitle}>
+                  Lead history
+                </Title>
                 {historyError && <Text color="red">{historyError}</Text>}
-                {history.map((item, i) => (
-                  <Paper key={i} withBorder p="sm">
-                    <Text size="sm" weight={500}>
-                      {item.verb}
-                    </Text>
-                    <Text size="sm">{item.detail}</Text>
-                    <Text size="xs" color="dimmed">
-                      {new Date(item.ts).toLocaleString()}
-                    </Text>
-                  </Paper>
-                ))}
-              </>
+                {!historyError && !history.length && (
+                  <Text size="sm" color="dimmed">
+                    No history yet.
+                  </Text>
+                )}
+                <ol className={leadStyles.timeline}>
+                  {history.map((item, i) => (
+                    <li key={i}>
+                      <Text size="sm" weight={700}>
+                        {item.verb}
+                      </Text>
+                      <Text size="sm">{item.detail}</Text>
+                      <span className={ui.cellSub}>{formatDateTime(item.ts)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             )}
           </Stack>
         </form>
@@ -704,10 +752,12 @@ export function SimpleLeads() {
       >
         <form onSubmit={convert}>
           <Stack>
-            <Text weight={500}>{converting?.name}</Text>
-            <Text size="sm">
-              {converting?.email || 'Add an email address in lead details first.'}
-            </Text>
+            <div className={ui.tile}>
+              <div className={ui.cellTitle}>{converting?.name}</div>
+              <div className={ui.cellSub}>
+                {converting?.email || 'Add an email address in lead details first.'}
+              </div>
+            </div>
             {conversionError && (
               <Alert color="red" role="alert">
                 {conversionError}
@@ -751,13 +801,23 @@ export function SimpleLeads() {
               checked={confirmed}
               onChange={(e) => setConfirmed(e.currentTarget.checked)}
             />
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={!course || !batch || !confirmed || !converting?.email}
-            >
-              Confirm enrollment
-            </Button>
+            <Group position="right" spacing="sm" className={leadStyles.foot}>
+              <Button
+                type="button"
+                variant="default"
+                disabled={saving}
+                onClick={() => setConverting(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={saving}
+                disabled={!course || !batch || !confirmed || !converting?.email}
+              >
+                Confirm enrollment
+              </Button>
+            </Group>
           </Stack>
         </form>
       </LeadModal>

@@ -29,9 +29,10 @@
   --ui-rgb-text: 17 19 34;
   --ui-rgb-muted: 82 87 108;
   --ui-rgb-surface: 255 255 255;
-  --ui-rgb-canvas: 244 245 247;
-  --ui-rgb-subtle: 236 238 242;
-  --ui-rgb-border: 222 224 230;
+  /* Warm canvas (new design, November 2026) */
+  --ui-rgb-canvas: 248 246 241;
+  --ui-rgb-subtle: 241 238 230;
+  --ui-rgb-border: 235 231 221;
   --ui-rgb-input-border: 125 130 148;
   --ui-rgb-primary: 1 26 110;
   --ui-rgb-success: 11 122 75;
@@ -55,7 +56,9 @@
   --ui-warning: rgb(var(--ui-rgb-warning));
   --ui-danger: rgb(var(--ui-rgb-danger));
   --ui-signal: #ff3347;
+  --ui-signal-soft: #ffe9ec;
   --ui-focus: #2f5cff;
+  --ui-navy-line: #dfe4f6;
   /* Timeline status fills: told apart by pattern as well as hue */
   --tl-running: #44e3b5;
   --tl-running-ink: #062a22;
@@ -143,14 +146,20 @@ h2 {
 }
 h1 {
   font-size: 32px;
-  font-weight: 300;
+  font-weight: 600;
 }
 h2 {
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 600;
 }
 h3 {
   font-size: 18px;
+}
+/* Section and card titles read in the text face; the display face is for page titles. */
+.mantine-Title-root:where(h3, h4, h5, h6) {
+  font-family: var(--ui-font);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .fiona-workspace-nav a,
 .mantine-NavLink-label {
@@ -242,10 +251,10 @@ button:disabled {
 .ui-page-header h1 {
   margin: 0;
   font-family: var(--ui-display);
-  font-weight: 300;
-  font-size: clamp(36px, 6vw, 88px);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
+  font-weight: 600;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .ui-page-header p {
@@ -259,27 +268,163 @@ button:disabled {
   flex-wrap: wrap;
   gap: 10px;
 }
+/* The title block grows; the actions keep their size at the right edge. */
+.ui-page-header > .ui-page-header-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+/* Back button and breadcrumb share one row above inner-page titles. */
+.ui-page-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.ui-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--ui-radius-pill);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease, gap var(--ui-dur-base) ease;
+}
+.ui-back-link:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+  gap: 10px;
+}
 .ui-breadcrumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   list-style: none;
-  margin: 0 0 14px;
+  margin: 0;
   padding: 0;
-  font-size: 14px;
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.ui-page-nav:not(:has(.ui-back-link)) .ui-breadcrumbs {
+  margin-bottom: 0;
 }
 .ui-breadcrumbs a {
   color: var(--ui-muted);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ui-breadcrumbs a:hover {
   color: var(--ui-primary);
+  text-decoration: underline;
+}
+.ui-breadcrumbs [aria-current='page'] {
+  color: var(--ui-text);
+  font-weight: 600;
 }
 .ui-breadcrumbs li + li::before {
-  content: '/';
-  margin-right: 8px;
+  content: '›';
+  margin-right: 6px;
+  opacity: 0.6;
+}
+
+/* Small uppercase label above a title, with the red mark. */
+.ui-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-primary);
+}
+.ui-eyebrow svg {
+  color: var(--ui-signal);
+}
+.ui-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Soft light following the pointer across cards (position set by lib/pointer-light.ts). */
+.mantine-Paper-root,
+.mantine-Card-root,
+.ui-panel,
+.ui-metric {
+  background-image: radial-gradient(
+    260px circle at var(--mx, -500px) var(--my, -500px),
+    rgb(47 92 255 / 8%),
+    transparent 70%
+  );
+}
+
+/* Status pill dot, empty states and list pager. */
+.ui-status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ui-empty-state {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.ui-empty-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-primary);
+}
+.ui-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+.ui-pager-info {
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ui-muted);
+}
+
+/* Previous / Next read as text pills, as in the design. */
+.ui-pager .mantine-Pagination-control {
+  height: 40px;
+  min-width: 40px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.ui-pager .mantine-Pagination-control[aria-label='Previous page'],
+.ui-pager .mantine-Pagination-control[aria-label='Next page'] {
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.ui-pager .mantine-Pagination-control[aria-label='Previous page']::after {
+  content: 'Previous';
+}
+.ui-pager .mantine-Pagination-control[aria-label='Next page']::before {
+  content: 'Next';
 }
 
 /* ---------- Toolbars, tables, sections ---------- */
@@ -301,10 +446,14 @@ button:disabled {
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-card);
 }
+/* The caption names the table for screen readers; cards show their own visible title. */
 .ui-table-region caption {
-  text-align: left;
-  padding: 16px 20px;
-  color: var(--ui-muted);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .ui-panel {
   background: var(--ui-surface);
@@ -328,25 +477,33 @@ button:disabled {
   letter-spacing: -0.02em;
 }
 
-/* ---------- Metrics: a figure and its scope, no box ---------- */
+/* ---------- Metrics: a soft tile with a navy figure ---------- */
 .ui-metric {
-  padding: 4px 0 4px 16px;
-  border-left: 2px solid var(--ui-text);
-  background: transparent;
+  padding: 18px 20px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background-color: var(--ui-canvas);
+  transition: border-color var(--ui-dur-base) ease, background-color var(--ui-dur-base) ease;
+}
+.ui-metric:hover {
+  border-color: var(--ui-navy-line);
+  background-color: var(--ui-surface);
 }
 .ui-metric h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--ui-font);
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ui-text-2);
 }
 .ui-metric-value {
-  margin: 8px 0 6px;
+  margin: 6px 0 4px;
   font-family: var(--ui-display);
-  font-weight: 300;
-  font-size: 44px;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ui-primary);
   font-variant-numeric: tabular-nums;
 }
 .ui-metric-value[data-unavailable] {
@@ -498,7 +655,7 @@ button:disabled {
 }
 /* Skeletons share one inexpensive paint-only shimmer; geometry stays stable. */
 .mantine-Skeleton-root::after {
-  background: linear-gradient(100deg, #e4e6ec 20%, #f4f5f7 50%, #e4e6ec 80%);
+  background: linear-gradient(100deg, #ebe7dd 20%, #f6f3ec 50%, #ebe7dd 80%);
   background-size: 220% 100%;
   animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
@@ -529,5 +686,66 @@ button:disabled {
   .btn-primary:hover,
   .btn-grad:hover {
     transform: none !important;
+  }
+}
+
+/* ---------- Page motion (see lib/motion.ts) ---------- */
+/* Cards, tiles and rows rise in one after another as they come into view. */
+.ui-motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s,
+    background-color 0.2s;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.ui-motion [data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+}
+/* Page head: eyebrow, title, subtitle and actions rise in turn. */
+.ui-motion .ui-page-header .ui-eyebrow,
+.ui-motion .ui-page-header h1,
+.ui-motion .ui-page-header p,
+.ui-motion .ui-page-header-actions {
+  animation: ui-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ui-motion .ui-page-header h1 {
+  animation-delay: 0.08s;
+}
+.ui-motion .ui-page-header p {
+  animation-delay: 0.16s;
+}
+.ui-motion .ui-page-header-actions {
+  animation-delay: 0.24s;
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Switching tabs: the new panel fades up. */
+.ui-motion .mantine-Tabs-panel {
+  animation: ui-panel-fade 0.35s ease both;
+}
+@keyframes ui-panel-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-motion [data-reveal] {
+    opacity: 1;
+    transform: none;
   }
 }

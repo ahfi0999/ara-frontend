@@ -1,33 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
-import {
-  Box,
-  Text,
-  Paper,
-  Group,
-  Stack,
-  Button,
-  Tabs,
-  Progress,
-  ActionIcon,
-  Menu,
-} from '@mantine/core';
-import { IconPlus, IconDotsVertical, IconEdit, IconEye } from '@tabler/icons-react';
+import { Button, Tabs, ActionIcon, Menu } from '@mantine/core';
+import { IconPlus, IconDotsVertical } from '@tabler/icons-react';
+import { kebabMenuClassNames } from '../../../components/admin/kebab-menu';
 import { withPageAuthRequired } from '../../../lib/page-auth';
-import {
-  DataTable,
-  EmptyState,
-  FilterToolbar,
-  SearchField,
-  StatusBadge,
-} from '../../../components/ui/Patterns';
+import { EmptyState, SearchField } from '../../../components/ui/Patterns';
+import ListPager, { pageSlice } from '../../../components/ui/ListPager';
+import CourseCard from '../../../components/admin/courses/CourseCard';
+import styles from '../../../components/admin/courses/Courses.module.css';
+import usePersistentState from '../../../lib/use-persistent-state';
 import AdminLayout from '../../../layouts/admin-layout';
 import { checkAuthorizationForPage } from '../../../lib/auth-utils';
 import type { AdminTrainingProgram as TrainingProgram } from '../../../types/backend';
 import { backendForPage } from '../../../lib/backend';
 
 type Props = { trainingPrograms: TrainingProgram[] };
+
+const PAGE_SIZE = 12;
 
 function relativeTime(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -41,8 +31,9 @@ function relativeTime(iso: string) {
 }
 
 export default function TrainingProgramManagementPage({ trainingPrograms }: Props) {
-  const [activeTab, setActiveTab] = useState<string | null>('all');
-  const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = usePersistentState<string | null>('admin-courses:tab', 'all');
+  const [search, setSearch] = usePersistentState('admin-courses:search', '');
+  const [page, setPage] = usePersistentState('admin-courses:page', 1);
 
   const published = trainingPrograms.filter((c) => !c.archived);
   const archived = trainingPrograms.filter((c) => c.archived);
@@ -55,176 +46,154 @@ export default function TrainingProgramManagementPage({ trainingPrograms }: Prop
     const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase());
     return matchesTab && matchesSearch;
   });
+  const visible = pageSlice(filtered, page, PAGE_SIZE);
+
+  const tab = (value: string, label: string, count: number) => (
+    <Tabs.Tab value={value} aria-label={`${label} (${count})`}>
+      {label}
+      <span className={styles.count} aria-hidden="true">
+        {count}
+      </span>
+    </Tabs.Tab>
+  );
 
   return (
     <AdminLayout
       title="Courses"
+      eyebrow="Course catalog"
       subtitle="Your learning catalog. Manage content, review engagement and preview the learner experience."
       actionButton={
         <Button
           component={Link}
           href="/admin/training-programs/new"
-          size="sm"
-          color="indigo"
-          radius="md"
-          leftIcon={<IconPlus size={16} />}
+          size="md"
+          radius="xl"
+          rightIcon={<IconPlus size={16} />}
         >
           Create course
         </Button>
       }
     >
-      <Stack spacing="xl">
-        <Paper p="lg" radius="md" withBorder className="fiona-card">
-          <Stack spacing="md">
-            <FilterToolbar label="Course catalog filters">
-              <Tabs value={activeTab} onTabChange={setActiveTab} color="indigo">
-                <Tabs.List>
-                  <Tabs.Tab value="all">All Training Programs ({trainingPrograms.length})</Tabs.Tab>
-                  <Tabs.Tab value="published">Published ({published.length})</Tabs.Tab>
-                  <Tabs.Tab value="archived">Archived ({archived.length})</Tabs.Tab>
-                </Tabs.List>
-              </Tabs>
+      <div className={styles.toolbar} role="group" aria-label="Course catalog filters">
+        <Tabs
+          value={activeTab}
+          onTabChange={(value) => {
+            setActiveTab(value);
+            setPage(1);
+          }}
+        >
+          <Tabs.List aria-label="Filter courses">
+            {tab('all', 'All Training Programs', trainingPrograms.length)}
+            {tab('published', 'Published', published.length)}
+            {tab('archived', 'Archived', archived.length)}
+          </Tabs.List>
+        </Tabs>
 
-              <SearchField
-                aria-label="Search courses"
-                placeholder="Search by training program title..."
-                size="sm"
-                radius="md"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                sx={{ minWidth: 200, flex: 1 }}
-              />
-            </FilterToolbar>
+        <SearchField
+          aria-label="Search courses"
+          placeholder="Search by training program title..."
+          size="md"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          className={styles.search}
+        />
+      </div>
 
-            {filtered.length === 0 ? (
-              <EmptyState
-                title={
-                  trainingPrograms.length === 0
-                    ? 'Your course catalog starts here'
-                    : 'No matching courses'
-                }
-                description={
-                  trainingPrograms.length === 0
-                    ? 'Create a training program, then add its learning content.'
-                    : 'Try another title or reset the catalog filters.'
-                }
-                action={
-                  trainingPrograms.length > 0 ? (
-                    <Button
-                      variant="light"
-                      onClick={() => {
-                        setSearch('');
-                        setActiveTab('all');
-                      }}
-                    >
-                      Reset filters
-                    </Button>
-                  ) : (
-                    <Button component={Link} href="/admin/training-programs/new">
-                      Create course
-                    </Button>
-                  )
-                }
-              />
-            ) : (
-              <DataTable label="Course catalog" highlightOnHover verticalSpacing="md">
-                <thead>
-                  <tr>
-                    <th>Training Program Title</th>
-                    <th>Modules</th>
-                    <th>Trainees Enrolled</th>
-                    <th>Avg Completion</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((trainingProgram) => (
-                    <tr key={trainingProgram.id}>
-                      <td>
-                        <Text
+      <section aria-label="Course catalog">
+        {filtered.length === 0 ? (
+          <div className={styles.emptyCard}>
+            <EmptyState
+              title={
+                trainingPrograms.length === 0
+                  ? 'Your course catalog starts here'
+                  : 'No matching courses'
+              }
+              description={
+                trainingPrograms.length === 0
+                  ? 'Create a training program, then add its learning content.'
+                  : 'Try another title or reset the catalog filters.'
+              }
+              action={
+                trainingPrograms.length > 0 ? (
+                  <Button
+                    variant="light"
+                    onClick={() => {
+                      setSearch('');
+                      setActiveTab('all');
+                      setPage(1);
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                ) : (
+                  <Button component={Link} href="/admin/training-programs/new">
+                    Create course
+                  </Button>
+                )
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div className={styles.grid}>
+              {visible.map((trainingProgram) => (
+                <CourseCard
+                  key={trainingProgram.id}
+                  title={trainingProgram.title}
+                  archived={trainingProgram.archived}
+                  moduleCount={trainingProgram.moduleCount}
+                  enrolled={trainingProgram.enrolled}
+                  avgProgress={trainingProgram.avgProgress}
+                  href={`/admin/training-programs/${trainingProgram.id}`}
+                  updated={
+                    <span suppressHydrationWarning>
+                      Updated {relativeTime(trainingProgram.updatedAt)}
+                    </span>
+                  }
+                  menu={
+                    <Menu shadow="md" position="bottom-end" classNames={kebabMenuClassNames}>
+                      <Menu.Target>
+                        <ActionIcon
+                          className={styles.menuButton}
+                          aria-label={`Actions for ${trainingProgram.title}`}
+                        >
+                          <IconDotsVertical size={18} />
+                        </ActionIcon>
+                      </Menu.Target>
+
+                      <Menu.Dropdown>
+                        <Menu.Item
+                          component={Link}
+                          href={`/training-program/${trainingProgram.id}`}
+                        >
+                          Preview Training Program
+                        </Menu.Item>
+                        <Menu.Item
                           component={Link}
                           href={`/admin/training-programs/${trainingProgram.id}`}
-                          size="sm"
-                          weight={600}
-                          color="blue.7"
                         >
-                          {trainingProgram.title}
-                        </Text>
-                        <Text size="xs" color="dimmed" suppressHydrationWarning>
-                          Updated {relativeTime(trainingProgram.updatedAt)}
-                        </Text>
-                      </td>
-                      <td>
-                        <Text size="sm" color="slate.8">
-                          {trainingProgram.moduleCount}
-                        </Text>
-                      </td>
-                      <td>
-                        <Text size="sm" weight={600} color="slate.9">
-                          {trainingProgram.enrolled.toLocaleString()}{' '}
-                          {trainingProgram.enrolled === 1 ? 'Trainee' : 'Trainees'}
-                        </Text>
-                      </td>
-                      <td>
-                        <Box sx={{ width: 120 }}>
-                          <Group position="apart" mb={2}>
-                            <Text size="xs" color="dimmed">
-                              {trainingProgram.enrolled > 0
-                                ? `${trainingProgram.avgProgress}%`
-                                : '—'}
-                            </Text>
-                          </Group>
-                          <Progress
-                            aria-label={`${trainingProgram.title} average completion`}
-                            value={trainingProgram.enrolled > 0 ? trainingProgram.avgProgress : 0}
-                            color="indigo"
-                            size="xs"
-                            radius="xl"
-                          />
-                        </Box>
-                      </td>
-                      <td>
-                        <StatusBadge status={trainingProgram.archived ? 'Archived' : 'Published'} />
-                      </td>
-                      <td>
-                        <Menu shadow="md" position="bottom-end">
-                          <Menu.Target>
-                            <ActionIcon
-                              size={40}
-                              variant="subtle"
-                              aria-label={`Actions for ${trainingProgram.title}`}
-                            >
-                              <IconDotsVertical size={16} />
-                            </ActionIcon>
-                          </Menu.Target>
-
-                          <Menu.Dropdown>
-                            <Menu.Item
-                              icon={<IconEye size={14} />}
-                              component={Link}
-                              href={`/training-program/${trainingProgram.id}`}
-                            >
-                              Preview Training Program
-                            </Menu.Item>
-                            <Menu.Item
-                              icon={<IconEdit size={14} />}
-                              component={Link}
-                              href={`/admin/training-programs/${trainingProgram.id}`}
-                            >
-                              Edit Details
-                            </Menu.Item>
-                          </Menu.Dropdown>
-                        </Menu>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            )}
-          </Stack>
-        </Paper>
-      </Stack>
+                          Edit Details
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  }
+                />
+              ))}
+            </div>
+            <ListPager
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              onChange={setPage}
+              label="training programs"
+              labelOne="training program"
+            />
+          </>
+        )}
+      </section>
     </AdminLayout>
   );
 }

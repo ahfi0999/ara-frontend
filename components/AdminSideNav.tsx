@@ -3,19 +3,22 @@ import { createPortal } from 'react-dom';
 import { Drawer, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import {
-  IconAddressBook,
+  IconFilter,
+  IconInbox,
   IconBook2,
   IconBrandSlack,
+  IconBrandVimeo,
   IconChartBar,
   IconChevronDown,
   IconLayoutDashboard,
   IconMail,
-  IconMailbox,
   IconMenu2,
   IconSettings,
   IconStack2,
   IconTemplate,
-  IconUserShield,
+  IconShieldCheck,
+  IconUser,
+  IconUserSquare,
   IconUsers,
   IconVideo,
 } from '@tabler/icons-react';
@@ -55,15 +58,15 @@ export const adminSections: NavSection[] = [
     items: [
       {
         label: 'Leads',
-        icon: IconAddressBook,
+        icon: IconFilter,
         href: '/admin/lead-management/leads',
         activePaths: ['/admin/lead-management'],
       },
-      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
+      { label: 'CRM', icon: IconUserSquare, href: '/admin/crm' },
       { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
       {
         label: 'Trainee',
-        icon: IconUsers,
+        icon: IconUser,
         href: '/admin/trainee-directory',
         activePaths: ['/admin/trainee-directory', '/admin/trainees'],
       },
@@ -74,18 +77,21 @@ export const adminSections: NavSection[] = [
     items: [
       { label: 'Email Center', icon: IconMail, href: '/admin/email-center' },
       { label: 'Templates', icon: IconTemplate, href: '/admin/templates' },
-      { label: 'Email Logs', icon: IconMailbox, href: '/admin/email-logs' },
+      { label: 'Email Logs', icon: IconInbox, href: '/admin/email-logs' },
       { label: 'Slack', icon: IconBrandSlack, href: '/admin/slack' },
     ],
   },
   {
     label: 'Integrations',
-    items: [{ label: 'Zoom Accounts', icon: IconVideo, href: '/admin/zoom' }],
+    items: [
+      { label: 'Zoom Accounts', icon: IconVideo, href: '/admin/zoom' },
+      { label: 'Vimeo', icon: IconBrandVimeo, href: '/admin/vimeo' },
+    ],
   },
   {
     label: 'Settings',
     items: [
-      { label: 'Users & Roles', icon: IconUserShield, href: '/admin/users-roles' },
+      { label: 'Users & Roles', icon: IconShieldCheck, href: '/admin/users-roles' },
       { label: 'Settings', icon: IconSettings, href: '/admin/settings' },
     ],
   },
@@ -138,10 +144,10 @@ function DockGroup({
       const anchor = trigger.current?.getBoundingClientRect();
       const element = panel.current;
       if (!anchor || !element) return;
-      const width = Math.min(group.sections.length > 1 ? 420 : 380, window.innerWidth - 24);
+      const width = Math.min(240, window.innerWidth - 24);
       element.style.width = `${width}px`;
       element.style.left = `${Math.max(12, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - 12))}px`;
-      element.style.top = `${anchor.bottom + 12}px`;
+      element.style.top = `${anchor.bottom + 10}px`;
       element.style.maxHeight = `${Math.max(80, window.innerHeight - anchor.bottom - 24)}px`;
     };
     const outside = (event: PointerEvent) => {
@@ -205,7 +211,7 @@ function DockGroup({
                     <Link key={item.href} href={item.href} aria-label={item.label}
                       aria-current={active ? 'page' : undefined} className={styles.dockPanelItem}
                       data-active={active || undefined} onClick={() => setOpened(false)}>
-                      <span className={styles.dockPanelIcon}><item.icon size={18} stroke={1.8} aria-hidden /></span>
+                      <span className={styles.dockPanelIcon}><item.icon size={17} stroke={1.8} aria-hidden /></span>
                       {item.label}
                     </Link>
                   );

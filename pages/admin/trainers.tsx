@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import {
   Group,
-  Avatar,
   Modal,
   Pagination,
   SimpleGrid,
@@ -11,7 +10,6 @@ import {
   Button,
   Checkbox,
   MultiSelect,
-  Paper,
   Stack,
   Text,
   Textarea,
@@ -32,6 +30,17 @@ import { notify } from '../../lib/notify';
 import AssignmentWarnings from '../../components/admin/AssignmentWarnings';
 import UserActivity from '../../components/admin/UserActivity';
 import { SearchField, EmptyState } from '../../components/ui/Patterns';
+import PersonAvatar from '../../components/admin/PersonAvatar';
+import usePersistentState from '../../lib/use-persistent-state';
+import styles from '../../components/admin/People.module.css';
+import ProfileDialogTitle from '../../components/admin/ProfileDialogTitle';
+import { dialogClassNames } from '../../components/admin/admin-dialog';
+
+const PAGE_SIZE = 10;
+// Selected values as soft navy chips, like the design.
+const chipStyles = {
+  value: { background: 'var(--ui-primary-soft)', color: 'var(--ui-primary)', fontWeight: 600 },
+};
 
 type Profile = {
   userId: string;
@@ -60,11 +69,15 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
   const [programIds, setProgramIds] = useState<string[]>([]);
   const [batchIds, setBatchIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [search, setSearch] = usePersistentState('trainers:search', '');
+  const [status, setStatus] = usePersistentState('trainers:status', '');
   const [searchOpen, setSearchOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = usePersistentState('trainers:page', 1);
+  // A search kept from an earlier visit stays visible.
+  useEffect(() => {
+    if (search) setSearchOpen(true);
+  }, [search]);
   const requestedUserId = typeof router.query.userId === 'string' ? router.query.userId : '';
   useEffect(() => {
     if (requestedUserId && trainers.some((trainer) => trainer.value === requestedUserId))
@@ -76,7 +89,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
     )
   );
   const filtered = matching.filter((trainer) => !status || trainer.status === status);
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 9)));
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
   const selected = trainers.find((trainer) => trainer.value === userId);
   const selectedProfile = profiles.find((profile) => profile.userId === userId);
   function editProfile() {
@@ -124,11 +137,12 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
   return (
     <AdminLayout
       title="Trainers"
+      eyebrow="Teaching team"
       subtitle="Find a trainer and view their profile, courses and batch history."
       actionButton={
         <Group spacing="sm">
           <Button
-            variant="outline"
+            variant="default"
             leftIcon={<IconSearch size={16} />}
             aria-expanded={searchOpen}
             aria-controls="trainer-search"
@@ -136,110 +150,118 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
           >
             Search
           </Button>
-          <Button component={Link} href="/admin/trainers/create" leftIcon={<IconPlus size={16} />}>
+          <Button
+            component={Link}
+            href="/admin/trainers/create"
+            rightIcon={<IconPlus size={15} stroke={2.4} />}
+          >
             Add
           </Button>
         </Group>
       }
     >
-      <Paper p="lg" withBorder radius="md">
-        <Stack spacing="lg">
+      <div className={styles.toolbar}>
+        <DirectoryStatusTabs
+          rows={matching}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+        <div className={styles.toolbarEnd}>
           {searchOpen && (
-            <SearchField
-              id="trainer-search"
-              aria-label="Search trainers"
-              placeholder="Search by name, email, phone or ID"
-              autoFocus
-              value={search}
-              onChange={(event) => {
-                setSearch(event.currentTarget.value);
-                setPage(1);
-              }}
-            />
-          )}
-          <Group position="apart">
-            <DirectoryStatusTabs
-              rows={matching}
-              value={status}
-              onChange={(value) => {
-                setStatus(value);
-                setPage(1);
-              }}
-            />
-            {(search || status) && (
-              <Button
-                variant="subtle"
-                onClick={() => {
-                  setSearch('');
-                  setStatus('');
+            <div className={styles.toolbarSearch}>
+              <SearchField
+                id="trainer-search"
+                aria-label="Search trainers"
+                placeholder="Search by name, email, phone or ID"
+                autoFocus={!search}
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.currentTarget.value);
                   setPage(1);
                 }}
-              >
-                Clear
-              </Button>
-            )}
-          </Group>
-          {search && (
-            <Text size="sm" color="dimmed">
-              Results for “{search}”
-            </Text>
+              />
+            </div>
           )}
-          <SimpleGrid
-            cols={3}
-            breakpoints={[
-              { maxWidth: 'lg', cols: 2 },
-              { maxWidth: 'sm', cols: 1 },
-            ]}
-          >
-            {filtered.slice((currentPage - 1) * 9, currentPage * 9).map((trainer) => (
-              <Paper key={trainer.value} p="md" withBorder radius="md">
-                <Stack spacing="sm">
-                  <Group position="apart">
-                    <Avatar radius="xl" color="blue">
-                      {trainer.label.slice(0, 1).toUpperCase()}
-                    </Avatar>
-                    <UserStatusBadge status={trainer.status} />
-                  </Group>
-                  <div>
-                    <Text weight={600}>{trainer.label}</Text>
-                    <Text size="sm" color="dimmed" sx={{ overflowWrap: 'anywhere' }}>
-                      {trainer.email || 'Email not provided'}
-                    </Text>
-                  </div>
-                  <Button
-                    variant="light"
-                    aria-label={`View profile for ${trainer.label}`}
-                    onClick={() => setUserId(trainer.value)}
-                  >
-                    View profile
-                  </Button>
-                </Stack>
-              </Paper>
-            ))}
-          </SimpleGrid>
-          {!filtered.length && (
-            <EmptyState
-              title={
-                trainers.length
-                  ? 'No trainers match these filters.'
-                  : 'No trainers yet. Use Add to create a trainer.'
-              }
-            />
+          {(search || status) && (
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setSearch('');
+                setStatus('');
+                setPage(1);
+              }}
+            >
+              Clear
+            </Button>
           )}
-          <Group position="apart">
-            <Text size="sm" color="dimmed">
-              {filtered.length} trainers
-            </Text>
-            {filtered.length > 9 && (
+        </div>
+      </div>
+      {search && <p className={styles.resultsFor}>Results for “{search}”</p>}
+      <section aria-label="Trainer list">
+        <div className={styles.peopleList}>
+          {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((trainer) => (
+            <article key={trainer.value} className={`${styles.person} ${styles.personTrainer}`}>
+              <PersonAvatar name={trainer.label} />
+              <div className={styles.personMain}>
+                <div className={styles.personName}>
+                  {trainer.label} <UserStatusBadge status={trainer.status} />
+                </div>
+                <div className={styles.personEmail}>{trainer.email || 'Email not provided'}</div>
+              </div>
+              <div className={styles.statMini}>
+                <span className={styles.statMiniLabel}>Running batches</span>
+                <strong>{trainer.runningBatches?.length ?? '—'}</strong>
+              </div>
+              <div className={styles.personActions}>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className={styles.btnSm}
+                  aria-label={`View profile for ${trainer.label}`}
+                  onClick={() => setUserId(trainer.value)}
+                >
+                  View profile
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!filtered.length && (
+          <EmptyState
+            title={
+              trainers.length
+                ? 'No trainers match these filters.'
+                : 'No trainers yet. Use Add to create a trainer.'
+            }
+          />
+        )}
+        {filtered.length > 0 && (
+          <div className={styles.pager}>
+            <span className={styles.pagerInfo}>
+              {(currentPage - 1) * PAGE_SIZE + 1}–
+              {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}{' '}
+              {filtered.length === 1 ? 'trainer' : 'trainers'}
+            </span>
+            {filtered.length > PAGE_SIZE && (
               <Pagination
                 value={currentPage}
                 onChange={setPage}
-                total={Math.ceil(filtered.length / 9)}
+                total={Math.ceil(filtered.length / PAGE_SIZE)}
+                getControlProps={(control) =>
+                  control === 'previous'
+                    ? { 'aria-label': 'Previous page' }
+                    : control === 'next'
+                    ? { 'aria-label': 'Next page' }
+                    : {}
+                }
               />
             )}
-          </Group>
-        </Stack>
-      </Paper>
+          </div>
+        )}
+      </section>
       <Modal
         opened={Boolean(selected)}
         onClose={() => {
@@ -248,32 +270,50 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
             setEditing(false);
           }
         }}
-        title={editing ? 'Edit trainer profile & assignments' : 'Trainer profile'}
-        size="lg"
+        title={
+          editing || !selected ? (
+            'Edit trainer profile & assignments'
+          ) : (
+            <ProfileDialogTitle
+              title="Trainer profile"
+              name={selected.label}
+              meta={
+                <>
+                  <strong>{selected.label}</strong>
+                  <UserStatusBadge status={selected.status} />
+                </>
+              }
+            />
+          )
+        }
+        size={880}
+        classNames={dialogClassNames}
       >
         {selected && !editing && (
           <Stack>
-            <TrainerProfileDetails trainer={selected} />
+            <TrainerProfileDetails trainer={selected} showHead={false} />
             {selectedProfile?.bio && (
               <div>
-                <Text size="xs" color="dimmed">
-                  Biography
-                </Text>
-                <Text size="sm" sx={{ whiteSpace: 'pre-line' }}>
+                <div className={styles.subhead}>Biography</div>
+                <Text size="sm" sx={{ whiteSpace: 'pre-line', color: 'var(--ui-text-2)' }}>
                   {selectedProfile.bio}
                 </Text>
               </div>
             )}
             {!!selectedProfile?.expertise?.length && (
               <div>
-                <Text size="xs" color="dimmed">
-                  Expertise
-                </Text>
-                <Text size="sm">{selectedProfile.expertise.join(', ')}</Text>
+                <div className={styles.subhead}>Expertise</div>
+                <ul className={styles.chipList} aria-label="Expertise">
+                  {selectedProfile.expertise.map((item) => (
+                    <li key={item} className={styles.chip}>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
-            <Group position="right">
-              <Button variant="light" onClick={editProfile}>
+            <Group>
+              <Button size="sm" className={styles.btnSm} onClick={editProfile}>
                 Edit profile &amp; assignments
               </Button>
             </Group>
@@ -283,29 +323,35 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
         {selected && editing && (
           <Stack>
             <Text weight={600}>{selected.label}</Text>
-            <TextInput
-              label="Phone number"
-              type="tel"
-              maxLength={40}
-              value={phone}
-              onChange={(e) => setPhone(e.currentTarget.value)}
-              disabled={saving}
-            />
-            <Textarea
-              label="Address"
-              maxLength={1000}
-              value={address}
-              onChange={(e) => setAddress(e.currentTarget.value)}
-              disabled={saving}
-            />
+            <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+              <TextInput
+                label="Phone number"
+                type="tel"
+                maxLength={40}
+                value={phone}
+                onChange={(e) => setPhone(e.currentTarget.value)}
+                disabled={saving}
+              />
+              <Textarea
+                label="Address"
+                maxLength={1000}
+                value={address}
+                onChange={(e) => setAddress(e.currentTarget.value)}
+                disabled={saving}
+                autosize
+                minRows={1}
+              />
+            </SimpleGrid>
             <Textarea
               label="Profile biography"
+              minRows={4}
               maxLength={2000}
               value={bio}
               onChange={(event) => setBio(event.currentTarget.value)}
               disabled={!userId}
             />
             <MultiSelect
+              styles={chipStyles}
               label="Expertise"
               data={expertise}
               searchable
@@ -320,6 +366,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
               disabled={!userId}
             />
             <MultiSelect
+              styles={chipStyles}
               label="Courses"
               data={[
                 ...programs,
@@ -333,6 +380,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
               disabled={!userId}
             />
             <MultiSelect
+              styles={chipStyles}
               label="Batches"
               data={[
                 ...batches,
@@ -345,7 +393,7 @@ export default function TrainersPage({ trainers, programs, batches, profiles }: 
               onChange={setBatchIds}
               disabled={!userId}
             />
-            <Text size="sm" color="dimmed">
+            <Text fz={13} color="dimmed">
               A whole-program assignment includes all its batches. Select only individual batches to
               limit a trainer to those trainees.
             </Text>

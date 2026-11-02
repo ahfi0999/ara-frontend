@@ -61,10 +61,32 @@ export default function SlidingDock({
       observer.observe(dock);
       dock.querySelectorAll('a, button').forEach((link) => observer.observe(link));
     }, 50);
+
+    // A second, white pill follows the pointer to the item being pointed at.
+    const hoverTo = (event: PointerEvent | FocusEvent) => {
+      const item = (event.target as HTMLElement).closest<HTMLElement>('a, button');
+      if (!item || !dock.contains(item) || item.matches('[aria-current="page"], [data-dock-active]')) return;
+      const a = item.getBoundingClientRect();
+      const b = dock.getBoundingClientRect();
+      dock.style.setProperty('--hover-x', `${a.left - b.left + dock.scrollLeft - dock.clientLeft}px`);
+      dock.style.setProperty('--hover-y', `${a.top - b.top + dock.scrollTop - dock.clientTop}px`);
+      dock.style.setProperty('--hover-width', `${a.width}px`);
+      dock.style.setProperty('--hover-height', `${a.height}px`);
+      dock.setAttribute('data-hovering', '');
+    };
+    const hoverEnd = () => dock.removeAttribute('data-hovering');
+    dock.addEventListener('pointerover', hoverTo);
+    dock.addEventListener('focusin', hoverTo);
+    dock.addEventListener('pointerleave', hoverEnd);
+    dock.addEventListener('focusout', hoverEnd);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.clearTimeout(observe);
+      dock.removeEventListener('pointerover', hoverTo);
+      dock.removeEventListener('focusin', hoverTo);
+      dock.removeEventListener('pointerleave', hoverEnd);
+      dock.removeEventListener('focusout', hoverEnd);
     };
   }, [route, className, label]);
   return (
@@ -74,6 +96,7 @@ export default function SlidingDock({
       aria-label={label}
       className={`${className} ${styles.slidingDock}`}
     >
+      <span className={styles.hoverPill} aria-hidden />
       <span className={styles.slidingPill} aria-hidden />
       {children}
     </div>

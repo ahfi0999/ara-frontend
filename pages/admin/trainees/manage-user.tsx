@@ -1,49 +1,57 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { Button, Container, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Button, TextInput } from '@mantine/core';
+import { IconSearch } from '@tabler/icons-react';
 import AdminLayout from '../../../layouts/admin-layout';
 import { withPageAuthRequired } from '../../../lib/page-auth';
 import { checkAuthorizationForPage } from '../../../lib/auth-utils';
 import TraineeManagement from '../../../components/admin/TraineeManagement';
+import useUnsavedChangesGuard from '../../../lib/use-unsaved-changes';
+import styles from '../../../components/admin/People.module.css';
 
 export default function ManageTraineePage() {
   const router = useRouter();
   const email = typeof router.query.email === 'string' ? router.query.email : '';
   const [search, setSearch] = useState(email);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChangesGuard(dirty);
+  const findForm = (
+    <form
+      className={styles.card}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void router.push({ pathname: router.pathname, query: { email: search.trim() } });
+      }}
+    >
+      <div className={styles.filters} style={{ alignItems: 'flex-end' }}>
+        <TextInput
+          required
+          type="email"
+          label="Trainee email"
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+        />
+        <Button type="submit" leftIcon={<IconSearch size={16} />}>
+          Find trainee
+        </Button>
+      </div>
+    </form>
+  );
   return (
     <AdminLayout
       title="Manage Trainee"
+      subtitle="Manage profile details, course enrollment, batch assignment and access renewals."
+      back={{ href: '/admin/trainee-directory', label: 'Trainees' }}
       breadcrumbs={[
-        { title: 'Admin', href: '/admin' },
         { title: 'Trainees', href: '/admin/trainee-directory' },
+        { title: 'Manage', href: '/admin/trainees/manage-user' },
       ]}
     >
-      <Container size="xl">
-        <Stack spacing="lg">
-          <Text color="dimmed">
-            Manage profile details, course enrollment, batch assignment and access renewals.
-          </Text>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void router.push({ pathname: router.pathname, query: { email: search.trim() } });
-            }}
-          >
-            <Group align="end">
-              <TextInput
-                required
-                type="email"
-                label="Trainee email"
-                value={search}
-                onChange={(e) => setSearch(e.currentTarget.value)}
-                sx={{ flex: 1 }}
-              />
-              <Button type="submit">Find trainee</Button>
-            </Group>
-          </form>
-          {email && <TraineeManagement key={email} email={email} />}
-        </Stack>
-      </Container>
+      <div className={styles.stack}>
+        {!email && findForm}
+        {email && <TraineeManagement key={email} email={email} onDirtyChange={setDirty} />}
+        {email && findForm}
+      </div>
     </AdminLayout>
   );
 }

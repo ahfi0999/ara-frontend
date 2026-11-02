@@ -1,20 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Group,
-  Skeleton,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-  UnstyledButton,
-} from '@mantine/core';
+import { Modal, UnstyledButton } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
-import { IconSearch } from '@tabler/icons-react';
+import { IconSearch, IconX } from '@tabler/icons-react';
 import Link from 'next/link';
+import styles from './AdminGlobalSearch.module.css';
 
 type Category = 'trainees' | 'trainers' | 'batches' | 'courses';
 type Result = { id: string; label: string; detail: string; href: string };
@@ -61,45 +51,42 @@ export default function AdminGlobalSearch() {
     (total, { key }) => total + (results.data?.groups[key].length || 0),
     0
   );
+  const initials = (label: string) =>
+    label
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase())
+      .join('');
   return (
     <>
       <UnstyledButton
         onClick={() => setOpened(true)}
         aria-label="Search trainees, trainers, batches and courses"
         aria-haspopup="dialog"
-        sx={{
-          height: 44,
-          padding: '0 18px',
-          border: '1px solid rgba(17,19,34,.12)',
-          borderRadius: 999,
-          background: '#ffffff',
-          color: '#4a5068',
-          transition:
-            'background-color var(--ui-dur-base) ease, transform var(--ui-dur-fast) var(--ui-ease-spring)',
-          '&:hover': { color: 'var(--ui-text)', borderColor: 'rgba(17,19,34,.24)' },
-          '&:active': { transform: 'scale(0.96)' },
-        }}
+        className={styles.trigger}
       >
-        <Group noWrap spacing={8}>
-          <IconSearch size={17} aria-hidden />
-          <Text size="sm" weight={500}>
-            Search
-          </Text>
-        </Group>
+        <IconSearch size={17} aria-hidden />
+        Search
       </UnstyledButton>
       <Modal
         opened={opened}
         onClose={() => setOpened(false)}
         title="Search the LMS"
-        size="lg"
-        radius="lg"
+        size={640}
+        radius="xl"
+        centered={false}
+        yOffset="90px"
+        withCloseButton={false}
+        classNames={{ content: styles.content, header: styles.header, body: styles.body }}
       >
-        <Stack spacing="md">
-          <TextInput
+        <div className={styles.bar}>
+          <IconSearch size={20} className={styles.barIcon} aria-hidden />
+          <input
             data-autofocus
+            className={styles.input}
             aria-label="Search all four categories"
             placeholder="Enter a name, email, ID, batch or course"
-            icon={<IconSearch size={18} />}
             value={query}
             maxLength={120}
             onChange={(event) => setQuery(event.currentTarget.value)}
@@ -111,79 +98,76 @@ export default function AdminGlobalSearch() {
               if (event.key === 'Enter' && ready) resultsRef.current?.querySelector('a')?.click();
             }}
           />
-          <Box role="status" aria-live="polite">
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close search"
+            onClick={() => setOpened(false)}
+          >
+            <IconX size={16} aria-hidden />
+          </button>
+        </div>
+        <div className={styles.results}>
+          <div role="status" aria-live="polite">
             {query.trim().length < 2 ? (
-              <Text size="sm" color="dimmed">
+              <p className={styles.note}>
                 Type at least 2 characters. Use Tab to navigate results and Escape to close.
-              </Text>
+              </p>
             ) : pending ? (
-              <Stack spacing="sm">
-                <Text size="sm">Searching all four categories…</Text>
-                {[0, 1, 2].map((row) => (
-                  <Skeleton key={row} height={58} aria-hidden />
-                ))}
-              </Stack>
+              <>
+                <p className={styles.note}>Searching all four categories…</p>
+                <div className={styles.skeleton} aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </>
             ) : results.isError ? (
-              <Alert color="red">
+              <p className={styles.error}>
                 Search could not load.{' '}
-                <Button variant="subtle" size="xs" onClick={() => results.refetch()}>
+                <button type="button" onClick={() => results.refetch()}>
                   Retry
-                </Button>
-              </Alert>
+                </button>
+              </p>
             ) : (
-              <Text size="sm" color="dimmed">
+              <p className={styles.note}>
                 {count ? `${count} results shown` : 'No matching records found.'}
-              </Text>
+              </p>
             )}
-          </Box>
+          </div>
           {ready && !results.isError && results.data && (
-            <Stack ref={resultsRef} spacing="lg">
+            <div ref={resultsRef}>
               {categories.map(({ key, label }) => (
-                <Box key={key} component="section" aria-label={label}>
-                  <Text size="xs" weight={700} color="dimmed" mb={6}>
-                    {label}
-                  </Text>
+                <section key={key} aria-label={label}>
+                  <div className={styles.group}>{label}</div>
                   {results.data.groups[key].length === 0 ? (
-                    <Text size="sm" color="dimmed">
-                      No matches
-                    </Text>
+                    <p className={styles.none}>No matches</p>
                   ) : (
                     results.data.groups[key].map((result) => (
-                      <UnstyledButton
+                      <Link
                         key={result.id}
-                        component={Link}
                         href={result.href}
+                        className={styles.result}
                         onClick={() => setOpened(false)}
-                        sx={{
-                          display: 'block',
-                          width: '100%',
-                          padding: '10px 12px',
-                          borderRadius: 8,
-                          '&:hover, &:focus-visible': {
-                            background: '#edf5ff',
-                            outline: '2px solid #b6d6fa',
-                          },
-                        }}
                       >
-                        <Text size="sm" weight={600}>
-                          {result.label}
-                        </Text>
-                        <Text size="xs" color="dimmed">
-                          {result.detail}
-                        </Text>
-                      </UnstyledButton>
+                        <span className={styles.initials} aria-hidden>
+                          {initials(result.label)}
+                        </span>
+                        <span>
+                          <strong>{result.label}</strong>
+                          <small>{result.detail}</small>
+                        </span>
+                      </Link>
                     ))
                   )}
                   {results.data.hasMore[key] && (
-                    <Text size="xs" color="dimmed" mt={6}>
-                      More matches available. Refine your search.
-                    </Text>
+                    <p className={styles.more}>More matches available. Refine your search.</p>
                   )}
-                </Box>
+                </section>
               ))}
-            </Stack>
+            </div>
           )}
-        </Stack>
+        </div>
       </Modal>
     </>
   );

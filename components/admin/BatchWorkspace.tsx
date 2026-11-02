@@ -8,28 +8,31 @@ import {
   Modal,
   NativeSelect,
   NumberInput,
-  Paper,
-  Progress,
   SimpleGrid,
   Stack,
   Tabs,
   Text,
   Textarea,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core';
-import { IconAlertTriangle, IconChevronLeft } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconPlus } from '@tabler/icons-react';
+import { ChevronDown, RotateCw } from 'lucide-react';
 import AdminLayout from '../../layouts/admin-layout';
 import { DataTable, EmptyState, SearchField, StatusBadge } from '../ui/Patterns';
+import ListPager, { pageSlice } from '../ui/ListPager';
+import usePersistentState from '../../lib/use-persistent-state';
 import http from '../../lib/http-client';
 import css from './BatchWorkspace.module.css';
 import BatchPicker from './BatchPicker';
+import { DIALOG_WIDTH, dialogClassNames } from './admin-dialog';
 import BatchCourseCreate from './BatchCourseCreate';
+import ScheduleClassesDialog from './ScheduleClassesDialog';
 import LoadingSkeleton from '../ui/LoadingSkeleton';
 
 const RING = 2 * Math.PI * 14;
-const DIAL = 2 * Math.PI * 62;
+const DIAL = 2 * Math.PI * 47;
+const PAGE_SIZE = 10;
 const srOnly: React.CSSProperties = {
   position: 'absolute',
   width: 1,
@@ -126,8 +129,44 @@ type Form = {
   status: string;
 };
 const statuses = ['UPCOMING', 'RUNNING', 'COMPLETED', 'CANCELLED'];
-const date = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString('en-IN') : 'Not scheduled';
+/** "Active" groups the batches still being delivered: running and upcoming. */
+const ACTIVE = 'ACTIVE';
+const statusTabs = [ACTIVE, '', ...statuses];
+const matchesTab = (tab: string, status: string) =>
+  tab === ACTIVE ? status === 'RUNNING' || status === 'UPCOMING' : !tab || status === tab;
+const titleCase = (s: string) => s[0] + s.slice(1).toLowerCase();
+/** Status pills read "Running", not "RUNNING", as in the design. */
+const pillText = (s?: string | null) => (s ? titleCase(s) : '');
+const DETAIL_TABS = ['overview', 'trainees', 'schedule', 'attendance', 'progress'];
+const parsed = (value: string | null) => {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** "26 Oct 2026". Built by hand so every browser shows the same month names. */
+const date = (value: string | null) => {
+  const d = parsed(value);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : 'Not scheduled';
+};
+/** "26 Oct", for the timeline bars. */
+const shortDate = (value: string | null) => {
+  const d = parsed(value);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : '';
+};
+/** "3 Nov 2026, 10:00" in the browser's timezone. */
+const dateTime = (value: string) => {
+  const d = parsed(value);
+  if (!d) return value;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date(value)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const initials = (name: string) =>
+  name
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
 const errorMessage = (error: any) =>
   error?.response?.data?.message || 'Unable to complete the request. Please retry.';
 const profileLink = (email: string) =>
@@ -173,9 +212,22 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
       : null;
   const [data, setData] = useState(initial);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [tab, setTab] = useState<string | null>('overview');
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  // List view state survives leaving the page and coming back.
+  const [search, setSearch] = usePersistentState('admin-batches:search', '');
+  const [status, setStatus] = usePersistentState('admin-batches:status', ACTIVE);
+  const [page, setPage] = usePersistentState('admin-batches:page', 1);
+  // Each batch remembers which of its tabs was open.
+  const [openTabs, setOpenTabs] = usePersistentState<Record<string, string>>(
+    'admin-batches:detail-tabs',
+    {}
+  );
+  const tab = (batchId && openTabs[batchId]) || 'overview';
+  const setTab = (value: string | null) => {
+    if (!batchId || !value) return;
+    setOpenTabs((current) => ({ ...current, [batchId]: value }));
+  };
+  const [rosterSearch, setRosterSearch] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -198,7 +250,10 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
     setSessionId('');
     setMarks({});
     setNotice('');
-    setTab(router.query.tab === 'trainees' ? 'trainees' : 'overview');
+    setRosterSearch('');
+    if (batchId && router.query.tab === 'trainees') {
+      setOpenTabs((current) => ({ ...current, [batchId]: 'trainees' }));
+    }
     if (!batchId) {
       setLoading(false);
       return;
@@ -218,6 +273,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batchId, router.query.tab]);
   useEffect(() => {
     if (typeof router.query.enrollEmail === 'string') {
@@ -274,7 +330,8 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   }
   async function save() {
     await run(async () => {
-      if (!form.trainingProgramId) throw { response: { data: { message: 'Select a course before saving the batch.' } } };
+      if (!form.trainingProgramId)
+        throw { response: { data: { message: 'Select a course before saving the batch.' } } };
       const body = { ...form, trainingProgramId: Number(form.trainingProgramId) };
       const response = editing
         ? await http.put(`/api/batches/${editing}`, body)
@@ -287,11 +344,12 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   const batch = detail?.batch;
   const filtered = data.batches.filter(
     (b) =>
-      (!status || b.status === status) &&
+      matchesTab(status, b.status) &&
       `${b.name} ${b.courseTitle}`.toLowerCase().includes(search.toLowerCase())
   );
+  const visible = pageSlice(filtered, page, PAGE_SIZE);
   const roster = (detail?.trainees || []).filter((t) =>
-    `${t.name} ${t.email} ${t.traineeId || ''}`.toLowerCase().includes(search.toLowerCase())
+    `${t.name} ${t.email} ${t.traineeId || ''}`.toLowerCase().includes(rosterSearch.toLowerCase())
   );
   const active =
     detail?.trainees.filter((t) => ['ACTIVE', 'COMPLETED'].includes(t.accessStatus)).length || 0;
@@ -299,7 +357,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   // server-rendered markup identical to the first client render.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []);
-  const axis = buildAxis(filtered);
+  const axis = buildAxis(visible);
   const todayFrac = now === null ? null : axis.frac(now);
   const batchProgress = (() => {
     const a = batch?.startDate ? Date.parse(batch.startDate) : NaN;
@@ -308,34 +366,53 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
     return Math.min(1, Math.max(0, (now - a) / (b - a)));
   })();
   const openBatch = (id: number) => {
-    setSearch('');
     void router.push(`/admin/batches?batchId=${id}`);
   };
+  const trainerNames = detail
+    ? detail.trainers.map((t) => t.name).join(', ') || batch?.trainer || 'Not assigned'
+    : '';
+  const monthColumns = { gridTemplateColumns: `repeat(${Math.max(axis.months.length, 1)}, 1fr)` };
   return (
     <AdminLayout
       title={batch?.name || 'Batches'}
+      eyebrow={batchId ? undefined : 'Delivery'}
       subtitle={
         batch
           ? batch.courseTitle
+          : batchId
+          ? undefined
           : 'Create a batch, add trainees, then manage delivery in one place.'
       }
+      back={batchId ? { href: '/admin/batches', label: 'Batches' } : undefined}
+      breadcrumbs={
+        batchId
+          ? [
+              { title: 'Batches', href: '/admin/batches' },
+              { title: batch?.name || 'Batch', href: `/admin/batches?batchId=${batchId}` },
+            ]
+          : undefined
+      }
       actionButton={
-        <Group>
-          <Button variant="default" loading={busy} onClick={() => void run(refresh)}>
+        <Group spacing="sm">
+          <Button
+            variant="default"
+            loading={busy}
+            leftIcon={<RotateCw size={16} aria-hidden />}
+            onClick={() => void run(refresh)}
+          >
             Refresh
           </Button>
           {(!batchId || batch) && (
-            <Button onClick={openEditor}>{batch ? 'Edit batch' : 'Create batch'}</Button>
+            <Button
+              onClick={openEditor}
+              rightIcon={batch ? undefined : <IconPlus size={15} stroke={2.4} aria-hidden />}
+            >
+              {batch ? 'Edit batch' : 'Create batch'}
+            </Button>
           )}
         </Group>
       }
     >
-      {batchId && (
-        <Link href="/admin/batches" className={css.back} onClick={() => setSearch('')}>
-          <IconChevronLeft size={16} aria-hidden />
-          All batches
-        </Link>
-      )}
       {error && (
         <Alert color="red" role="alert" mb="md">
           {error}
@@ -351,17 +428,20 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
         <>
           <div className={css.toolbar}>
             <div role="group" aria-label="Batch status" className={css.statusGroup}>
-              {['', ...statuses].map((s) => (
+              {statusTabs.map((s) => (
                 <button
                   key={s || 'ALL'}
                   type="button"
                   aria-pressed={status === s}
                   className={css.statusChip}
-                  onClick={() => setStatus(s)}
+                  onClick={() => {
+                    setStatus(s);
+                    setPage(1);
+                  }}
                 >
-                  {s ? s[0] + s.slice(1).toLowerCase() : 'All'}
+                  {s ? titleCase(s) : 'All'}
                   <span className={css.count}>
-                    {s ? data.batches.filter((b) => b.status === s).length : data.batches.length}
+                    {data.batches.filter((b) => matchesTab(s, b.status)).length}
                   </span>
                 </button>
               ))}
@@ -371,261 +451,278 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                 aria-label="Search batches"
                 placeholder="Search batch or course"
                 radius="xl"
+                size="md"
                 value={search}
-                onChange={(e) => setSearch(e.currentTarget.value)}
+                onChange={(e) => {
+                  setSearch(e.currentTarget.value);
+                  setPage(1);
+                }}
               />
             </div>
           </div>
           <section aria-label="Batches" className={css.board}>
-            <div className={css.grid} role="table" aria-label="Batches with their dates">
-              <div className={css.head} role="row">
-                <span role="columnheader">Batch and course</span>
-                <span role="columnheader">Trainer</span>
-                <span role="columnheader">Seats</span>
-                <span role="columnheader" className={css.months}>
-                  {axis.months.map((m) => (
-                    <span key={m.key}>{m.label}</span>
-                  ))}
-                </span>
-                <span role="columnheader">
-                  <span className="sr-only" style={srOnly}>
-                    Actions
+            <div className={css.scroller}>
+              <div className={css.grid} role="table" aria-label="Batches with their dates">
+                <div className={css.head} role="row">
+                  <span role="columnheader">Batch and course</span>
+                  <span role="columnheader">Trainer</span>
+                  <span role="columnheader">Seats</span>
+                  <span role="columnheader" className={css.months} style={monthColumns}>
+                    {axis.months.map((m) => (
+                      <span key={m.key}>{m.label}</span>
+                    ))}
                   </span>
-                </span>
-              </div>
-              <div className={css.rows}>
-                {filtered.map((b, index) => {
-                  const span = axis.place(b.startDate, b.endDate);
-                  const seatPct = b.capacity > 0 ? Math.min(1, b.enrolled / b.capacity) : 0;
-                  const label = b.status[0] + b.status.slice(1).toLowerCase();
-                  return (
-                    <div
-                      key={b.id}
-                      role="row"
-                      className={css.row}
-                      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
-                    >
-                      <span role="cell" className={css.name}>
-                        <button
-                          type="button"
-                          className={css.nameButton}
-                          onClick={() => openBatch(b.id)}
-                        >
-                          {b.name}
-                        </button>
-                        <span className={css.course}>{b.courseTitle}</span>
-                        <span className={css.textDates}>
-                          {label}, {date(b.startDate)} – {date(b.endDate)}
-                        </span>
-                      </span>
-                      <span role="cell" className={css.trainer}>
-                        {b.trainer || (
-                          <span className={css.unassigned}>
-                            <IconAlertTriangle size={15} aria-hidden />
-                            Unassigned
-                          </span>
-                        )}
-                      </span>
-                      <span role="cell" className={css.seats}>
-                        <svg
-                          width="34"
-                          height="34"
-                          viewBox="0 0 36 36"
-                          role="img"
-                          aria-label={`${b.enrolled} of ${b.capacity} seats filled`}
-                        >
-                          <circle
-                            cx="18"
-                            cy="18"
-                            r="14"
-                            fill="none"
-                            stroke="var(--ui-subtle)"
-                            strokeWidth="4"
-                          />
-                          <circle
-                            className={css.seatRing}
-                            style={{ '--ring-length': RING } as React.CSSProperties}
-                            cx="18"
-                            cy="18"
-                            r="14"
-                            fill="none"
-                            stroke="var(--ui-primary)"
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                            strokeDasharray={`${(RING * seatPct).toFixed(1)} ${RING.toFixed(1)}`}
-                            transform="rotate(-90 18 18)"
-                          />
-                        </svg>
-                        <span>
-                          <strong>{b.enrolled}</strong>
-                          <small>/{b.capacity}</small>
-                        </span>
-                      </span>
-                      <span role="cell" className={css.track}>
-                        <span aria-hidden className={css.trackGrid}>
-                          {axis.months.map((m) => (
-                            <span key={m.key} />
-                          ))}
-                        </span>
-                        {span ? (
-                          <Tooltip
-                            withinPortal
-                            multiline
-                            width={260}
-                            openDelay={150}
-                            events={{ hover: true, focus: true, touch: true }}
-                            label={
-                              <div>
-                                <strong>{b.name}</strong>
-                                <div>{b.trainer || 'Unassigned trainer'}</div>
-                                <div>
-                                  {date(b.startDate)} – {date(b.endDate)}
-                                </div>
-                                <div>
-                                  {b.enrolled} / {b.capacity} seats · {label}
-                                </div>
-                              </div>
-                            }
+                  <span role="columnheader">
+                    <span className="sr-only" style={srOnly}>
+                      Actions
+                    </span>
+                  </span>
+                </div>
+                <div className={css.rows}>
+                  {visible.map((b, index) => {
+                    const span = axis.place(b.startDate, b.endDate);
+                    const seatPct = b.capacity > 0 ? Math.min(1, b.enrolled / b.capacity) : 0;
+                    const label = titleCase(b.status);
+                    return (
+                      <div
+                        key={b.id}
+                        role="row"
+                        className={css.row}
+                        style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+                      >
+                        <span role="cell" className={css.name}>
+                          <button
+                            type="button"
+                            className={css.nameButton}
+                            onClick={() => openBatch(b.id)}
                           >
-                            <span
-                              tabIndex={0}
-                              aria-label={`${b.name}: ${label}, ${date(b.startDate)} – ${date(
-                                b.endDate
-                              )}, ${b.trainer || 'Unassigned trainer'}, ${b.enrolled} of ${
-                                b.capacity
-                              } seats`}
-                              className={css.bar}
-                              data-status={b.status}
-                              style={{
-                                left: `${span.left}%`,
-                                width: `${span.width}%`,
-                                animationDelay: `${80 + Math.min(index, 12) * 60}ms`,
-                              }}
-                            >
-                              {label}
-                              <span className={css.barDates}>
-                                {date(b.startDate)} – {date(b.endDate)}
+                            {b.name}
+                          </button>
+                          <span className={css.course}>{b.courseTitle}</span>
+                          <span className={css.textDates}>
+                            <span className={css.textStatus}>{label}, </span>
+                            {date(b.startDate)} – {date(b.endDate)}
+                          </span>
+                        </span>
+                        <span role="cell" className={css.trainer}>
+                          {b.trainer ? (
+                            <span className={css.person}>
+                              <span className={css.avatar} aria-hidden>
+                                {initials(b.trainer)}
                               </span>
+                              <span className={css.personName}>{b.trainer}</span>
                             </span>
-                          </Tooltip>
-                        ) : (
-                          <span className={css.unscheduled}>{label}, dates not scheduled</span>
-                        )}
-                      </span>
-                      <span role="cell" className={css.open}>
-                        <Button variant="default" size="xs" onClick={() => openBatch(b.id)}>
-                          Open batch
-                        </Button>
-                      </span>
-                    </div>
-                  );
-                })}
-                {todayFrac !== null && filtered.length > 0 && (
-                  <span
-                    aria-hidden
-                    className={css.today}
-                    style={{ left: `calc(550px + (100% - 682px) * ${todayFrac})` }}
-                  />
-                )}
+                          ) : (
+                            <span className={css.unassigned}>
+                              <IconAlertTriangle size={15} aria-hidden />
+                              Unassigned
+                            </span>
+                          )}
+                        </span>
+                        <span role="cell" className={css.seats}>
+                          <svg
+                            width="34"
+                            height="34"
+                            viewBox="0 0 36 36"
+                            role="img"
+                            aria-label={`${b.enrolled} of ${b.capacity} seats filled`}
+                          >
+                            <circle
+                              cx="18"
+                              cy="18"
+                              r="14"
+                              fill="none"
+                              stroke="var(--ui-subtle)"
+                              strokeWidth="5"
+                            />
+                            <circle
+                              className={css.seatRing}
+                              style={{ '--ring-length': RING } as React.CSSProperties}
+                              cx="18"
+                              cy="18"
+                              r="14"
+                              fill="none"
+                              stroke="var(--ui-primary)"
+                              strokeWidth="5"
+                              strokeDasharray={`${(RING * seatPct).toFixed(1)} ${RING.toFixed(1)}`}
+                              transform="rotate(-90 18 18)"
+                            />
+                          </svg>
+                          <span>
+                            {b.enrolled}/{b.capacity}
+                          </span>
+                        </span>
+                        <span role="cell" className={css.track}>
+                          <span aria-hidden className={css.trackGrid} style={monthColumns}>
+                            {axis.months.map((m) => (
+                              <span key={m.key} />
+                            ))}
+                          </span>
+                          {todayFrac !== null && (
+                            <span
+                              aria-hidden
+                              className={css.today}
+                              title="Today"
+                              style={{ left: `${todayFrac * 100}%` }}
+                            />
+                          )}
+                          {span ? (
+                            <Tooltip
+                              withinPortal
+                              multiline
+                              width={260}
+                              openDelay={150}
+                              events={{ hover: true, focus: true, touch: true }}
+                              label={
+                                <div>
+                                  <strong>{b.name}</strong>
+                                  <div>{b.trainer || 'Unassigned trainer'}</div>
+                                  <div>
+                                    {date(b.startDate)} – {date(b.endDate)}
+                                  </div>
+                                  <div>
+                                    {b.enrolled} / {b.capacity} seats · {label}
+                                  </div>
+                                </div>
+                              }
+                            >
+                              <span
+                                tabIndex={0}
+                                aria-label={`${b.name}: ${label}, ${date(b.startDate)} – ${date(
+                                  b.endDate
+                                )}, ${b.trainer || 'Unassigned trainer'}, ${b.enrolled} of ${
+                                  b.capacity
+                                } seats`}
+                                className={css.bar}
+                                data-status={b.status}
+                                style={{
+                                  left: `${span.left}%`,
+                                  width: `${span.width}%`,
+                                  animationDelay: `${80 + Math.min(index, 12) * 60}ms`,
+                                }}
+                              >
+                                {label} · {shortDate(b.startDate)} – {shortDate(b.endDate)}
+                              </span>
+                            </Tooltip>
+                          ) : (
+                            <span className={css.unscheduled}>{label}, dates not scheduled</span>
+                          )}
+                        </span>
+                        <span role="cell" className={css.open}>
+                          <Button
+                            variant="default"
+                            size="xs"
+                            className={css.btnSm}
+                            onClick={() => openBatch(b.id)}
+                          >
+                            Open batch
+                          </Button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+            {!filtered.length && (
+              <EmptyState
+                title="No batches match"
+                description="Create a batch for an existing course, or clear your filters."
+              />
+            )}
+            {!!filtered.length && (
+              <p className={css.legend}>
+                {todayFrac !== null && (
+                  <span className={css.legendToday}>
+                    <span className={css.swatchToday} aria-hidden />
+                    Today
+                  </span>
+                )}
+                <span>
+                  <span className={css.swatch} data-status="RUNNING" aria-hidden />
+                  Running
+                </span>
+                <span>
+                  <span className={css.swatch} data-status="UPCOMING" aria-hidden />
+                  Upcoming
+                </span>
+                <span>
+                  <span className={css.swatch} data-status="COMPLETED" aria-hidden />
+                  Completed
+                </span>
+                <span>
+                  <span className={css.swatch} data-status="CANCELLED" aria-hidden />
+                  Cancelled
+                </span>
+              </p>
+            )}
+            <div className={css.pager}>
+              <ListPager
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={filtered.length}
+                onChange={setPage}
+                label="batches"
+                labelOne="batch"
+              />
+            </div>
           </section>
-          {!filtered.length && (
-            <EmptyState
-              title="No batches match"
-              description="Create a batch for an existing course, or clear your filters."
-            />
-          )}
-          {!!filtered.length && (
-            <p className={css.legend}>
-              {todayFrac !== null && <span className={css.legendToday}>Red line: today</span>}
-              <span>
-                <span
-                  className={css.swatch}
-                  style={{ background: 'var(--tl-running)' }}
-                  aria-hidden
-                />
-                Running
-              </span>
-              <span>
-                <span
-                  className={css.swatch}
-                  style={{ border: '1.5px dashed var(--tl-upcoming)' }}
-                  aria-hidden
-                />
-                Upcoming
-              </span>
-              <span>
-                <span
-                  className={css.swatch}
-                  style={{ background: 'var(--tl-completed)' }}
-                  aria-hidden
-                />
-                Completed
-              </span>
-              <span>
-                <span
-                  className={css.swatch}
-                  style={{
-                    background:
-                      'repeating-linear-gradient(135deg, rgb(110 120 168 / 45%) 0 3px, transparent 3px 6px)',
-                  }}
-                  aria-hidden
-                />
-                Cancelled
-              </span>
-            </p>
-          )}
         </>
       )}
       {batch && detail && (
         <div className={css.detail}>
           <aside aria-label="Batch summary" className={css.summary}>
-            <StatusBadge status={batch.status} />
+            <StatusBadge status={pillText(batch.status)} />
             <div className={css.dial}>
               <svg
-                width="132"
-                height="132"
-                viewBox="0 0 148 148"
+                width="110"
+                height="110"
+                viewBox="0 0 110 110"
                 role="img"
                 aria-label={`${active} of ${batch.capacity} seats in use`}
               >
                 <circle
-                  cx="74"
-                  cy="74"
-                  r="62"
+                  cx="55"
+                  cy="55"
+                  r="47"
                   fill="none"
                   stroke="var(--ui-subtle)"
-                  strokeWidth="12"
+                  strokeWidth="14"
                 />
                 <circle
                   key={batch.id}
                   className={css.seatRing}
                   style={{ '--ring-length': DIAL } as React.CSSProperties}
-                  cx="74"
-                  cy="74"
-                  r="62"
+                  cx="55"
+                  cy="55"
+                  r="47"
                   fill="none"
                   stroke="var(--ui-primary)"
-                  strokeWidth="12"
-                  strokeLinecap="round"
+                  strokeWidth="14"
                   strokeDasharray={`${(
                     DIAL * (batch.capacity > 0 ? Math.min(1, active / batch.capacity) : 0)
                   ).toFixed(1)} ${DIAL.toFixed(1)}`}
-                  transform="rotate(-90 74 74)"
+                  transform="rotate(-90 55 55)"
                 />
                 <text
-                  x="74"
-                  y="80"
+                  x="55"
+                  y="56"
                   textAnchor="middle"
                   fontFamily="var(--ui-display)"
-                  fontWeight="300"
-                  fontSize="38"
+                  fontWeight="600"
+                  fontSize="24"
                   fill="var(--ui-text)"
                 >
                   {active}
                 </text>
-                <text x="74" y="104" textAnchor="middle" fontSize="14" fill="var(--ui-muted)">
+                <text
+                  x="55"
+                  y="74"
+                  textAnchor="middle"
+                  fontSize="11.5"
+                  fontWeight="600"
+                  fill="var(--ui-muted)"
+                >
                   of {batch.capacity} seats
                 </text>
               </svg>
@@ -646,19 +743,18 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                   aria-label={`${Math.round(batchProgress * 100)}% of the batch dates have passed`}
                 >
                   <span className={css.spanFill} style={{ width: `${batchProgress * 100}%` }} />
-                  {batchProgress > 0 && batchProgress < 1 && (
-                    <span className={css.spanToday} style={{ left: `${batchProgress * 100}%` }} />
-                  )}
                 </div>
               )}
             </div>
             <dl className={css.facts}>
-              <dt>Trainers</dt>
-              <dd>
-                {detail.trainers.map((t) => t.name).join(', ') || batch.trainer || 'Not assigned'}
-              </dd>
-              <dt>Scheduled sessions</dt>
-              <dd>{detail.sessions.length}</dd>
+              <div>
+                <dt>Trainers</dt>
+                <dd>{trainerNames}</dd>
+              </div>
+              <div>
+                <dt>Scheduled sessions</dt>
+                <dd>{detail.sessions.length}</dd>
+              </div>
             </dl>
           </aside>
           <section aria-label="Batch workspace" className={css.sheet}>
@@ -666,76 +762,102 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
               value={tab}
               onTabChange={(value) => {
                 setTab(value);
-                setSearch('');
+                setRosterSearch('');
               }}
               keepMounted={false}
             >
-              <Tabs.List mb="lg">
-                {['overview', 'trainees', 'schedule', 'attendance', 'progress'].map((t) => (
+              <Tabs.List mb={20}>
+                {DETAIL_TABS.map((t) => (
                   <Tabs.Tab key={t} value={t}>
                     {t[0].toUpperCase() + t.slice(1)}
                   </Tabs.Tab>
                 ))}
               </Tabs.List>
               <Tabs.Panel value="overview">
-                <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-                  <Paper withBorder p="xl" radius="md">
-                    <Title order={3} mb="md">
-                      Batch details
-                    </Title>
-                    <Stack spacing="sm">
-                      <Text>
-                        Course:{' '}
-                        <Link href={`/admin/training-programs/${batch.trainingProgramId}`}>
+                <div className={css.stack}>
+                  <div className={css.card}>
+                    <h2 className={css.cardTitle}>Batch details</h2>
+                    <div className={css.detailGrid}>
+                      <div>
+                        <span className={css.label}>Course</span>
+                        <Link
+                          href={`/admin/training-programs/${batch.trainingProgramId}`}
+                          className={css.courseLink}
+                        >
                           {batch.courseTitle}
                         </Link>
-                      </Text>
-                      <Text>
-                        Trainers:{' '}
-                        {detail.trainers.map((t) => t.name).join(', ') ||
-                          batch.trainer ||
-                          'Not assigned'}
-                      </Text>
-                      <Text>Available seats: {Math.max(0, batch.capacity - active)}</Text>
-                      <Text>Scheduled sessions: {detail.sessions.length}</Text>
-                    </Stack>
-                  </Paper>
-                  <Paper withBorder p="xl" radius="md">
-                    <Title order={3} mb="md">
-                      Next steps
-                    </Title>
-                    <Stack>
-                      <Text size="sm">1. Confirm the course, trainers and dates.</Text>
-                      <Button variant="light" onClick={() => setTab('trainees')}>
-                        2. Add trainees to this batch
-                      </Button>
-                      <Button variant="light" onClick={() => setTab('schedule')}>
-                        3. Schedule classes
-                      </Button>
-                      <Button variant="subtle" onClick={() => setTab('progress')}>
-                        Review trainee progress
-                      </Button>
-                      <Text size="sm" color="dimmed">
-                        Batch dates and status do not change trainee access expiry. Renewals stay in
-                        the trainee profile.
-                      </Text>
-                    </Stack>
-                  </Paper>
-                </SimpleGrid>
-              </Tabs.Panel>
-              <Tabs.Panel value="trainees">
-                <Paper withBorder p="lg" radius="md">
-                  <Group position="apart" mb="md">
-                    <Title order={3}>Trainees ({detail.trainees.length})</Title>
-                    <Group>
+                      </div>
+                      <div>
+                        <span className={css.label}>Trainers</span>
+                        <strong>{trainerNames}</strong>
+                      </div>
+                      <div>
+                        <span className={css.label}>Available seats</span>
+                        <strong>
+                          {Math.max(0, batch.capacity - active)} of {batch.capacity}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className={css.label}>Scheduled sessions</span>
+                        <strong>{detail.sessions.length}</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className={css.card}>
+                    <h2 className={css.cardTitle}>Next steps</h2>
+                    <div className={css.steps}>
+                      <div className={css.stepDone}>
+                        <span className={css.stepCheck} aria-hidden>
+                          <IconCheck size={16} stroke={3} />
+                        </span>
+                        1. Confirm the course, trainers and dates.
+                      </div>
                       <Button
                         variant="default"
+                        className={css.stepButton}
+                        onClick={() => setTab('trainees')}
+                      >
+                        2. Add trainees to this batch
+                      </Button>
+                      <Button
+                        variant="default"
+                        className={css.stepButton}
+                        onClick={() => setTab('schedule')}
+                      >
+                        3. Schedule classes
+                      </Button>
+                      <Button
+                        variant="default"
+                        className={css.stepButton}
+                        onClick={() => setTab('progress')}
+                      >
+                        Review trainee progress
+                      </Button>
+                    </div>
+                    <p className={css.note}>
+                      Batch dates and status do not change trainee access expiry. Renewals stay in
+                      the trainee profile.
+                    </p>
+                  </div>
+                </div>
+              </Tabs.Panel>
+              <Tabs.Panel value="trainees">
+                <div className={css.card}>
+                  <div className={css.cardHead}>
+                    <h2 className={css.cardTitle}>Trainees ({detail.trainees.length})</h2>
+                    <Group spacing="xs">
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className={css.btnSm}
                         onClick={() => exportRoster(detail.trainees, batch.id)}
                         disabled={!detail.trainees.length}
                       >
                         Export CSV
                       </Button>
                       <Button
+                        size="sm"
+                        className={css.btnSm}
                         onClick={() => {
                           setAdding(true);
                           setEmails('');
@@ -747,14 +869,15 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                         Add trainees
                       </Button>
                     </Group>
-                  </Group>
-                  <SearchField
-                    aria-label="Search trainees"
-                    placeholder="Search name, email or trainee ID"
-                    value={search}
-                    onChange={(e) => setSearch(e.currentTarget.value)}
-                    mb="md"
-                  />
+                  </div>
+                  <div className={css.panelSearch}>
+                    <SearchField
+                      aria-label="Search trainees"
+                      placeholder="Search name, email or trainee ID"
+                      value={rosterSearch}
+                      onChange={(e) => setRosterSearch(e.currentTarget.value)}
+                    />
+                  </div>
                   <DataTable label="Batch trainees">
                     <thead>
                       <tr>
@@ -769,22 +892,21 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                       {roster.map((t) => (
                         <tr key={t.id}>
                           <td>
-                            {t.name}
-                            <Text size="xs" color="dimmed">
-                              {t.traineeId}
-                            </Text>
+                            <div className={css.cellTitle}>{t.name}</div>
+                            <div className={css.cellSub}>{t.traineeId}</div>
                           </td>
                           <td>{t.email}</td>
                           <td>
-                            <StatusBadge status={t.accessStatus} />
+                            <StatusBadge status={pillText(t.accessStatus)} />
                           </td>
                           <td>{t.expiresAt ? date(t.expiresAt) : 'No expiry'}</td>
-                          <td>
+                          <td className={css.actionCell}>
                             <Button
                               component={Link}
                               href={profileLink(t.email)}
                               size="xs"
-                              variant="light"
+                              variant="default"
+                              className={css.btnSm}
                             >
                               Manage trainee
                             </Button>
@@ -799,24 +921,49 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                       description="Add existing trainee accounts by email, or create a trainee first."
                     />
                   )}
-                </Paper>
+                </div>
               </Tabs.Panel>
               <Tabs.Panel value="schedule">
-                <Paper withBorder p="lg" radius="md">
-                  <Group position="apart" mb="md">
-                    <Title order={3}>Class schedule</Title>
-                    <Button
-                      component={Link}
-                      href={`/admin/zoom?batchId=${batch.id}`}
-                      disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
-                    >
-                      Schedule / link Zoom class
-                    </Button>
-                  </Group>
-                  <Text color="dimmed" size="sm" mb="md">
-                    Use the existing Zoom setup to link a meeting to this batch. Times below use
-                    your browser’s timezone.
-                  </Text>
+                <div className={css.card}>
+                  <div className={css.cardHead}>
+                    <h2 className={css.cardTitle}>Class schedule</h2>
+                    <Group spacing="sm">
+                      <Button
+                        component={Link}
+                        size="sm"
+                        variant="default"
+                        className={css.btnSm}
+                        href={`/admin/zoom?batchId=${batch.id}`}
+                        disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
+                      >
+                        Link existing meeting
+                      </Button>
+                      <Button
+                        size="sm"
+                        className={css.btnSm}
+                        onClick={() => setScheduleOpen(true)}
+                        disabled={!['UPCOMING', 'RUNNING'].includes(batch.status)}
+                      >
+                        Schedule live classes
+                      </Button>
+                    </Group>
+                  </div>
+                  <p className={css.cardIntro}>
+                    Schedule live classes to create this batch’s Zoom meeting with cloud recording
+                    on. Batch code <strong>[ARA-B{batch.id}]</strong> is added to the Zoom topic, so
+                    every recording reaches this batch automatically. Times use your browser’s
+                    timezone.
+                  </p>
+                  <ScheduleClassesDialog
+                    opened={scheduleOpen}
+                    onClose={() => setScheduleOpen(false)}
+                    onScheduled={() => {
+                      setScheduleOpen(false);
+                      void refresh();
+                    }}
+                    batch={batch}
+                    trainers={detail.trainers}
+                  />
                   <DataTable label="Batch sessions">
                     <thead>
                       <tr>
@@ -829,8 +976,8 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     <tbody>
                       {detail.sessions.map((s) => (
                         <tr key={s.id}>
-                          <td>{s.title}</td>
-                          <td>{new Date(s.scheduledStart).toLocaleString('en-IN')}</td>
+                          <td className={css.cellTitle}>{s.title}</td>
+                          <td>{dateTime(s.scheduledStart)}</td>
                           <td>{s.durationMinutes} min</td>
                           <td>{s.trainer}</td>
                         </tr>
@@ -838,22 +985,16 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     </tbody>
                   </DataTable>
                   {!detail.sessions.length && <EmptyState title="No classes scheduled" />}
-                </Paper>
+                </div>
               </Tabs.Panel>
               <Tabs.Panel value="attendance">
-                <Paper withBorder p="lg" radius="md">
-                  <Title order={3} mb="md">
-                    Session attendance
-                  </Title>
-                  {!detail.attendanceReady ? (
-                    <Alert>
-                      Attendance recording needs a database update before it can be used. Existing
-                      batch and trainee data are unchanged.
-                    </Alert>
-                  ) : (
-                    <>
+                <div className={css.card}>
+                  <div className={css.cardHead}>
+                    <h2 className={css.cardTitle}>Session attendance</h2>
+                    {detail.attendanceReady && (
                       <NativeSelect
-                        label="Session"
+                        aria-label="Session"
+                        className={css.sessionSelect}
                         value={sessionId}
                         onChange={(e) => setSessionId(e.currentTarget.value)}
                         data={[
@@ -862,26 +1003,34 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                             .filter((s) => new Date(s.scheduledStart).getTime() <= Date.now())
                             .map((s) => ({
                               value: s.id,
-                              label: `${s.title} — ${date(s.scheduledStart)}`,
+                              label: `${s.title} · ${date(s.scheduledStart)}`,
                             })),
                         ]}
-                        mb="lg"
                       />
+                    )}
+                  </div>
+                  {!detail.attendanceReady ? (
+                    <Alert>
+                      Attendance recording needs a database update before it can be used. Existing
+                      batch and trainee data are unchanged.
+                    </Alert>
+                  ) : (
+                    <>
                       {sessionId && (
                         <>
                           <DataTable label="Attendance">
                             <thead>
                               <tr>
                                 <th>Trainee</th>
-                                <th>Attendance</th>
+                                <th style={{ width: 240 }}>Attendance</th>
                               </tr>
                             </thead>
                             <tbody>
                               {detail.trainees.map((t) => (
                                 <tr key={t.id}>
                                   <td>
-                                    {t.name}
-                                    <Text size="xs">{t.email}</Text>
+                                    <div className={css.cellTitle}>{t.name}</div>
+                                    <div className={css.cellSub}>{t.email}</div>
                                   </td>
                                   <td>
                                     <NativeSelect
@@ -894,7 +1043,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                                         { value: '', label: 'Not recorded' },
                                         ...['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((s) => ({
                                           value: s,
-                                          label: s,
+                                          label: titleCase(s),
                                         })),
                                       ]}
                                     />
@@ -903,25 +1052,26 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                               ))}
                             </tbody>
                           </DataTable>
-                          <Button
-                            mt="md"
-                            loading={busy}
-                            disabled={!Object.values(marks).some(Boolean)}
-                            onClick={() =>
-                              void run(async () => {
-                                await http.put(`/api/batches/${batch.id}/attendance`, {
-                                  sessionId,
-                                  marks: Object.entries(marks)
-                                    .filter(([, s]) => s)
-                                    .map(([email, status]) => ({ email, status })),
-                                });
-                                await refresh();
-                                setNotice('Attendance saved');
-                              })
-                            }
-                          >
-                            Save attendance
-                          </Button>
+                          <div className={css.formActions}>
+                            <Button
+                              loading={busy}
+                              disabled={!Object.values(marks).some(Boolean)}
+                              onClick={() =>
+                                void run(async () => {
+                                  await http.put(`/api/batches/${batch.id}/attendance`, {
+                                    sessionId,
+                                    marks: Object.entries(marks)
+                                      .filter(([, s]) => s)
+                                      .map(([email, status]) => ({ email, status })),
+                                  });
+                                  await refresh();
+                                  setNotice('Attendance saved');
+                                })
+                              }
+                            >
+                              Save attendance
+                            </Button>
+                          </div>
                         </>
                       )}
                       {!detail.sessions.length && (
@@ -929,21 +1079,19 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                       )}
                     </>
                   )}
-                </Paper>
+                </div>
               </Tabs.Panel>
               <Tabs.Panel value="progress">
-                <Paper withBorder p="lg" radius="md">
-                  <Title order={3} mb="xs">
-                    Learning progress
-                  </Title>
-                  <Text size="sm" color="dimmed" mb="lg">
+                <div className={css.card}>
+                  <h2 className={css.cardTitle}>Learning progress</h2>
+                  <p className={css.cardSub}>
                     Course progress and completion come from each trainee’s existing enrollment.
-                  </Text>
+                  </p>
                   <DataTable label="Trainee progress">
                     <thead>
                       <tr>
                         <th>Trainee</th>
-                        <th>Course progress</th>
+                        <th style={{ minWidth: 220 }}>Course progress</th>
                         <th>Status</th>
                         <th />
                       </tr>
@@ -951,18 +1099,34 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     <tbody>
                       {detail.trainees.map((t) => (
                         <tr key={t.id}>
-                          <td>{t.name}</td>
-                          <td style={{ minWidth: 180 }}>
-                            <Text size="sm">{t.progressPct}%</Text>
-                            <Progress value={t.progressPct} />
+                          <td className={css.cellTitle}>{t.name}</td>
+                          <td>
+                            {t.progressPct > 0 ? (
+                              <div className={css.progress}>
+                                <span
+                                  className={css.progressTrack}
+                                  role="progressbar"
+                                  aria-label={`${t.name} course progress`}
+                                  aria-valuenow={t.progressPct}
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                >
+                                  <span style={{ width: `${Math.min(100, t.progressPct)}%` }} />
+                                </span>
+                                {t.progressPct}%
+                              </div>
+                            ) : (
+                              <span className={css.notStarted}>Not started yet</span>
+                            )}
                           </td>
                           <td>
-                            <StatusBadge status={t.accessStatus} />
+                            <StatusBadge status={pillText(t.accessStatus)} />
                           </td>
-                          <td>
+                          <td className={css.actionCell}>
                             <Button
                               size="xs"
-                              variant="light"
+                              variant="default"
+                              className={css.btnSm}
                               component={Link}
                               href={profileLink(t.email)}
                             >
@@ -976,7 +1140,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                   {!detail.trainees.length && (
                     <EmptyState title="Add trainees to see their progress" />
                   )}
-                </Paper>
+                </div>
               </Tabs.Panel>
             </Tabs>
           </section>
@@ -986,88 +1150,123 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
         opened={editor}
         onClose={() => !busy && setEditor(false)}
         title={creatingCourse ? 'Create course' : editing ? 'Edit batch' : 'Create batch'}
-        size="lg"
+        size={DIALOG_WIDTH}
+        classNames={dialogClassNames}
         closeOnClickOutside={!busy}
       >
-        {creatingCourse ? <BatchCourseCreate onBusyChange={setBusy} onCancel={() => setCreatingCourse(false)} onCreated={course => {
-          setData(current => ({ ...current, courses: [...current.courses.filter(c => c.id !== course.id), course] }));
-          setForm(current => ({ ...current, trainingProgramId: String(course.id) }));
-          setCreatingCourse(false);
-        }} /> : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <Stack>
-            {error && <Alert color="red">{error}</Alert>}
-            <TextInput
-              required
-              label="Batch name"
-              placeholder="Python · November morning batch"
-              value={form.name}
-              maxLength={120}
-              onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
-            />
-            <BatchPicker label="Course" disabled={Boolean(editing)} options={data.courses.map(c => ({ value: String(c.id), label: c.title }))}
-              selected={form.trainingProgramId ? [form.trainingProgramId] : []} onChange={values => setForm({ ...form, trainingProgramId: values[0] || '' })} />
-            {!editing && <Button variant="subtle" style={{ alignSelf: 'flex-start' }} onClick={() => setCreatingCourse(true)}>+ Create course</Button>}
-            <BatchPicker label="Assigned trainers" multiple options={data.trainers.map(t => ({ value: t.id, label: t.name }))}
-              selected={form.trainerIds} onChange={trainerIds => setForm({ ...form, trainerIds })} />
-            <SimpleGrid cols={2}>
+        {creatingCourse ? (
+          <BatchCourseCreate
+            onBusyChange={setBusy}
+            onCancel={() => setCreatingCourse(false)}
+            onCreated={(course) => {
+              setData((current) => ({
+                ...current,
+                courses: [...current.courses.filter((c) => c.id !== course.id), course],
+              }));
+              setForm((current) => ({ ...current, trainingProgramId: String(course.id) }));
+              setCreatingCourse(false);
+            }}
+          />
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <Stack spacing="md">
+              {error && <Alert color="red">{error}</Alert>}
               <TextInput
                 required
-                type="date"
-                label="Start date"
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.currentTarget.value })}
+                label="Batch name"
+                placeholder="Python · November morning batch"
+                value={form.name}
+                maxLength={120}
+                onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
               />
-              <TextInput
-                required
-                type="date"
-                label="End date"
-                min={form.startDate}
-                value={form.endDate}
-                onChange={(e) => setForm({ ...form, endDate: e.currentTarget.value })}
+              <BatchPicker
+                label="Course"
+                disabled={Boolean(editing)}
+                options={data.courses.map((c) => ({ value: String(c.id), label: c.title }))}
+                selected={form.trainingProgramId ? [form.trainingProgramId] : []}
+                onChange={(values) => setForm({ ...form, trainingProgramId: values[0] || '' })}
+                labelAction={
+                  !editing && (
+                    <Button
+                      variant="subtle"
+                      size="xs"
+                      radius="xl"
+                      onClick={() => setCreatingCourse(true)}
+                    >
+                      + Create course
+                    </Button>
+                  )
+                }
               />
-              <NumberInput
-                required
-                label="Capacity"
-                min={1}
-                max={10000}
-                value={form.capacity}
-                onChange={(v) => setForm({ ...form, capacity: Number(v) })}
+              <BatchPicker
+                label="Assigned trainers"
+                multiple
+                options={data.trainers.map((t) => ({ value: t.id, label: t.name }))}
+                selected={form.trainerIds}
+                onChange={(trainerIds) => setForm({ ...form, trainerIds })}
               />
-              <NativeSelect
-                label="Status"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.currentTarget.value })}
-                data={statuses}
-              />
-            </SimpleGrid>
-            <Group position="right">
-              <Button variant="default" disabled={busy} onClick={() => setEditor(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={busy}>
-                Save batch
-              </Button>
-            </Group>
-          </Stack>
-        </form>
+              <SimpleGrid cols={2} spacing={18} breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+                <TextInput
+                  required
+                  type="date"
+                  label="Start date"
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.currentTarget.value })}
+                />
+                <TextInput
+                  required
+                  type="date"
+                  label="End date"
+                  min={form.startDate}
+                  value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.currentTarget.value })}
+                />
+                <NumberInput
+                  required
+                  label="Capacity"
+                  hideControls
+                  min={1}
+                  max={10000}
+                  value={form.capacity}
+                  onChange={(v) => setForm({ ...form, capacity: Number(v) })}
+                />
+                <NativeSelect
+                  label="Status"
+                  rightSection={<ChevronDown size={16} aria-hidden />}
+                  styles={{ rightSection: { pointerEvents: 'none', color: 'var(--ui-muted)' } }}
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.currentTarget.value })}
+                  data={statuses.map((s) => ({ value: s, label: titleCase(s) }))}
+                />
+              </SimpleGrid>
+              <Group position="right" spacing="sm" className={css.modalFoot}>
+                <Button variant="default" disabled={busy} onClick={() => setEditor(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" loading={busy}>
+                  Save batch
+                </Button>
+              </Group>
+            </Stack>
+          </form>
         )}
       </Modal>
       <Modal
         opened={adding && Boolean(batch)}
         onClose={() => !busy && setAdding(false)}
         title="Add trainees to this batch"
-        size="lg"
+        size={DIALOG_WIDTH}
+        classNames={dialogClassNames}
         closeOnClickOutside={!busy}
       >
-        <Stack>
+        <Stack spacing="md">
           {error && <Alert color="red">{error}</Alert>}
-          <Text size="sm">
+          <Text size="sm" color="dimmed">
             Enter existing trainee emails, one per line (up to 50). New course enrollments receive
             six months of access from today. Existing course access dates stay unchanged.
           </Text>
@@ -1078,8 +1277,8 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
             onChange={(e) => setEmails(e.currentTarget.value)}
             placeholder="trainee@example.com"
           />
-          <Group>
-            <Button variant="default" component="label">
+          <Group spacing="xs">
+            <Button variant="default" size="sm" component="label" className={css.btnSm}>
               Import email list
               <input
                 aria-label="Import email list"
@@ -1106,41 +1305,48 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
             </Button>
             <Button
               component={Link}
-              variant="subtle"
+              variant="default"
+              size="sm"
+              className={css.btnSm}
               href={`/admin/trainees/create-user?returnBatch=${batchId}`}
             >
               Create new trainee
             </Button>
           </Group>
-          <Text size="xs" color="dimmed">
+          <Text fz={13} color="dimmed">
             Import accepts a single email column with an optional header. It adds existing accounts;
             it does not create users.
           </Text>
-          <Button
-            loading={busy}
-            disabled={!emails.trim()}
-            onClick={() =>
-              void run(async () => {
-                const list = Array.from(new Set(emails.split(/[\s,;]+/).filter(Boolean)));
-                if (list.length > 50) {
-                  setError('Add up to 50 emails at a time');
-                  return;
-                }
-                const response = await http.post(`/api/batches/${batchId}/trainees`, {
-                  emails: list,
-                });
-                setResults(response.data.results);
-                await refresh();
-              })
-            }
-          >
-            Add to batch
-          </Button>
           {results.map((r) => (
             <Alert key={r.email} color={r.success ? 'green' : 'red'} title={r.email}>
               {r.message}
             </Alert>
           ))}
+          <Group position="right" spacing="sm" className={css.modalFoot}>
+            <Button variant="default" disabled={busy} onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button
+              loading={busy}
+              disabled={!emails.trim()}
+              onClick={() =>
+                void run(async () => {
+                  const list = Array.from(new Set(emails.split(/[\s,;]+/).filter(Boolean)));
+                  if (list.length > 50) {
+                    setError('Add up to 50 emails at a time');
+                    return;
+                  }
+                  const response = await http.post(`/api/batches/${batchId}/trainees`, {
+                    emails: list,
+                  });
+                  setResults(response.data.results);
+                  await refresh();
+                })
+              }
+            >
+              Add to batch
+            </Button>
+          </Group>
         </Stack>
       </Modal>
     </AdminLayout>

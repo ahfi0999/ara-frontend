@@ -4,8 +4,6 @@ import { Alert } from '@mantine/core';
 import queryClient from '../lib/query-client';
 import css from '../styles/learner-course.module.css';
 
-const actionStyle = { minHeight: 44, padding: '8px 16px', borderRadius: 999, border: '1px solid #d5d9e2', background: '#fff', color: '#081c72', fontSize: 14, fontWeight: 600, cursor: 'pointer' } as const;
-
 type Saved = { lastPositionSec: number; secondsWatched: number; status: string; sessionId?: string };
 type Packet = { sessionId: string; sequence: number; position: number; duration: number; watchedSeconds: number; ranges: number[][] };
 type Props = { topicId: number; url: string; playing: boolean; tracking: boolean; onPlaying: (value: boolean) => void; onError: () => void };
@@ -113,12 +111,12 @@ export default function TrackedLessonPlayer({ topicId, url, playing, tracking, o
   }, [topicId, tracking]);
 
   return <div className={css.trackedPlayer}>
-    {error && <Alert color="orange" role="alert" mb="sm">{error}{!loaded && <button type="button" style={actionStyle} onClick={() => void load()}>Retry progress</button>}</Alert>}
+    {error && <Alert color="orange" role="alert" mb="sm">{error}{!loaded && <button type="button" className={css.playerAction} onClick={() => void load()}>Retry progress</button>}</Alert>}
     {loaded && tracking && <div className={css.playbackStatus}>
       <span role="status">{saved?.status === 'COMPLETED' ? 'Lesson completed' : notice || (saved?.lastPositionSec ? `Resume from ${Math.floor(saved.lastPositionSec / 60)}:${String(saved.lastPositionSec % 60).padStart(2, '0')}` : 'Progress saves automatically while you watch')}</span>
-      <button type="button" style={actionStyle} onClick={() => { player.current?.seekTo(0, 'seconds'); state.current.position = 0; state.current.sample = null; setNotice('Starting from the beginning'); void flush(); }}>Start over</button>
+      <button type="button" className={css.playerAction} onClick={() => { player.current?.seekTo(0, 'seconds'); state.current.position = 0; state.current.sample = null; setNotice('Starting from the beginning'); void flush(); }}>Start over</button>
     </div>}
-    {!loaded ? <p role="status">Loading your saved progress?</p> : <div className={css.player}>
+    {!loaded ? <p role="status" className={css.playerLoading}>Loading your saved progress…</p> : <div className={css.player}>
       <ReactPlayer ref={player} width="100%" height="100%" url={url} playing={playing} controls progressInterval={1000}
         onReady={() => { const s = state.current; if (!s.restored) { s.restored = true; if (s.position > 0) player.current?.seekTo(s.position, 'seconds'); } }}
         onDuration={(duration) => { state.current.duration = duration; }}

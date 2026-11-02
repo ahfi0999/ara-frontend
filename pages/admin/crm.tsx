@@ -5,40 +5,41 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
-  Badge,
   Box,
   Button,
   FileInput,
   Group,
+  SimpleGrid,
   Modal,
   NumberInput,
   Pagination,
-  Paper,
   Select,
-  SimpleGrid,
   Stack,
   Table,
   Textarea,
   Timeline,
-  ThemeIcon,
   Text,
   TextInput,
   Tooltip,
 } from '@mantine/core';
 import {
-  IconAlertCircle,
-  IconCash,
   IconCheck,
+  IconChevronDown,
   IconClock,
   IconDownload,
   IconEdit,
   IconFileText,
   IconPlus,
+  IconSearch,
   IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
 import CRMOnboarding from '../../components/CRMOnboarding';
 import AdminLayout from '../../layouts/admin-layout';
+import ui from '../../components/admin/comms/workspace.module.css';
+import styles from '../../components/admin/comms/Crm.module.css';
+import { EmptyState } from '../../components/ui/Patterns';
+import useUnsavedChangesGuard from '../../lib/use-unsaved-changes';
 import { confirmAction } from '../../lib/confirm-action';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
@@ -145,12 +146,23 @@ const statusOptions: Array<{ value: CRMStatus; label: string }> = [
   { value: 'DROPPED', label: 'Dropped' },
 ];
 
-const statusColors: Record<CRMStatus, string> = {
-  LEAD: 'cyan',
-  ENROLLED: 'blue',
+// Dot-pill tone for each lifecycle status.
+const statusTones: Record<CRMStatus, string | undefined> = {
+  LEAD: 'amber',
+  ENROLLED: 'navy',
   ACTIVE: 'green',
-  COMPLETED: 'teal',
-  DROPPED: 'gray',
+  COMPLETED: 'navy',
+  DROPPED: 'red',
+};
+
+function titleCase(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
+// Filter selects show a single down chevron, as in the design.
+const filterChevron = {
+  rightSection: <IconChevronDown size={16} aria-hidden="true" />,
+  styles: { rightSection: { pointerEvents: 'none' as const } },
 };
 
 function statusLabel(status: CRMStatus) {
@@ -158,19 +170,53 @@ function statusLabel(status: CRMStatus) {
 }
 
 function formatAmount(value: string) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(
-    Number(value)
-  );
+  const amount = Number(value);
+  // Whole rupees read as in the design (₹6,000); keep paise when there are any.
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
 }
 
 // Date-only form values are stored at UTC midnight; keep their calendar date.
 // Explicit locale/time zones also keep SSR and browser hydration identical.
 function formatCRMDate(value: string) {
-  return new Date(value).toLocaleDateString('en-GB', { timeZone: 'UTC' });
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function formatCRMActivityDate(value: string) {
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function formatCRMActivityClock(value: string) {
+  const time = new Date(value).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+  return `${time} IST`;
 }
 
 function formatCRMActivityTime(value: string) {
   return new Date(value).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone: 'Asia/Kolkata',
     timeZoneName: 'short',
   });
@@ -193,6 +239,8 @@ function CRMFormModal({
 }) {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<string[]>([]);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChangesGuard(opened && dirty);
   const trainerOptions =
     record?.assignedTrainer && !trainers.some((trainer) => trainer.value === record.assignedTrainer)
       ? [
@@ -208,6 +256,7 @@ function CRMFormModal({
 
   useEffect(() => {
     setErrors([]);
+    setDirty(false);
     setForm(
       record
         ? {
@@ -290,6 +339,7 @@ function CRMFormModal({
         lastActivityAt: new Date().toISOString(),
       });
       notify({ type: 'success', message: record ? 'CRM record updated' : 'CRM record created' });
+      setDirty(false);
       onClose();
     },
     onError: (error: any) => {
@@ -303,15 +353,17 @@ function CRMFormModal({
     if (form.totalFee === '' || form.paid === '') return null;
     return Number(form.totalFee) - Number(form.paid);
   }, [form.totalFee, form.paid]);
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setDirty(true);
     setForm((current) => ({ ...current, [key]: value }));
+  };
 
   return (
     <Modal
       opened={opened}
       onClose={onClose}
       title={record ? 'Edit CRM record' : 'Add CRM record'}
-      size="lg"
+      size={880}
       centered
     >
       <form
@@ -327,8 +379,8 @@ function CRMFormModal({
             </Text>
           ))}
           {record && (
-            <Box>
-              <Text weight={600} size="sm" mb="xs">
+            <Box className={styles.history}>
+              <Text weight={700} size="sm" mb="xs">
                 Activity history
               </Text>
               {activityQuery.isLoading ? (
@@ -353,7 +405,7 @@ function CRMFormModal({
               )}
             </Box>
           )}
-          <Group grow>
+          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 600, cols: 1 }]}>
             <TextInput
               required
               label="First name"
@@ -366,8 +418,6 @@ function CRMFormModal({
               value={form.lastName}
               onChange={(e) => set('lastName', e.currentTarget.value)}
             />
-          </Group>
-          <Group grow>
             <TextInput
               required
               label="Phone number"
@@ -382,12 +432,11 @@ function CRMFormModal({
               value={form.email}
               onChange={(e) => set('email', e.currentTarget.value)}
             />
-          </Group>
-          <Group grow>
             <Select
               required
               searchable
               label="Training program enrolled"
+              {...filterChevron}
               disabled={!!record?.userId}
               placeholder="Select a training program"
               data={courses.map((course) => ({ value: String(course.id), label: course.title }))}
@@ -397,6 +446,7 @@ function CRMFormModal({
             <Select
               required
               label="Assigned trainer"
+              {...filterChevron}
               searchable
               data={trainerOptions}
               placeholder="Select a trainer"
@@ -409,35 +459,35 @@ function CRMFormModal({
               value={form.assignedTrainer}
               onChange={(value) => set('assignedTrainer', value ?? '')}
             />
-          </Group>
-          <Select
-            required
-            label="Lifecycle status"
-            data={statusOptions}
-            value={form.status}
-            onChange={(value) => set('status', (value as CRMStatus) || 'ENROLLED')}
-          />
-          <Group grow align="flex-start">
+            <Select
+              required
+              label="Lifecycle status"
+              {...filterChevron}
+              data={statusOptions}
+              value={form.status}
+              onChange={(value) => set('status', (value as CRMStatus) || 'ENROLLED')}
+            />
             <TextInput
               type="date"
               label="Follow-up date"
               value={form.followUpDate}
               onChange={(e) => set('followUpDate', e.currentTarget.value)}
             />
-            <Textarea
-              label="Notes"
-              placeholder="Add context for the next follow-up"
-              minRows={2}
-              maxRows={4}
-              value={form.notes}
-              onChange={(e) => set('notes', e.currentTarget.value)}
-            />
-          </Group>
-          <Group grow>
+          </SimpleGrid>
+          <Textarea
+            label="Notes"
+            placeholder="Add context for the next follow-up"
+            minRows={3}
+            maxRows={4}
+            value={form.notes}
+            onChange={(e) => set('notes', e.currentTarget.value)}
+          />
+          <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 600, cols: 2 }]}>
             <NumberInput
               required
               min={0}
               precision={2}
+              hideControls
               label="Total fee"
               value={form.totalFee}
               onChange={(value) => set('totalFee', value)}
@@ -446,28 +496,34 @@ function CRMFormModal({
               required
               min={0}
               precision={2}
+              hideControls
               label="Paid"
               value={form.paid}
               onChange={(value) => set('paid', value)}
             />
-            <TextInput label="Due" value={due === null ? '' : formatAmount(String(due))} readOnly />
-          </Group>
-          <Group grow align="flex-end">
+            <TextInput
+              label="Due"
+              value={due === null ? '' : formatAmount(String(due))}
+              readOnly
+              styles={{ input: { background: 'var(--ui-canvas)' } }}
+            />
             <TextInput
               type="date"
               label="Due date"
               value={form.dueDate}
               onChange={(e) => set('dueDate', e.currentTarget.value)}
             />
-            <FileInput
-              label="Proof of payment"
-              description="JPG or PDF, max. 10 MB"
-              accept="image/jpeg,application/pdf,.jpg,.jpeg,.pdf"
-              value={form.proof}
-              onChange={(value) => set('proof', value)}
-              clearable
-            />
-          </Group>
+          </SimpleGrid>
+          <FileInput
+            label="Proof of payment"
+            description="JPG or PDF, max. 10 MB"
+            accept="image/jpeg,application/pdf,.jpg,.jpeg,.pdf"
+            value={form.proof}
+            onChange={(value) => set('proof', value)}
+            className={form.proof ? undefined : styles.proofEmpty}
+            classNames={{ input: styles.dropzone }}
+            clearable
+          />
           <Group position="right" mt="sm">
             <Button variant="default" onClick={onClose}>
               Cancel
@@ -587,131 +643,99 @@ export default function CRMPage({
 
   return (
     <AdminLayout
+      eyebrow="Management"
       title="CRM"
       subtitle="Manage trainee enrolment, fees, payment status and proof of payment."
       actionButton={
-        <Group>
+        <Group spacing="sm">
           <Button
             component="a"
             href={exportHref}
-            variant="outline"
+            variant="default"
             leftIcon={<IconDownload size={16} />}
           >
             Export CSV
           </Button>
-          <Button leftIcon={<IconPlus size={16} />} onClick={openCreate}>
+          <Button
+            onClick={openCreate}
+            rightIcon={<IconPlus size={15} stroke={2.4} aria-hidden="true" />}
+          >
             Add trainee
           </Button>
         </Group>
       }
     >
-      <SimpleGrid
-        cols={5}
-        breakpoints={[
-          { maxWidth: 'md', cols: 2 },
-          { maxWidth: 'sm', cols: 1 },
-        ]}
-        mb="lg"
-      >
-        <Paper withBorder p="md">
-          <Group position="apart" noWrap>
-            <Box>
-              <Text size="xs" color="dimmed" transform="uppercase" weight={700}>
-                Trainees
-              </Text>
-              <Text size="xl" weight={700} mt={4}>
-                {pagination.total}
-              </Text>
-            </Box>
-            <ThemeIcon color="indigo" variant="light" size="lg">
-              <IconUsers size={20} />
-            </ThemeIcon>
-          </Group>
-          <Text size="xs" color="dimmed" mt={4}>
+      <section className={ui.statRow} aria-label="CRM summary">
+        <div className={ui.statCard}>
+          <div className={ui.statLabel}>Trainees</div>
+          <div className={ui.statValue}>{pagination.total}</div>
+          <div className={ui.statNote}>
             {metrics.statusCounts.ACTIVE} active · {metrics.statusCounts.LEAD} leads
-          </Text>
-        </Paper>
-        <Paper withBorder p="md">
-          <Group position="apart" noWrap>
-            <Box>
-              <Text size="xs" color="dimmed" transform="uppercase" weight={700}>
-                Collected
-              </Text>
-              <Text size="xl" weight={700} mt={4} color="green">
-                {formatAmount(String(metrics.paid))}
-              </Text>
-            </Box>
-            <ThemeIcon color="green" variant="light" size="lg">
-              <IconCash size={20} />
-            </ThemeIcon>
-          </Group>
-          <Text size="xs" color="dimmed" mt={4}>
-            of {formatAmount(String(metrics.totalFee))} total fees
-          </Text>
-        </Paper>
-        <Paper withBorder p="md">
-          <Group position="apart" noWrap>
-            <Box>
-              <Text size="xs" color="dimmed" transform="uppercase" weight={700}>
-                Outstanding
-              </Text>
-              <Text
-                size="xl"
-                weight={700}
-                mt={4}
-                color={metrics.outstanding > 0 ? 'orange' : 'green'}
-              >
-                {formatAmount(String(metrics.outstanding))}
-              </Text>
-            </Box>
-            <ThemeIcon color="orange" variant="light" size="lg">
-              <IconCash size={20} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-        <Paper withBorder p="md">
-          <Group position="apart" noWrap>
-            <Box>
-              <Text size="xs" color="dimmed" transform="uppercase" weight={700}>
-                Overdue accounts
-              </Text>
-              <Text size="xl" weight={700} mt={4} color={metrics.overdue > 0 ? 'red' : 'green'}>
-                {metrics.overdue}
-              </Text>
-            </Box>
-            <ThemeIcon color="red" variant="light" size="lg">
-              <IconAlertCircle size={20} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-        <Paper withBorder p="md">
-          <Group position="apart" noWrap>
-            <Box>
-              <Text size="xs" color="dimmed" transform="uppercase" weight={700}>
-                Follow-ups
-              </Text>
-              <Text size="xl" weight={700} mt={4} color={metrics.followUpDue > 0 ? 'red' : 'green'}>
-                {metrics.followUpDue}
-              </Text>
-            </Box>
-            <ThemeIcon color="cyan" variant="light" size="lg">
-              <IconClock size={20} />
-            </ThemeIcon>
-          </Group>
-          <Text size="xs" color="dimmed" mt={4}>
+          </div>
+        </div>
+        <div className={ui.statCard}>
+          <div className={ui.statLabel}>Collected</div>
+          <div className={ui.statValue}>{formatAmount(String(metrics.paid))}</div>
+          <div className={ui.statNote}>of {formatAmount(String(metrics.totalFee))} total fees</div>
+        </div>
+        <div className={ui.statCard}>
+          <div className={ui.statLabel}>Outstanding</div>
+          <div className={`${ui.statValue} ${metrics.outstanding > 0 ? ui.amber : ''}`}>
+            {formatAmount(String(metrics.outstanding))}
+          </div>
+          <div className={ui.statNote}>
+            {metrics.outstanding > 0 ? 'Fees still to collect' : 'Everything collected'}
+          </div>
+        </div>
+        <div className={ui.statCard}>
+          <div className={ui.statLabel}>Overdue accounts</div>
+          <div className={`${ui.statValue} ${metrics.overdue > 0 ? ui.danger : ''}`}>
+            {metrics.overdue}
+          </div>
+          <div className={ui.statNote}>
+            {metrics.overdue > 0 ? 'Past their due date' : 'Nothing past due'}
+          </div>
+        </div>
+        <div className={ui.statCard}>
+          <div className={ui.statLabel}>Follow-ups</div>
+          <div className={`${ui.statValue} ${metrics.followUpDue > 0 ? ui.danger : ''}`}>
+            {metrics.followUpDue}
+          </div>
+          <div className={ui.statNote}>
             {metrics.followUpUpcoming} upcoming · {metrics.followUpCompleted} completed
-          </Text>
-        </Paper>
-      </SimpleGrid>
-      <Paper withBorder p="lg">
-        <Group position="apart" mb="md">
-          <Text weight={600}>
+          </div>
+        </div>
+      </section>
+      <section
+        className={`${ui.card} ${ui.cardPad} ${styles.records}`}
+        aria-labelledby="crm-records-title"
+      >
+        <div className={ui.cardHead}>
+          <h2 id="crm-records-title" className={ui.cardTitle}>
             Trainee records ({records.length}
             {pagination.total !== records.length ? ` of ${pagination.total}` : ''})
-          </Text>
-          <Group spacing="sm">
+          </h2>
+          <div className={styles.filters}>
+            <form
+              className={styles.search}
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyFilters(search, paymentFilter, statusFilter, followUpFilter);
+              }}
+            >
+              <TextInput
+                aria-label="Search trainee records"
+                placeholder="Search name, email or phone"
+                radius="xl"
+                icon={<IconSearch size={16} aria-hidden="true" />}
+                value={search}
+                onChange={(e) => setSearch(e.currentTarget.value)}
+              />
+            </form>
             <Select
               aria-label="Filter by payment status"
+              radius="xl"
+              {...filterChevron}
               value={paymentFilter}
               onChange={(value) => {
                 const next = (value as PaymentFilter) || 'all';
@@ -724,10 +748,11 @@ export default function CRMPage({
                 { value: 'paid', label: 'Paid in full' },
                 { value: 'overdue', label: 'Overdue' },
               ]}
-              sx={{ width: 190 }}
             />
             <Select
               aria-label="Filter by lifecycle status"
+              radius="xl"
+              {...filterChevron}
               value={statusFilter}
               onChange={(value) => {
                 const next = (value as StatusFilter) || 'all';
@@ -735,10 +760,11 @@ export default function CRMPage({
                 applyFilters(search, paymentFilter, next, followUpFilter);
               }}
               data={[{ value: 'all', label: 'All lifecycle statuses' }, ...statusOptions]}
-              sx={{ width: 180 }}
             />
             <Select
               aria-label="Filter by follow-up"
+              radius="xl"
+              {...filterChevron}
               value={followUpFilter}
               onChange={(value) => {
                 const next = (value as FollowUpFilter) || 'all';
@@ -752,25 +778,11 @@ export default function CRMPage({
                 { value: 'pending', label: 'Pending follow-ups' },
                 { value: 'completed', label: 'Completed follow-ups' },
               ]}
-              sx={{ width: 160 }}
             />
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                applyFilters(search, paymentFilter, statusFilter, followUpFilter);
-              }}
-            >
-              <TextInput
-                placeholder="Search name, email or phone"
-                value={search}
-                onChange={(e) => setSearch(e.currentTarget.value)}
-                sx={{ width: 280 }}
-              />
-            </form>
-          </Group>
-        </Group>
-        <Box sx={{ width: '100%', overflowX: 'auto' }}>
-          <Table highlightOnHover verticalSpacing="sm" sx={{ minWidth: 1280 }}>
+          </div>
+        </div>
+        <div className={ui.tableWrap}>
+          <Table highlightOnHover verticalSpacing="md" sx={{ minWidth: 1280 }}>
             <thead>
               <tr>
                 <th>Trainee name</th>
@@ -785,103 +797,102 @@ export default function CRMPage({
                 <th>Due</th>
                 <th>Due date</th>
                 <th>Proof</th>
-                <th />
+                <th>
+                  <span className="ui-sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {records.length === 0 ? (
                 <tr>
                   <td colSpan={13}>
-                    <Text align="center" color="dimmed" py="xl">
-                      No CRM records found.
-                    </Text>
+                    <EmptyState
+                      icon={<IconUsers size={24} stroke={1.6} />}
+                      title="No CRM records found."
+                      description="Try another filter or search, or add a trainee."
+                    />
                   </td>
                 </tr>
               ) : (
                 records.map((record) => (
                   <tr key={record.id}>
                     <td>
-                      <Text size="sm" weight={600}>
+                      <div className={ui.cellTitle}>
                         {record.firstName} {record.lastName}
-                      </Text>
+                      </div>
                       {record.traineeId ? (
-                        <Text
-                          component="a"
-                          size="xs"
-                          color="blue"
+                        <a
+                          className={styles.idLink}
                           href={`/admin/trainee-directory?search=${encodeURIComponent(
                             record.traineeId
                           )}`}
                         >
                           {record.traineeId}
-                        </Text>
+                        </a>
                       ) : (
-                        <Text size="xs" color="dimmed">
-                          Login not linked
-                        </Text>
+                        <div className={ui.cellSub}>Login not linked</div>
                       )}
-                      <Text size="xs">
+                      <div className={ui.cellSub}>
                         {record.enrollmentStatus
-                          ? `Enrollment: ${record.enrollmentStatus}`
+                          ? `Enrollment: ${titleCase(record.enrollmentStatus)}`
                           : 'Not enrolled through CRM'}
-                      </Text>
+                      </div>
                     </td>
                     <td>
-                      <Text size="xs">
-                        {record.email}
-                        <br />
-                        {record.phoneNumber}
-                      </Text>
+                      <div>{record.email}</div>
+                      <div className={ui.cellSub}>{record.phoneNumber || 'Not provided'}</div>
                     </td>
+                    <td>{record.trainingProgramTitle}</td>
+                    <td>{record.assignedTrainer}</td>
                     <td>
-                      <Text size="sm">{record.trainingProgramTitle}</Text>
-                    </td>
-                    <td>
-                      <Text size="sm">{record.assignedTrainer}</Text>
-                    </td>
-                    <td>
-                      <Badge color={statusColors[record.status]} variant="light">
+                      <span className={ui.pill} data-tone={statusTones[record.status]}>
                         {statusLabel(record.status)}
-                      </Badge>
+                      </span>
                     </td>
                     <td>
-                      <Text size="xs" color={record.followUpDate ? 'dark' : 'dimmed'}>
+                      <div className={record.followUpDate ? undefined : styles.muted}>
                         {record.followUpDate ? formatCRMDate(record.followUpDate) : 'None'}
-                      </Text>
-                      {record.followUpCompletedAt ? (
-                        <Badge color="green" variant="light" size="xs">
-                          Complete
-                        </Badge>
-                      ) : record.followUpDate ? (
-                        <Tooltip label="Mark follow-up complete">
-                          <ActionIcon
-                            size="sm"
-                            color="green"
-                            variant="light"
-                            loading={followUpMutation.isPending}
-                            onClick={() =>
-                              followUpMutation.mutate({ id: record.id, completed: false })
-                            }
-                          >
-                            <IconCheck size={14} />
-                          </ActionIcon>
-                        </Tooltip>
-                      ) : null}
-                      {record.followUpCompletedAt && (
-                        <Tooltip label="Reopen follow-up">
-                          <ActionIcon
-                            size="sm"
-                            color="orange"
-                            variant="subtle"
-                            loading={followUpMutation.isPending}
-                            onClick={() =>
-                              followUpMutation.mutate({ id: record.id, completed: true })
-                            }
-                          >
-                            <IconClock size={14} />
-                          </ActionIcon>
-                        </Tooltip>
-                      )}
+                      </div>
+                      <Group spacing={4} mt={4} noWrap>
+                        {record.followUpCompletedAt ? (
+                          <span className={ui.pill} data-tone="green">
+                            Complete
+                          </span>
+                        ) : record.followUpDate ? (
+                          <Tooltip label="Mark follow-up complete">
+                            <ActionIcon
+                              size="sm"
+                              color="green"
+                              variant="light"
+                              radius="xl"
+                              aria-label="Mark follow-up complete"
+                              loading={followUpMutation.isPending}
+                              onClick={() =>
+                                followUpMutation.mutate({ id: record.id, completed: false })
+                              }
+                            >
+                              <IconCheck size={14} />
+                            </ActionIcon>
+                          </Tooltip>
+                        ) : null}
+                        {record.followUpCompletedAt && (
+                          <Tooltip label="Reopen follow-up">
+                            <ActionIcon
+                              size="sm"
+                              color="orange"
+                              variant="subtle"
+                              radius="xl"
+                              aria-label="Reopen follow-up"
+                              loading={followUpMutation.isPending}
+                              onClick={() =>
+                                followUpMutation.mutate({ id: record.id, completed: true })
+                              }
+                            >
+                              <IconClock size={14} />
+                            </ActionIcon>
+                          </Tooltip>
+                        )}
+                      </Group>
                       {record.notes && (
                         <Tooltip label={record.notes} multiline width={280}>
                           <Text size="xs" color="dimmed" lineClamp={1}>
@@ -890,85 +901,98 @@ export default function CRMPage({
                         </Tooltip>
                       )}
                     </td>
-                    <td>
-                      <Text size="xs" color={record.lastActivityAt ? 'dark' : 'dimmed'}>
-                        {record.lastActivityAt
-                          ? formatCRMActivityTime(record.lastActivityAt)
-                          : 'None'}
-                      </Text>
+                    <td className={styles.nowrap}>
+                      {record.lastActivityAt ? (
+                        <>
+                          <div>{formatCRMActivityDate(record.lastActivityAt)}</div>
+                          <div className={ui.cellSub}>
+                            {formatCRMActivityClock(record.lastActivityAt)}
+                          </div>
+                        </>
+                      ) : (
+                        <span className={styles.muted}>None</span>
+                      )}
                     </td>
+                    <td>{formatAmount(record.totalFee)}</td>
+                    <td>{formatAmount(record.paid)}</td>
                     <td>
-                      <Text size="sm">{formatAmount(record.totalFee)}</Text>
-                    </td>
-                    <td>
-                      <Text size="sm" color="green">
-                        {formatAmount(record.paid)}
-                      </Text>
-                    </td>
-                    <td>
-                      <Badge color={Number(record.due) > 0 ? 'orange' : 'green'} variant="light">
+                      <span className={Number(record.due) > 0 ? styles.dueAmount : undefined}>
                         {formatAmount(record.due)}
-                      </Badge>
+                      </span>
                     </td>
-                    <td>
-                      <Text size="xs">{record.dueDate ? formatCRMDate(record.dueDate) : '—'}</Text>
+                    <td className={styles.nowrap}>
+                      {record.dueDate ? (
+                        formatCRMDate(record.dueDate)
+                      ) : (
+                        <span className={styles.muted}>—</span>
+                      )}
                     </td>
                     <td>
                       {record.proofOfPayment ? (
                         <Tooltip label="Open private S3 proof">
-                          <ActionIcon
-                            component="a"
+                          <a
+                            className={styles.receipt}
                             href={`/api/crm/${record.id}/proof`}
                             target="_blank"
-                            variant="light"
+                            rel="noreferrer"
                           >
-                            <IconFileText size={16} />
-                          </ActionIcon>
+                            <IconFileText size={14} aria-hidden="true" />
+                            Receipt
+                          </a>
                         </Tooltip>
                       ) : (
-                        <Text size="xs" color="dimmed">
-                          None
-                        </Text>
+                        <span className={styles.muted}>None</span>
                       )}
                     </td>
                     <td>
-                      <CRMOnboarding
-                        record={record}
-                        onDone={() => {
-                          void router.replace(router.asPath);
-                        }}
-                      />
-                      <Group spacing={4} noWrap>
-                        <Tooltip label="Edit">
-                          <ActionIcon aria-label={`Edit ${record.firstName} ${record.lastName}`} variant="light" onClick={() => openEdit(record)}>
-                            <IconEdit size={16} />
-                          </ActionIcon>
-                        </Tooltip>
-                        <Tooltip label="Delete">
-                          <ActionIcon
-                            color="red"
-                            variant="light"
-                            loading={deleteMutation.isPending}
-                            onClick={async () => {
-                              if (
-                                await confirmAction(
-                                  `Delete CRM record for ${record.firstName} ${record.lastName}? The login and enrollment will remain.`
+                      <div className={styles.actions}>
+                        <CRMOnboarding
+                          record={record}
+                          onDone={() => {
+                            void router.replace(router.asPath);
+                          }}
+                        />
+                        <Group spacing={4} noWrap>
+                          <Tooltip label="Edit">
+                            <ActionIcon
+                              aria-label={`Edit ${record.firstName} ${record.lastName}`}
+                              variant="default"
+                              radius="xl"
+                              onClick={() => openEdit(record)}
+                            >
+                              <IconEdit size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="Delete">
+                            <ActionIcon
+                              aria-label={`Delete ${record.firstName} ${record.lastName}`}
+                              variant="default"
+                              radius="xl"
+                              className={styles.deleteIcon}
+                              loading={deleteMutation.isPending}
+                              onClick={async () => {
+                                if (
+                                  await confirmAction(
+                                    `Delete CRM record for ${record.firstName} ${record.lastName}? The login and enrollment will remain.`,
+                                    'Delete',
+                                    'Delete CRM record?'
+                                  )
                                 )
-                              )
-                                deleteMutation.mutate(record.id);
-                            }}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Tooltip>
-                      </Group>
+                                  deleteMutation.mutate(record.id);
+                              }}
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        </Group>
+                      </div>
                     </td>
                   </tr>
                 ))
               )}
             </tbody>
           </Table>
-        </Box>
+        </div>
         {pagination.totalPages > 1 && (
           <Group position="right" mt="lg">
             <Pagination
@@ -980,7 +1004,7 @@ export default function CRMPage({
             />
           </Group>
         )}
-      </Paper>
+      </section>
       <CRMFormModal
         record={editing}
         courses={trainingPrograms}

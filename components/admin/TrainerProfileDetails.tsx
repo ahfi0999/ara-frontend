@@ -1,6 +1,7 @@
-import { Badge, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { UserStatusBadge } from './UserStatusFilter';
 import type { UserStatus } from '../../types/backend';
+import PersonAvatar from './PersonAvatar';
+import styles from './People.module.css';
 
 type Assignment = { value: string; label: string };
 export type TrainerDirectoryEntry = {
@@ -15,59 +16,70 @@ export type TrainerDirectoryEntry = {
   completedBatches?: Assignment[];
 };
 
-export default function TrainerProfileDetails({ trainer }: { trainer: TrainerDirectoryEntry }) {
+export default function TrainerProfileDetails({
+  trainer,
+  showHead = true,
+}: {
+  trainer: TrainerDirectoryEntry;
+  /** False when the dialog title already shows the avatar, name and status. */
+  showHead?: boolean;
+}) {
   return (
-    <Stack spacing="lg">
-      <Group position="apart">
-        <Title order={3}>{trainer.label}</Title>
-        <UserStatusBadge status={trainer.status} />
-      </Group>
-      <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+    <div className={styles.profileBody}>
+      {showHead && (
+        <div className={styles.profileHead}>
+          <PersonAvatar name={trainer.label} size={60} />
+          <div>
+            <h3>{trainer.label}</h3>
+            <div className={styles.profileHeadMeta}>
+              <UserStatusBadge status={trainer.status} />
+            </div>
+          </div>
+        </div>
+      )}
+      <div className={styles.infoGrid}>
         {[
           ['Name', trainer.label],
           ['Email ID', trainer.email],
           ['Phone Number', trainer.phone],
           ['Address', trainer.address],
         ].map(([label, value]) => (
-          <div key={label}>
-            <Text size="xs" color="dimmed">
-              {label}
-            </Text>
-            <Text size="sm" weight={500} sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>
+          <div key={label} className={styles.metric}>
+            <div className={styles.metricLabel}>{label}</div>
+            <div className={value ? styles.metricValue : styles.muted}>
               {value || 'Not provided'}
-            </Text>
+            </div>
           </div>
         ))}
-      </SimpleGrid>
+      </div>
       {[
         { title: 'Assigned courses', items: trainer.assignedCourses },
         { title: 'Currently running batches', items: trainer.runningBatches },
         { title: 'Completed batches', items: trainer.completedBatches },
       ].map(({ title, items }) => (
-        <Paper key={title} p="md" withBorder radius="md" component="section" aria-label={title}>
-          <Group spacing="xs" mb="sm">
-            <Text weight={600}>{title}</Text>
-            <Badge>{items?.length ?? 0}</Badge>
-          </Group>
+        <section key={title} aria-label={title}>
+          <div className={styles.subhead}>
+            {title} <span className={styles.countPill}>{items?.length ?? 0}</span>
+          </div>
           {items === undefined ? (
-            <Text size="sm" color="dimmed">
+            <p className={styles.muted} style={{ margin: 0 }}>
               Details unavailable. Refresh after restarting the backend.
-            </Text>
+            </p>
           ) : items.length ? (
-            <Stack spacing="xs">
+            <ul className={styles.chipList}>
               {items.map((item) => (
-                <Text size="sm" key={item.value}>
+                <li className={styles.chip} key={item.value}>
                   {item.label}
-                </Text>
+                </li>
               ))}
-            </Stack>
+            </ul>
           ) : (
-            <Text size="sm" color="dimmed">
+            <p className={styles.muted} style={{ margin: 0 }}>
               None assigned.
-            </Text>
+            </p>
           )}
-        </Paper>
+        </section>
       ))}
-    </Stack>
+    </div>
   );
 }

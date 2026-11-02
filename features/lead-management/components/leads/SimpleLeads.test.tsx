@@ -49,6 +49,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn();
 });
 beforeEach(() => {
+  sessionStorage.clear();
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => workspace });
 });
 const show = () =>

@@ -116,6 +116,8 @@ function mount(component = React.createElement(TrainersPage, props)) {
 }
 afterEach(() => {
   cleanup();
+  // List filters are kept for the tab session; start each test fresh.
+  sessionStorage.clear();
   clients.splice(0).forEach((client) => client.clear());
   mockRouter.query = {};
   jest.clearAllMocks();

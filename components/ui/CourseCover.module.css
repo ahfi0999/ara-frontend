@@ -1,0 +1,112 @@
+/* Course picture, or a branded cover built from the title when there is none. */
+.frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  background: var(--ui-primary-soft);
+}
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cover {
+  --c1: #011a6e;
+  --c2: #162f92;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
+}
+.cover[data-tone='1'] { --c1: #010f42; --c2: #2f46ab; }
+.cover[data-tone='2'] { --c1: #011a6e; --c2: #2f5cff; }
+.cover[data-tone='3'] { --c1: #111322; --c2: #0b2c9e; }
+.cover::before {
+  content: '';
+  position: absolute;
+  right: -18%;
+  top: -30%;
+  z-index: -1;
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2.2em solid rgb(255 255 255 / 7%);
+}
+.cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.35;
+  background-image: radial-gradient(rgb(255 255 255 / 35%) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(120deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(120deg, transparent 35%, #000 100%);
+}
+.text {
+  position: absolute;
+  left: 7%;
+  right: 35%;
+  bottom: 13%;
+}
+.text i {
+  display: block;
+  width: 28px;
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  background: var(--ui-signal);
+}
+.text b {
+  display: block;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: clamp(13px, 5.6cqi, 26px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.icon {
+  position: absolute;
+  right: 6%;
+  bottom: 13%;
+  width: 25%;
+  max-width: 110px;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  transition: transform 0.5s var(--ui-ease-out);
+}
+.icon svg {
+  width: 52%;
+  height: 52%;
+}
+/* Small or icon-only covers: centred icon, no title. */
+.iconOnly .text {
+  display: none;
+}
+.iconOnly .icon {
+  right: 50%;
+  bottom: 50%;
+  width: 40%;
+  transform: translate(50%, 50%);
+}
+@container (max-width: 160px) {
+  .text {
+    display: none;
+  }
+  .icon {
+    right: 50%;
+    bottom: 50%;
+    width: 46%;
+    transform: translate(50%, 50%);
+  }
+}

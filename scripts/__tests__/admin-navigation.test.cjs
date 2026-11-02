@@ -47,6 +47,8 @@ function mount(component) {
 }
 afterEach(() => {
   cleanup();
+  // List filters are kept for the tab session; start each test fresh.
+  sessionStorage.clear();
   clients.splice(0).forEach((c) => c.clear());
   jest.restoreAllMocks();
 });

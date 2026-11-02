@@ -1,385 +1,254 @@
-/* Trainee dashboard, Timeline design: a photo hero for the course to resume,
- * stats written as a line of figures, and course covers that lean toward the pointer. */
+/* Learner dashboard (new design): stat cards, navy resume card, course shelf. */
 
-.hero {
-  position: relative;
-  overflow: hidden;
-  min-height: 340px;
+/* ---------- Stats ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+}
+.stat {
   display: flex;
-  align-items: flex-end;
-  border-radius: 36px;
-  background: #111322;
-  color: #ffffff;
-  box-shadow: 0 24px 60px rgb(17 19 34 / 14%);
-  isolation: isolate;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  min-width: 0;
 }
-.heroImage {
-  position: absolute;
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
-  object-fit: cover;
-  z-index: -2;
-  transform: translate(var(--px, 0px), var(--py, 0px)) scale(1.03);
-  transition: transform 300ms var(--ui-ease-out);
-  animation: heroIn 1100ms var(--ui-ease-out) backwards;
+.statValue {
+  display: block;
+  font-family: var(--ui-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ui-text);
 }
-.heroShade {
+.statLabel {
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+/* ---------- Resume card ---------- */
+.resume {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  overflow: hidden;
+  margin-bottom: 40px;
+  border-radius: var(--ui-radius-card, 24px);
+  background: var(--ui-primary);
+  color: #fff;
+  animation: rise 0.5s var(--ui-ease-out) backwards;
+}
+.resumeMedia {
+  position: relative;
+  min-height: 300px;
+}
+.resumeMedia > div {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, rgb(17 19 34 / 96%) 0%, rgb(17 19 34 / 82%) 40%, rgb(17 19 34 / 20%) 78%),
-    linear-gradient(0deg, rgb(17 19 34 / 90%) 0%, rgb(17 19 34 / 0%) 45%);
 }
-.heroBody {
-  position: relative;
-  max-width: 760px;
-  padding: 32px 36px;
+.resumeBody {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px;
+  min-width: 0;
 }
-.heroMeta {
+.resumeMeta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  font-size: 16px;
-  color: rgb(255 255 255 / 85%);
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #c9d1f3;
+  font-size: 14px;
 }
-.heroBadge {
-  padding: 3px 12px;
+.resumeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #011a6e;
-  font-size: 13px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  font-size: 12.5px;
   font-weight: 700;
 }
-.heroTitle {
+.resumeBadge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.resumeTitle {
   margin: 0;
   font-family: var(--ui-display);
-  font-weight: 300;
-  font-size: clamp(28px, 3vw, 32px);
+  font-weight: 600;
+  font-size: 32px;
   line-height: 1.2;
-  letter-spacing: -0.045em;
-  color: #ffffff;
+  letter-spacing: -0.02em;
+  color: #fff;
+  overflow-wrap: anywhere;
 }
 .progressRow {
   display: flex;
   justify-content: space-between;
-  max-width: 520px;
+  gap: 12px;
+  margin-bottom: 8px;
   font-size: 14px;
-  color: rgb(255 255 255 / 80%);
+  color: #c9d1f3;
 }
 .progressRow strong {
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
+  color: #fff;
 }
-.progressTrack {
-  position: relative;
-  max-width: 520px;
-  height: 6px;
+.resumeTrack {
+  height: 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 16%);
+  overflow: hidden;
 }
-.progressFill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: #ffffff;
-  transform-origin: left center;
-  animation: grow 1000ms var(--ui-ease-out) 300ms backwards;
+.resumeTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fff, #c9d1f3);
+  transition: width 0.6s var(--ui-ease-out);
 }
-.progressNow {
-  position: absolute;
-  top: -4px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 999px;
-  background: var(--ui-signal);
-  box-shadow: 0 0 0 4px rgb(255 51 71 / 25%);
-}
-.heroActions {
+.resumeActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
+  gap: 10px;
+  margin-top: 6px;
 }
 .continue,
 .curriculum {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 26px;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
   border-radius: 999px;
-  font-size: 16px;
-  font-weight: 600;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 14.5px;
   text-decoration: none;
-  transition: transform var(--ui-dur-fast) var(--ui-ease-spring), background-color var(--ui-dur-base);
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 .continue {
-  background: #ffffff;
-  color: #011a6e;
+  background: #fff;
+  color: var(--ui-primary);
+}
+.continue:hover {
+  background: #eef1fb;
 }
 .curriculum {
-  border: 1px solid rgb(255 255 255 / 45%);
-  color: #ffffff;
+  background: transparent;
+  color: #fff;
+  border-color: rgb(255 255 255 / 35%);
 }
 .curriculum:hover {
-  background: rgb(255 255 255 / 10%);
+  border-color: #fff;
 }
 .continue:active,
 .curriculum:active {
-  transform: scale(0.96);
+  transform: translateY(1px);
+}
+.resume a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
-/* ---------- Stats as a line of figures ---------- */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 16px 40px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.stat {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-.statValue {
-  font-family: var(--ui-display);
-  font-weight: 300;
-  font-size: 40px;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-.statLabel {
-  max-width: 170px;
-  font-size: 16px;
-  line-height: 1.3;
-  color: var(--ui-text-2);
-}
-
-/* ---------- My Training shelf ---------- */
+/* ---------- Shelf ---------- */
 .shelfHead {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
-  margin: 32px 0 8px;
+  margin-bottom: 22px;
 }
 .shelfTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  font-family: var(--ui-display);
-  font-weight: 400;
-  font-size: 24px;
-  letter-spacing: -0.035em;
+  font-family: var(--ui-font);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
 }
 .shelfCount {
-  padding: 2px 12px;
+  padding: 2px 10px;
   border-radius: 999px;
-  background: var(--ui-subtle);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  background: #eef1fb;
+  color: var(--ui-primary);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 .filter {
-  margin-left: auto;
-  flex: 0 1 300px;
+  flex: 0 1 380px;
+  min-width: 240px;
 }
-.shelf {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 28px;
-  padding: 16px 0 8px;
-  perspective: 1200px;
+.filter input {
+  height: 48px;
+  background: #fff;
 }
 .empty {
-  padding: 48px 0;
-  font-size: 16px;
+  margin: 0;
+  padding: 40px 24px;
+  text-align: center;
   color: var(--ui-muted);
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card, 24px);
 }
 
-.cover {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  border-radius: 28px;
-  overflow: hidden;
-  background: #1d2140;
-  color: #ffffff;
-  box-shadow: 0 18px 36px rgb(17 19 34 / 18%);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
-  transform-style: preserve-3d;
-  transition: transform 140ms linear, box-shadow 300ms;
-  animation: coverIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
-}
-.cover[data-tilting] {
-  box-shadow: 0 40px 70px rgb(17 19 34 / 28%);
-}
-.coverImage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.coverShade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, rgb(17 19 34 / 96%) 10%, rgb(17 19 34 / 30%) 62%, rgb(17 19 34 / 5%) 100%);
-}
-.coverGlare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / var(--glare, 0)), transparent 55%);
-  transition: opacity 200ms;
-}
-.coverStatus {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 92%);
-  color: #111322;
-  font-size: 12px;
-  font-weight: 700;
-}
-.coverStatus[data-done] {
-  background: var(--tl-running);
-  color: var(--tl-running-ink);
-}
-.coverStatus[data-restricted] {
-  background: #ffc266;
-  color: #2a1b00;
-}
-.coverBody {
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  transform: translateZ(40px);
-}
-.coverModules {
-  font-size: 13px;
-  color: rgb(255 255 255 / 75%);
-}
-.coverTitle {
-  margin: 0;
-  font-family: var(--ui-display);
-  font-weight: 400;
-  font-size: 22px;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-}
-.coverDescription {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: rgb(255 255 255 / 78%);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.coverProgress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.coverTrack {
-  flex: 1 1 auto;
-  height: 5px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 20%);
-  overflow: hidden;
-}
-.coverFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: #ffffff;
-}
-.coverAction {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #011a6e;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: transform var(--ui-dur-fast) var(--ui-ease-spring);
-}
-.coverAction:active {
-  transform: scale(0.96);
-}
-.coverRestricted {
-  font-size: 13px;
-  font-weight: 600;
-  color: #ffc266;
-}
-
-@keyframes heroIn {
+@keyframes rise {
   from {
     opacity: 0;
-    transform: scale(1.08);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes coverIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
+    transform: none;
   }
 }
 
-@media (max-width: 48em) {
-  .hero {
-    min-height: 0;
-    border-radius: 28px;
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .heroBody {
+  .resume {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resumeMedia {
+    min-height: 180px;
+  }
+  .resumeBody {
     padding: 28px 24px;
   }
-  .stats {
-    gap: 16px 32px;
-    margin-top: 32px;
-  }
-  .statValue {
-    font-size: 36px;
+  .resumeTitle {
+    font-size: 26px;
   }
   .filter {
-    flex: 1 1 100%;
-    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume,
+  .resumeTrack > span,
+  .continue,
+  .curriculum {
+    animation: none;
+    transition: none;
   }
 }

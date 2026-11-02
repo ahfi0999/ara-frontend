@@ -1,356 +1,248 @@
-.page {
-  color: #071b53;
-  padding: 0 0 28px;
+/* Training progress / curriculum page (new design). */
+.resume {
+  /* Shared primary button padding; the theme draws the red arrow circle. */
+  padding-right: 22px;
 }
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #081d73;
-  text-decoration: none;
-  margin-bottom: 24px;
-}
+
+/* ---------- Overview card ---------- */
 .overview {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) minmax(200px, 28%);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 24px;
+  gap: 32px;
+  padding: 32px;
+  margin-bottom: 32px;
 }
 .ring {
-  width: 170px;
-  height: 170px;
+  --p: 0;
   position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--ui-primary) calc(var(--p) * 1%), var(--ui-subtle, #f1eee6) 0);
 }
-.ring svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.track,
-.fill {
-  fill: none;
-  stroke-width: 10;
-}
-.track {
-  stroke: #e1e5ee;
-}
-.fill {
-  stroke: #38dcb0;
-  stroke-linecap: round;
-}
-.ringLabel {
+.ring::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  inset: 14px;
+  border-radius: 50%;
+  background: #fff;
 }
-.ringLabel strong {
-  font-size: 40px;
-  line-height: 1;
-  font-weight: 300;
-  font-family: var(--ui-display);
-  letter-spacing: -1.5px;
+.ring > div {
+  position: relative;
+  text-align: center;
 }
-.ringLabel span {
-  text-transform: uppercase;
-  font-size: 10px;
-  letter-spacing: 0.8px;
-  margin-top: 7px;
-}
-.greeting {
-  min-width: 0;
-}
-.eyebrow {
-  font-size: 12px;
-  margin: 0 0 16px;
-}
-.greeting h1 {
-  font-family: var(--ui-display);
-  font-size: clamp(28px, 3vw, 32px);
-  font-weight: 300;
-  letter-spacing: -1px;
-  line-height: 1.15;
-  margin: 0 0 20px;
-  color: #111322;
-  overflow-wrap: anywhere;
-}
-.greeting > p:not(.eyebrow) {
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0 0 16px;
-}
-.resume {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 14px 20px;
-  border-radius: 999px;
-  background: #081c72;
-  color: #fff;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-.resume:hover {
-  background: #162d8e;
-  transform: translateY(-1px);
-}
-.certificate {
-  background: #f7ecd9;
-  border: 1px dashed #eacb91;
-  border-radius: 20px;
-  padding: 24px;
-  color: #77501a;
-  min-width: 0;
-}
-.certificate > span {
-  font-size: 14px;
-  font-weight: 600;
-}
-.certificate strong {
+.ring strong {
   display: block;
   font-family: var(--ui-display);
-  font-size: 36px;
-  font-weight: 300;
-  color: #281e11;
-  line-height: 1.2;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ui-text);
 }
-.certificate p {
-  margin: 5px 0 0;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.certificate[data-issued='true'] {
-  background: #e8faf3;
-  border-color: #a2ddc6;
-  color: #146748;
+.ring span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-muted);
 }
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 28px 0 24px;
-  gap: 30px;
+  gap: 14px;
+  margin: 0;
 }
 .metrics > div {
-  border-left: 1px solid #525769;
-  padding-left: 22px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--ui-canvas);
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
-.metrics dd {
-  font-weight: 300;
-  font-family: var(--ui-display);
-  font-size: clamp(28px, 3vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -2px;
-  margin: 0;
-  color: #111322;
+.metrics > div:hover {
+  background: #fff;
+  border-color: #dfe4f6;
 }
 .metrics dt {
-  font-size: 12px;
-  color: #64708b;
-  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text-2);
 }
-.timeline {
-  padding: 24px;
-  background: #fff;
-  border-radius: 26px;
-  box-shadow: 0 16px 32px -16px rgb(17 19 34 / 14%);
-}
-.timeline h2 {
+.metrics dd {
+  margin: 8px 0 0;
   font-family: var(--ui-display);
-  font-size: 22px;
-  font-weight: 300;
-  letter-spacing: -0.7px;
-  margin: 0 0 20px;
-  color: #111322;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ui-primary);
 }
-.moduleList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.metrics dd span {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ui-muted);
 }
-.moduleList li {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  position: relative;
-  padding-bottom: 12px;
-}
-.moduleList li:last-child {
-  padding-bottom: 0;
-}
-.moduleList li:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  bottom: -50%;
-  left: 17px;
-  width: 1px;
-  background: #e0e3ed;
-}
-.marker {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: #fff;
-  border: 1px solid #cbd1df;
-  font-size: 12px;
-}
-.moduleRow {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(90px, 18%);
-  align-items: center;
-  gap: 18px;
-  background: #f6f7f9;
-  padding: 17px 18px;
-  border-radius: 16px;
-}
-.moduleRow h3 {
-  font-size: 13px;
-  font-weight: 500;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.status {
-  font-size: 13px;
-  line-height: 1.4;
-  background: #fff;
-  border: 1px solid #dce1eb;
-  padding: 5px 9px;
-  border-radius: 999px;
+.certificate {
+  min-width: 220px;
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--ui-canvas);
   text-align: center;
 }
-.moduleTrack {
-  height: 5px;
-  background: #e2e5ef;
-  border-radius: 999px;
-  overflow: hidden;
+.certificate > span:first-child {
+  margin: 0 auto 10px;
 }
-.moduleTrack span {
+.certificate strong {
   display: block;
-  height: 100%;
-  background: #a2a8ff;
-  border-radius: inherit;
+  color: var(--ui-text);
 }
-.moduleList [data-state='complete'] .marker,
-.moduleList [data-state='complete'] .status {
-  background: #a2a8ff;
-  border-color: #a2a8ff;
+.certificate > span:last-child {
+  font-size: 13px;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
 }
-.moduleList [data-state='progress'] .marker,
-.moduleList [data-state='progress'] .status {
-  background: #38dcb0;
-  border-color: #38dcb0;
+
+/* ---------- Module timeline ---------- */
+.sectionTitle {
+  margin: 0 0 22px;
+  font-family: var(--ui-font);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
 }
-.moduleList [data-state='progress'] .moduleRow {
-  background: #eefbf7;
+.timeline {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 0 34px;
+  list-style: none;
 }
-.moduleList [data-state='progress'] .moduleTrack span {
-  background: #38dcb0;
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--ui-border);
 }
-.empty {
-  color: #64708b;
+.item {
+  position: relative;
+}
+.marker {
+  position: absolute;
+  left: -34px;
+  top: 22px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.item[data-state='progress'] .marker {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+.item[data-state='complete'] .marker {
+  background: #0e9f6e;
+  border-color: #0e9f6e;
+  color: #fff;
+}
+.moduleCard {
+  padding: 20px 22px;
+}
+.moduleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.moduleHead > div {
+  min-width: 0;
+}
+.moduleHead h3 {
+  margin: 0 0 4px;
+  font-family: var(--ui-font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+.moduleMeta {
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.moduleTrack {
+  margin-top: 14px;
+  height: 6px;
+}
+.lessons {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lessons li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ui-canvas);
   font-size: 14px;
 }
-@media (max-width: 1000px) {
+.lessons li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lessonNote {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.empty {
+  margin: 0;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--ui-muted);
+}
+
+@media (max-width: 1100px) {
   .overview {
-    grid-template-columns: 170px minmax(0, 1fr);
-    gap: 26px;
-  }
-  .ring {
-    width: 170px;
-    height: 170px;
-  }
-  .ringLabel strong {
-    font-size: 40px;
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .certificate {
-    grid-column: 1 / -1;
-  }
-  .moduleRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .moduleTrack {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 600px) {
-  .back {
-    margin-bottom: 24px;
-  }
+@media (max-width: 700px) {
   .overview {
-    grid-template-columns: 1fr;
-    text-align: center;
-    gap: 22px;
-  }
-  .ring {
-    margin: 0 auto;
-  }
-  .greeting h1 {
-    font-size: 28px;
-  }
-  .certificate {
-    text-align: left;
-    padding: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 24px;
   }
   .metrics {
-    gap: 14px;
-    margin: 28px 0;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .metrics > div {
-    padding-left: 10px;
-  }
-  .metrics dd {
-    font-weight: 300;
-    font-size: 28px;
-    letter-spacing: -1px;
-  }
-  .metrics dt {
-    font-size: 10px;
-  }
-  .timeline {
-    padding: 22px 16px;
-    border-radius: 22px;
-  }
-  .timeline h2 {
-    font-size: 22px;
-  }
-  .moduleList li {
-    gap: 10px;
-  }
-  .marker {
-    width: 28px;
-    height: 28px;
-  }
-  .moduleList li:not(:last-child)::before {
-    left: 13px;
-  }
-  .moduleRow {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 13px;
-  }
-  .status {
-    justify-self: start;
+  .certificate {
+    width: 100%;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .resume {
+  .metrics > div {
     transition: none;
-  }
-  .resume:hover {
-    transform: none;
   }
 }

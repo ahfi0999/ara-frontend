@@ -1,0 +1,110 @@
+/* My Training catalog (new design): pill tabs and side-by-side course cards. */
+.tabs :global(.mantine-Tabs-tab) {
+  gap: 8px;
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ui-canvas);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tabs :global(.mantine-Tabs-tab[data-active]) .count {
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 24px;
+}
+.sideCard {
+  flex-direction: row;
+}
+.sideMedia {
+  flex: 0 0 42%;
+  margin: 10px;
+  min-height: 180px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eef1fb;
+}
+.sideMedia img {
+  transition: transform 0.5s var(--ui-ease-out);
+}
+.sideCard:hover .sideMedia img {
+  transform: scale(1.05);
+}
+.sideBody {
+  padding: 22px 22px 22px 8px;
+}
+.meta {
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.meta strong {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.progressHead strong {
+  color: var(--ui-primary);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.sideBody > [data-tone] {
+  align-self: flex-start;
+}
+.actions .smallBtn {
+  /* The design's small buttons (38px), smaller than the shared 44px default. */
+  min-height: 38px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+.empty {
+  padding: 16px;
+}
+
+@media (max-width: 560px) {
+  .sideCard {
+    flex-direction: column;
+  }
+  .sideMedia {
+    flex-basis: auto;
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    margin-bottom: 0;
+  }
+  .sideBody {
+    padding: 18px 22px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sideMedia img {
+    transition: none;
+  }
+  .sideCard:hover .sideMedia img {
+    transform: none;
+  }
+}

@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { forwardRef } from 'react';
 import { Alert, Badge, Button, Skeleton, Stack, Table, Text, TextInput } from '@mantine/core';
 import type { TableProps, TextInputProps } from '@mantine/core';
-import { IconAlertCircle, IconSearch } from '@tabler/icons-react';
+import { IconAlertCircle, IconInbox, IconSearch } from '@tabler/icons-react';
 
 export const SearchField = forwardRef<HTMLInputElement, TextInputProps & { 'aria-label': string }>(
   (props, ref) => (
     <TextInput
       ref={ref}
       type="search"
+      radius="xl"
       icon={<IconSearch size={16} aria-hidden="true" />}
       {...props}
     />
@@ -44,18 +45,24 @@ export function EmptyState({
   title,
   description,
   action,
+  icon,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** Optional icon shown in a soft circle above the title. */
+  icon?: ReactNode;
 }) {
   return (
-    <Stack align="center" spacing="sm" py="xl" role="status">
-      <Text weight={600} align="center">
+    <Stack align="center" spacing="sm" py="xl" role="status" className="ui-empty-state">
+      <span className="ui-empty-icon" aria-hidden="true">
+        {icon ?? <IconInbox size={24} stroke={1.6} />}
+      </span>
+      <Text weight={700} align="center" size="md">
         {title}
       </Text>
       {description && (
-        <Text size="sm" color="dimmed" align="center">
+        <Text size="sm" color="dimmed" align="center" maw={420}>
           {description}
         </Text>
       )}
@@ -103,23 +110,53 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 const tones: Record<string, { color: string; background: string }> = {
-  active: { color: 'var(--ui-success)', background: '#e9f5ee' },
-  published: { color: 'var(--ui-success)', background: '#e9f5ee' },
-  sent: { color: 'var(--ui-success)', background: '#e9f5ee' },
-  connected: { color: 'var(--ui-success)', background: '#e9f5ee' },
-  failed: { color: 'var(--ui-danger)', background: '#fff0f0' },
-  running: { color: 'var(--ui-success)', background: '#e9f5ee' },
-  blocked: { color: 'var(--ui-danger)', background: '#fff0f0' },
-  cancelled: { color: 'var(--ui-danger)', background: '#fff0f0' },
+  active: { color: '#0e9f6e', background: '#e3f6ee' },
+  published: { color: '#0e9f6e', background: '#e3f6ee' },
+  sent: { color: '#0e9f6e', background: '#e3f6ee' },
+  connected: { color: '#0e9f6e', background: '#e3f6ee' },
+  enrolled: { color: '#0e9f6e', background: '#e3f6ee' },
+  failed: { color: '#c2132a', background: '#ffe9ec' },
+  running: { color: '#0e9f6e', background: '#e3f6ee' },
+  ready: { color: '#0e9f6e', background: '#e3f6ee' },
+  'vimeo processing': { color: '#b26a00', background: '#fff3dc' },
+  'copying to vimeo': { color: '#b26a00', background: '#fff3dc' },
+  'needs batch': { color: '#b26a00', background: '#fff3dc' },
+  'not a class': { color: 'var(--ui-muted)', background: 'var(--ui-subtle)' },
+  'deleted in vimeo': { color: '#c2132a', background: '#ffe9ec' },
+  blocked: { color: '#c2132a', background: '#ffe9ec' },
+  cancelled: { color: '#c2132a', background: '#ffe9ec' },
+  dropped: { color: '#c2132a', background: '#ffe9ec' },
   completed: { color: 'var(--ui-primary)', background: '#eef1fb' },
-  upcoming: { color: 'var(--ui-warning)', background: '#fff6e5' },
+  upcoming: { color: '#b26a00', background: '#fff3dc' },
+  inactive: { color: 'var(--ui-muted)', background: 'var(--ui-subtle)' },
 };
+/** A status pill with a coloured dot, e.g. "● Active". */
 export function StatusBadge({ status }: { status: string }) {
   const tone = tones[status.toLowerCase()] || {
     color: 'var(--ui-muted)',
     background: 'var(--ui-subtle)',
   };
-  return <Badge styles={{ root: tone }}>{status}</Badge>;
+  return (
+    <Badge
+      styles={{ root: { ...tone, textTransform: 'none', fontWeight: 700 } }}
+      leftSection={<span className="ui-status-dot" aria-hidden="true" />}
+    >
+      {status}
+    </Badge>
+  );
+}
+/** Small uppercase label above a page title, with the red graduation-cap mark. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <span className="ui-eyebrow">
+      {/* Filled graduation cap, as in the design. */}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3 1 9l11 6 9-4.9V17h2V9z" />
+        <path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z" />
+      </svg>
+      {children}
+    </span>
+  );
 }
 export function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (

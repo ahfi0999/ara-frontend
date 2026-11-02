@@ -1,0 +1,93 @@
+/* CRM page: record filters, amounts and the receipt tag. */
+.records {
+  padding-bottom: 18px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filters > * {
+  width: 200px;
+}
+.filters > .search {
+  width: 240px;
+}
+.idLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-primary);
+  text-decoration: none;
+}
+.idLink:hover {
+  text-decoration: underline;
+}
+.muted {
+  color: var(--ui-muted);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.dueAmount {
+  font-weight: 700;
+  color: #b26a00;
+}
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-canvas);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.receipt:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+.history {
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: var(--ui-canvas);
+}
+@media (max-width: 720px) {
+  .filters > *,
+  .filters > .search {
+    width: 100%;
+  }
+}
+/* Proof upload reads as the design's dashed drop area. */
+.dropzone {
+  height: 78px;
+  border: 2px dashed var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-canvas);
+  text-align: center;
+  font-weight: 700;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.proofEmpty .dropzone::before {
+  content: 'Upload proof';
+}
+.dropzone:hover {
+  border-color: var(--ui-primary);
+}
+/* Row actions: status pill, edit and delete on one line. */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+.deleteIcon {
+  color: #c2132a;
+}

@@ -1,0 +1,32 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+}
+.list strong {
+  display: block;
+  font-size: 15px;
+}
+.list p {
+  margin: 4px 0 6px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  color: var(--ui-text-2);
+}
+.list small {
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}

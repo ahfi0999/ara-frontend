@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import ModuleLoading, { moduleName } from './ModuleLoading';
 
@@ -6,6 +6,11 @@ export default function NavigationLoading({ children, scrollId }: { children: Re
   const router = useRouter();
   const [pending, setPending] = useState<{ url: string; updating: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Read the current path through a ref so the router listeners stay subscribed
+  // across query-only URL changes; re-subscribing there lost the pending target
+  // and left the "Updating…" banner on screen.
+  const currentPath = useRef(router.asPath);
+  currentPath.current = router.asPath;
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let target: string | null = null;
@@ -14,8 +19,8 @@ export default function NavigationLoading({ children, scrollId }: { children: Re
       target = url;
       setFailed(null);
       setPending(null);
-      if (url.split('#')[0] === router.asPath.split('#')[0]) return;
-      const updating = url.split(/[?#]/)[0] === router.asPath.split(/[?#]/)[0];
+      if (url.split('#')[0] === currentPath.current.split('#')[0]) return;
+      const updating = url.split(/[?#]/)[0] === currentPath.current.split(/[?#]/)[0];
       timer = setTimeout(() => {
         setPending({ url, updating });
         if (!updating) document.getElementById(scrollId || '')?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -41,7 +46,7 @@ export default function NavigationLoading({ children, scrollId }: { children: Re
       router.events.off('routeChangeComplete', complete);
       router.events.off('routeChangeError', error);
     };
-  }, [router.asPath, router.events, scrollId]);
+  }, [router.events, scrollId]);
   return <>
     {failed && <div role="alert" style={{ padding: '20px 40px' }}>
       Could not open {moduleName(failed)}. Your current page is still available.{' '}

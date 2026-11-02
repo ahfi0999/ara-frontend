@@ -1,0 +1,86 @@
+/* Leads page: filter row, modal footers and the lead history timeline. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filters > * {
+  flex: 0 1 180px;
+  min-width: 160px;
+}
+.filters > .search {
+  flex: 1 1 300px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.foot {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-border);
+}
+.history {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.sectionTitle {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 16px 24px;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  box-shadow: 0 0 0 4px var(--ui-primary-soft);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 20px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--ui-border);
+}
+/* Keep the header actions on the right (the shared header lets them grow). */
+.page :global(.ui-page-header-actions) {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+/* Long names and e-mail addresses wrap so every column, Actions included, fits the card. */
+.leadName {
+  min-width: 120px;
+  max-width: 200px;
+  overflow-wrap: anywhere;
+}
+.contact {
+  min-width: 170px;
+  max-width: 250px;
+}
+/* Nine columns: slightly tighter side padding keeps Actions inside the card. */
+.table th,
+.table td {
+  padding-left: 11px !important;
+  padding-right: 11px !important;
+}

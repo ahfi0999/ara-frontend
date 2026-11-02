@@ -18,8 +18,9 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 40px;
-  background: #ffffff;
+  padding: 12px 32px;
+  background: rgb(255 255 255 / 86%);
+  border-bottom: 1px solid var(--ui-border);
   margin-bottom: calc(-1 * var(--shell-header-height, 0px));
   transition: background-color 180ms ease, box-shadow 180ms ease;
 }
@@ -49,19 +50,51 @@
 }
 
 .scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   scroll-behavior: smooth;
   padding-top: var(--shell-header-height, 0px);
   scroll-padding-top: calc(var(--shell-header-height, 0px) + 16px);
+  /* Soft brand glow at the top of every page; it scrolls away with the content. */
+  background:
+    radial-gradient(1200px 700px at var(--glow-a-x) var(--glow-a-y), rgb(47 92 255 / 18%), transparent 60%),
+    radial-gradient(900px 600px at var(--glow-b-x) 10%, rgb(255 51 71 / 9%), transparent 60%),
+    linear-gradient(180deg, #eef1fb 0%, var(--ui-canvas) 900px);
+  background-attachment: local;
+  background-repeat: no-repeat;
+  animation: glowDrift 22s ease-in-out infinite alternate;
+}
+/* Faint dot grid over the top of the page, fading out lower down. */
+.scroll::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 900px;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(1 26 110 / 13%) 1.1px, transparent 1.3px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+}
+@property --glow-a-x { syntax: '<percentage>'; inherits: false; initial-value: 85%; }
+@property --glow-a-y { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --glow-b-x { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@keyframes glowDrift {
+  0% { --glow-a-x: 85%; --glow-a-y: 0%; --glow-b-x: 0%; }
+  50% { --glow-a-x: 65%; --glow-a-y: 8%; --glow-b-x: 12%; }
+  100% { --glow-a-x: 92%; --glow-a-y: 4%; --glow-b-x: 4%; }
 }
 
 .content {
+  position: relative;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 28px 40px 72px;
+  padding: 40px 32px 72px;
   animation: pageIn 420ms var(--ui-ease-out) backwards;
 }
 /* Pages hand over: the bar stays put while the page beneath it settles in. */
@@ -106,6 +139,28 @@
 .slidingDock[data-has-active] .slidingPill {
   opacity: 1;
 }
+/* White pill that follows the pointer across the menu. */
+.hoverPill {
+  position: absolute;
+  pointer-events: none;
+  z-index: -2;
+  left: 0;
+  top: 0;
+  width: var(--hover-width, 0px);
+  height: var(--hover-height, 40px);
+  transform: translate(var(--hover-x, 0px), var(--hover-y, 0px));
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgb(1 26 110 / 12%);
+  opacity: 0;
+  transition: transform 350ms var(--ui-ease-out), width 350ms var(--ui-ease-out), opacity 200ms ease;
+}
+.slidingDock[data-hovering] .hoverPill {
+  opacity: 1;
+}
+.slidingDock[data-hovering] .dockItem:hover {
+  background: transparent;
+}
 .slidingDock[data-has-active] .dockItemActive {
   background: transparent;
 }
@@ -117,10 +172,19 @@
   color: #ffffff;
   box-shadow: none;
 }
+@supports (backdrop-filter: blur(12px)) {
+  .topBar {
+    backdrop-filter: blur(12px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .slidingPill,
+  .hoverPill,
   .topBar {
     transition: none;
+  }
+  .scroll {
+    animation: none;
   }
 }
 
@@ -132,9 +196,8 @@
   gap: 2px;
   padding: 5px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgb(17 19 34 / 8%);
-  box-shadow: var(--ui-shadow-raised);
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-border);
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -157,17 +220,18 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  color: #4a5068;
+  color: #3d4257;
   transition: background-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease,
     transform var(--ui-dur-fast) var(--ui-ease-spring);
 }
-.dockItem:hover {
-  background: rgb(17 19 34 / 6%);
-  color: var(--ui-text);
+.dockItem:hover,
+.dockItem[aria-expanded='true'] {
+  background: #ffffff;
+  color: var(--ui-primary);
 }
 .dockItem:active,
 .dockItemActive:active,
@@ -345,6 +409,19 @@
   }
 }
 
+/* Learner "Find training": white pill with a light border, like the admin Search button. */
+.portalSearch {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+}
+.portalSearch:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+
 /* Keep learner header actions on the same row as the logo on phones. */
 @media (max-width: 48em) {
   .portalSearch { padding: 0; width: 44px; height: 44px; justify-content: center; flex-shrink: 0; }
@@ -361,14 +438,56 @@
   background: var(--ui-surface, #fff);
   box-shadow: var(--ui-shadow-overlay);
 }
+/* Desktop dropdown, as in the design: one column, plain navy icons, soft navy hover. */
+.dockDisclosure {
+  min-width: 230px;
+  padding: 10px !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 18px;
+  box-shadow: 0 2px 4px rgb(17 19 34 / 5%), 0 18px 40px rgb(1 26 110 / 12%);
+}
+.dockDisclosure .dockPanelGrid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.dockDisclosure .dockPanelLabel {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dockDisclosure .dockPanelSection + .dockPanelSection {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .dockDisclosure .dockPanelItem {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 0 !important;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  color: var(--ui-text-2) !important;
   text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, padding-left 0.2s;
 }
 .dockDisclosure .dockPanelItem:hover {
-  background: var(--ui-subtle);
+  padding-left: 16px !important;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary) !important;
+}
+.dockDisclosure .dockPanelItem[data-active] {
+  color: var(--ui-primary) !important;
+  font-weight: 600 !important;
+}
+.dockDisclosure .dockPanelIcon {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
 }
 .dockDisclosure .dockPanelItem:focus-visible {
   outline: 2px solid var(--ui-primary);

@@ -1,5 +1,13 @@
 import { Select, SimpleGrid, TextInput } from '@mantine/core';
-import { FormSection } from '../ui/Patterns';
+import { ChevronDown } from 'lucide-react';
+import styles from './People.module.css';
+
+/** Design select: "Select" placeholder and a single down chevron. */
+const selectLook = {
+  placeholder: 'Select',
+  rightSection: <ChevronDown size={16} aria-hidden />,
+  styles: { rightSection: { pointerEvents: 'none' as const, color: 'var(--ui-muted)' } },
+};
 
 export type TraineeProfile = {
   firstName: string;
@@ -21,15 +29,28 @@ export const emptyProfile: TraineeProfile = {
 export default function TraineeProfileFields({
   value,
   onChange,
+  hideLegend = false,
 }: {
   value: TraineeProfile;
   onChange: (value: TraineeProfile) => void;
+  /** Keep the legend for screen readers only, when the card already has a visible title. */
+  hideLegend?: boolean;
 }) {
   const update = (field: keyof TraineeProfile, next: string) =>
     onChange({ ...value, [field]: next });
   return (
-    <FormSection title="Personal details">
-      <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+    <fieldset className={styles.fieldset}>
+      <legend className={hideLegend ? styles.srOnly : styles.formSectionTitle}>
+        Personal details
+      </legend>
+      <SimpleGrid
+        cols={3}
+        spacing={18}
+        breakpoints={[
+          { maxWidth: 1100, cols: 2 },
+          { maxWidth: 640, cols: 1 },
+        ]}
+      >
         <TextInput
           required
           label="First Name"
@@ -56,6 +77,7 @@ export default function TraineeProfileFields({
         <Select
           required
           label="Gender"
+          {...selectLook}
           data={['Female', 'Male', 'Non-binary', 'Other', 'Prefer not to say']}
           value={value.gender || null}
           onChange={(v) => update('gender', v || '')}
@@ -70,6 +92,7 @@ export default function TraineeProfileFields({
         <Select
           required
           label="Country"
+          {...selectLook}
           data={[
             { value: 'India', label: 'India' },
             { value: 'US', label: 'United States' },
@@ -78,6 +101,6 @@ export default function TraineeProfileFields({
           onChange={(v) => update('country', v || '')}
         />
       </SimpleGrid>
-    </FormSection>
+    </fieldset>
   );
 }
