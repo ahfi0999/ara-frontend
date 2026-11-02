@@ -20,6 +20,9 @@ In PowerShell use `Copy-Item .env.example .env`. Fill in your own values.
 The frontend is at http://localhost:3001. Set `FASTAPI_INTERNAL_URL` to the
 backend service URL reachable from the Next.js server, locally http://127.0.0.1:8000.
 The backend can be on another computer; these repositories do not need to be adjacent.
+Server-rendered page requests wait up to 60 seconds by default, including initial
+Auth0 directory reads. Set `FASTAPI_PAGE_TIMEOUT_MS` to a positive integer in
+milliseconds to adjust this limit. Hosting request limits still apply.
 
 Configure the Auth0 Regular Web Application with callback
 `http://localhost:3001/api/auth/callback`, logout URL and web origin
@@ -44,6 +47,27 @@ backend configuration. Never prefix secrets with `NEXT_PUBLIC_`.
 AWS bucket/region here describe public image hosts; no AWS access keys are required.
 
 ## Checks and production
+
+### Trainee management
+
+Open **Admin → Trainee directory → Manage**, or create a trainee to continue
+directly to their management page. Required profile fields are First Name,
+Last Name, Date of Birth, Gender, Nationality and Country. Existing trainee IDs
+are preserved pending confirmation of the new country-based ID numbering policy.
+
+The page supports course/batch assignment, six-calendar-month access for new
+enrollments, dated renewals, batch changes and manual access holds with reasons.
+Expiry dates are exclusive at 00:00 UTC. Payment holds remain manual. Renewal
+does not remove a hold or identity block; review those separately.
+
+Deploy the backend's `20261011_trainee_access.sql` migration before using this UI.
+Run `npm run test:admin` for the profile, enrollment, renewal and navigation UI tests.
+
+Browser acceptance: create a disposable trainee; assign a course and matching
+batch; sign in as that trainee and check playback; apply a manual hold and verify
+the course page denies access after refresh; remove the hold and verify access
+returns. Use the isolated backend tests for expiry/renewal boundary cases without
+altering live user dates. Verify real Vimeo playback on the deployment network.
 
 ```sh
 npm run check:boundaries
@@ -72,3 +96,49 @@ acceptance for every portal and live provider integrations still needs validatio
 Local configuration uses a single `.env` file. `.env.example` is an empty setup
 template and is not loaded at runtime. Avoid creating a second `.env.local` override.
 Development deployments are connected to Vercel.
+Verify the deployed commit matches `dev` before testing the hosted development site.
+
+## Management profiles and alerts
+
+Trainer phone/address fields are stored in Auth0 `user_metadata.phoneNumber` and
+`user_metadata.address`; editing these fields preserves unrelated metadata.
+The trainee directory uses profile cards with course progress, certificate records,
+and CRM attendance. Attendance requires a unique active CRM learner email match in
+the signed-in tenant; missing/ambiguous matches are never shown as zero attendance.
+Attendance percentages use present + late over present + late + absent marks for
+delivered sessions (unmarked/excused sessions are excluded).
+
+Assignment warnings compare LMS batch start/end dates only. They are advisory,
+not session-time conflict guarantees; missing schedules require manual review.
+Dashboard alerts cover expiry within 7 days, trainers with no direct batch
+assignment, batches starting within 30 days, and overdue open CRM follow-up tasks.
+LMS and CRM alerts fail independently.
+
+Account activity reuses the existing `TraineeAccessAudit` table, including trainer
+events. It records the verified actor, not a client-supplied identity, and excludes
+passwords/contact values. Historical changes without audit records cannot be
+reconstructed. No schema migration is required beyond the existing trainee-access
+migration.
+
+## Leads-only client workspace
+
+`/admin/lead-management/leads` provides source metrics, a searchable lead list,
+contact editing, history, and enrollment into an LMS course and batch. Other CRM
+pages redirect here and their APIs are denied. Existing LMS modules remain available.
+Legacy CRM source is retained for now; its messaging and automation UI is not exposed.
+
+The frontend calls `/api/leads`; FastAPI owns persistence and conversion through
+`/api/lms/leads`. Apply the backend `20261021_lead_conversion.sql` migration to the
+matching environment before releasing this UI. Local Dev has this migration;
+QA/production require their own migration before rollout.
+
+Run component checks with `node node_modules/jest/bin/jest.js --config
+scripts/jest-leads.config.cjs --runInBand`. Source totals include converted leads;
+conversion preserves the lead record and links it to the LMS enrollment.
+
+Lead connections on the Leads page reports Website, Twilio WhatsApp/SMS, shared
+Gmail, Interakt and Facebook setup status. Website has its own source metric.
+Only the specific intake, Google connection and Gmail scheduler routes bypass the
+CRM restriction; those routes still enforce their respective authentication.
+The UI does not store provider secrets or mark a configured connection as verified.
+See the backend Incoming lead connections section for required setup and limitations.

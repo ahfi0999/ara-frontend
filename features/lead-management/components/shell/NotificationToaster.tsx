@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 // Transient bottom-right toasts for inbound notifications. Sits alongside the
 // bell: each new event pops a toast for 5s, stacking below any already showing,
@@ -8,14 +8,14 @@
 // Reads from NotificationProvider and toasts each event once (tracked by id),
 // so a re-render or a poll that re-returns a row can't double-toast.
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useRouter } from "@crm/lib/navigation";
-import { Icon } from "@crm/components/ui/Icon";
-import { cn } from "@crm/lib/cn";
-import { useNotifications } from "./NotificationProvider";
-import { channelUi, notifHref, notifPreview, notifTitle } from "./notificationUi";
-import type { InboundEvent } from "@crm/lib/types";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useRouter } from '@crm/lib/navigation';
+import { Icon } from '@crm/components/ui/Icon';
+import { cn } from '@crm/lib/cn';
+import { useNotifications } from './NotificationProvider';
+import { channelUi, notifHref, notifPreview, notifTitle } from './notificationUi';
+import type { InboundEvent } from '@crm/lib/types';
 
 const VISIBLE_MS = 5_000;
 // A burst shouldn't wall off the screen — keep only the most recent few.
@@ -37,10 +37,13 @@ export function NotificationToaster() {
     setToasts((prev) => prev.map((t) => (t.event.id === id ? { ...t, leaving: true } : t)));
     const t = timersRef.current.get(id);
     if (t) clearTimeout(t);
-    timersRef.current.set(id, setTimeout(() => {
-      setToasts((prev) => prev.filter((x) => x.event.id !== id));
-      timersRef.current.delete(id);
-    }, 200));
+    timersRef.current.set(
+      id,
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((x) => x.event.id !== id));
+        timersRef.current.delete(id);
+      }, 200)
+    );
   }, []);
 
   // Watch the provider's event list; toast anything we haven't shown yet.
@@ -52,16 +55,22 @@ export function NotificationToaster() {
     for (const e of fresh) toastedRef.current.add(e.id);
     setToasts((prev) => [...fresh.map((event) => ({ event })), ...prev].slice(0, MAX_TOASTS));
     for (const e of fresh) {
-      timersRef.current.set(e.id, setTimeout(() => dismiss(e.id), VISIBLE_MS));
+      timersRef.current.set(
+        e.id,
+        setTimeout(() => dismiss(e.id), VISIBLE_MS)
+      );
     }
   }, [events, dismiss]);
 
   useEffect(() => {
     const timers = timersRef.current;
-    return () => { for (const t of timers.values()) clearTimeout(t); timers.clear(); };
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+      timers.clear();
+    };
   }, []);
 
-  if (!enabled || toasts.length === 0 || typeof document === "undefined") return null;
+  if (!enabled || toasts.length === 0 || typeof document === 'undefined') return null;
 
   function open(event: InboundEvent) {
     dismiss(event.id);
@@ -71,7 +80,11 @@ export function NotificationToaster() {
   return createPortal(
     // Top-right, below the topbar (which is ~58px tall). Newest ends up at the
     // top of the stack so the freshest is nearest the bell it corresponds to.
-    <div className="pointer-events-none fixed right-6 top-[76px] z-[100] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-2.5">
+    <div
+      aria-live="polite"
+      aria-relevant="additions"
+      className="pointer-events-none fixed right-6 top-[76px] z-[100] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-2.5"
+    >
       {toasts.map((t) => (
         <ToastCard
           key={t.event.id}
@@ -81,36 +94,58 @@ export function NotificationToaster() {
         />
       ))}
     </div>,
-    document.body,
+    document.body
   );
 }
 
-function ToastCard({ toast, onOpen, onClose }: { toast: Toast; onOpen: () => void; onClose: () => void }) {
+function ToastCard({
+  toast,
+  onOpen,
+  onClose,
+}: {
+  toast: Toast;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
   const { event, leaving } = toast;
   const ui = channelUi(event.channel);
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}
       className={cn(
-        "pointer-events-auto flex cursor-pointer items-start gap-3 rounded-2xl border border-rule bg-paper p-3.5 shadow-card transition hover:-translate-y-0.5 hover:shadow-glow",
-        leaving ? "toast-leave" : "toast-enter",
+        'pointer-events-auto flex cursor-pointer items-start gap-3 rounded-2xl border border-rule bg-paper p-3.5 shadow-card transition hover:-translate-y-0.5 hover:shadow-glow',
+        leaving ? 'toast-leave' : 'toast-enter'
       )}
     >
-      <span className={cn("flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white", ui.bg)}>
-        <Icon name={ui.icon} size={16} strokeWidth={2.2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-bold text-ink">{notifTitle(event)}</div>
-        <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-mute">{notifPreview(event)}</div>
-      </div>
       <button
         type="button"
-        onClick={(e) => { e.stopPropagation(); onClose(); }}
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+        aria-label={`Open ${notifTitle(event)}`}
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white',
+            ui.bg
+          )}
+        >
+          <Icon name={ui.icon} size={16} strokeWidth={2.2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-ink">{notifTitle(event)}</span>
+          <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-mute">
+            {notifPreview(event)}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
         aria-label="Dismiss"
-        className="-mr-1 -mt-1 flex-shrink-0 rounded-md p-1 text-hint transition hover:bg-warm hover:text-ink"
+        className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md text-hint transition hover:bg-warm hover:text-ink"
       >
         <Icon name="plus" size={13} strokeWidth={2.4} className="rotate-45" />
       </button>

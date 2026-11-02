@@ -3,14 +3,12 @@ import { withPageAuthRequired } from '../../lib/page-auth';
 import {
   Alert,
   Avatar,
-  Badge,
   Box,
   Button,
   Divider,
   Group,
   Modal,
   NumberInput,
-  Paper,
   Select,
   SimpleGrid,
   Stack,
@@ -18,29 +16,33 @@ import {
   Tabs,
   Text,
   TextInput,
-  ThemeIcon,
   Tooltip,
 } from '@mantine/core';
 import {
+  IconArrowLeft,
   IconBrandZoom,
   IconCalendarEvent,
   IconCheck,
-  IconChevronRight,
   IconCircleCheck,
   IconClock,
   IconLink,
-  IconPlugConnected,
-  IconPlus,
-  IconSettings,
 } from '@tabler/icons-react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import AdminLayout from '../../layouts/admin-layout';
+import WelcomeCard from '../../components/ui/WelcomeCard';
+import ui from '../../components/admin/comms/workspace.module.css';
+import styles from '../../components/admin/comms/Zoom.module.css';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
 import http from '../../lib/http-client';
+import ZoomKeysDialog from '../../components/admin/zoom/ZoomKeysDialog';
+import ZoomRecordings from '../../components/admin/zoom/ZoomRecordings';
 
 type Props = {
   configured: boolean;
+  /** Server-to-Server accounts (own app keys) need no public callback. */
+  keysReady?: boolean;
   webhookConfigured: boolean;
   accounts: { id: string; label: string; zoomAccountId: string; status: string }[];
   batches: { value: string; label: string }[];
@@ -73,9 +75,19 @@ type Meeting = {
 const date = (value: string) =>
   new Date(value).toLocaleString('en-GB', {
     timeZone: 'Asia/Kolkata',
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
+const initials = (label: string) =>
+  label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join('');
 const localStart = (value: string) =>
   value ? new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(0, 19) : '';
 const statusLabel: Record<string, string> = {
@@ -101,11 +113,11 @@ function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <Stack align="center" spacing="sm" py={54} px="lg">
-      <ThemeIcon size={66} radius={22} color="blue" variant="light" mb={5}>
-        <Icon size={30} stroke={1.5} />
-      </ThemeIcon>
-      <Text size="lg" weight={600} align="center">
+    <Stack align="center" spacing="sm" py={40} px="lg">
+      <span className="ui-empty-icon" aria-hidden="true">
+        <Icon size={26} stroke={1.6} />
+      </span>
+      <Text size="lg" weight={700} align="center">
         {title}
       </Text>
       <Text size="sm" color="dimmed" align="center" maw={410} sx={{ lineHeight: 1.7 }}>
@@ -118,6 +130,7 @@ function EmptyState({
 
 export default function ZoomPage({
   configured,
+  keysReady = false,
   webhookConfigured,
   accounts,
   batches,
@@ -126,8 +139,16 @@ export default function ZoomPage({
   events,
 }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<string | null>('accounts');
+  const contextBatch =
+    typeof router.query.batchId === 'string' &&
+    batches.some((b) => b.value === router.query.batchId)
+      ? router.query.batchId
+      : null;
+  const [tab, setTab] = useState<string | null>(
+    router.query.tab === 'recordings' ? 'recordings' : contextBatch ? 'classes' : 'accounts'
+  );
   const [setupOpen, setSetupOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [classOpen, setClassOpen] = useState(false);
   const [reviewEvent, setReviewEvent] = useState<Props['events'][number] | null>(null);
   const [matchId, setMatchId] = useState<string | null>(null);
@@ -156,7 +177,7 @@ export default function ZoomPage({
     )
     .map((session) => ({
       value: session.id,
-      label: `${session.title} ? ${session.batch} ? ${date(session.scheduledStart)} IST`,
+      label: `${session.title} · ${session.batch} · ${date(session.scheduledStart)} IST`,
     }));
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -186,7 +207,7 @@ export default function ZoomPage({
     setMeetingId('');
     setTitle('');
     setStart('');
-    setBatchId(null);
+    setBatchId(contextBatch);
     setTrainerId(null);
     setOccurrenceId(null);
     setDuration(60);
@@ -231,143 +252,128 @@ export default function ZoomPage({
     });
   }
   const connectButton = (
-    <Button
-      color="blue"
-      radius="md"
-      leftIcon={<IconPlus size={16} />}
-      loading={busy}
-      onClick={connect}
-    >
-      {configured ? 'Connect account' : 'Set up Zoom'}
-    </Button>
+    <Group spacing="sm">
+      {keysReady && (
+        <Button size="sm" onClick={() => setKeysOpen(true)}>
+          Add with app keys
+        </Button>
+      )}
+      <Button size="sm" variant={keysReady ? 'default' : 'filled'} loading={busy} onClick={connect}>
+        {configured ? 'Connect with Zoom sign-in' : 'Set up Zoom sign-in'}
+      </Button>
+    </Group>
   );
   const addButton = (
     <Tooltip label="Connect a Zoom account first" disabled={connected.length > 0}>
       <span>
-        <Button
-          color="blue"
-          radius="md"
-          leftIcon={<IconPlus size={16} />}
-          disabled={busy || !connected.length}
-          onClick={openClass}
-        >
+        <Button size="sm" disabled={busy || !connected.length} onClick={openClass}>
           Add class
         </Button>
       </span>
     </Tooltip>
   );
   const errorNotice = error && (
-    <Alert color="red" role="alert" radius="md">
+    <Alert color="red" role="alert">
       {error}
     </Alert>
   );
   return (
     <AdminLayout
+      eyebrow="Integrations"
       title="Zoom"
       subtitle="Your accounts, live classes and meeting activity."
       actionButton={
-        <Button
-          variant="default"
-          radius="md"
-          leftIcon={<IconSettings size={16} />}
-          onClick={() => setSetupOpen(true)}
-        >
+        <Button variant="default" onClick={() => setSetupOpen(true)}>
           Connection settings
         </Button>
       }
     >
       <Stack spacing="lg">
+        {contextBatch && (
+          <Group>
+            <Button
+              component={Link}
+              href={`/admin/batches?batchId=${contextBatch}`}
+              variant="subtle"
+              leftIcon={<IconArrowLeft size={16} />}
+            >
+              Back to batch
+            </Button>
+          </Group>
+        )}
         {error && !classOpen && !reviewEvent && errorNotice}
         {message && (
-          <Alert color="green" radius="md" withCloseButton onClose={() => setMessage('')}>
+          <Alert color="green" withCloseButton onClose={() => setMessage('')}>
             {message}
           </Alert>
         )}
         {router.query.connection === 'success' && (
-          <Alert
-            color="green"
-            radius="md"
-            withCloseButton
-            onClose={() => router.replace('/admin/zoom')}
-          >
+          <Alert color="green" withCloseButton onClose={() => router.replace('/admin/zoom')}>
             Zoom account connected.
           </Alert>
         )}
         {router.query.connection === 'failed' && (
-          <Alert color="red" radius="md">
-            We couldn?t connect this account. Check connection settings and try again.
+          <Alert color="red">
+            We couldn’t connect this account. Check connection settings and try again.
           </Alert>
         )}
-        <Paper
-          withBorder
-          radius="lg"
-          p="lg"
-          sx={{
-            borderColor: '#dbe8f7',
-            background: 'linear-gradient(110deg, #f1f7ff 0%, #ffffff 72%)',
-          }}
-        >
-          <Group position="apart" spacing="lg">
-            <Group spacing="md" noWrap>
-              <ThemeIcon size={52} radius={16} color="blue" sx={{ flexShrink: 0 }}>
-                <IconBrandZoom size={29} stroke={1.6} />
-              </ThemeIcon>
-              <Box>
-                <Group spacing="xs">
-                  <Text weight={600}>Zoom Meetings</Text>
-                  <Badge
-                    size="sm"
-                    color={configured && webhookConfigured ? 'green' : 'gray'}
-                    variant="light"
+        <WelcomeCard aria-label="Zoom Meetings" className={styles.banner}>
+          <div className={styles.bannerRow}>
+            <Group spacing={18} noWrap>
+              <span className={styles.bannerIcon} aria-hidden="true">
+                <IconBrandZoom size={28} stroke={1.6} />
+              </span>
+              <div>
+                <h2 className={styles.bannerTitle}>
+                  Zoom Meetings{' '}
+                  <span
+                    className={styles.bannerPill}
+                    data-ready={(configured && webhookConfigured) || keysReady ? 'true' : undefined}
                   >
-                    {configured && webhookConfigured ? 'Ready to connect' : 'Setup pending'}
-                  </Badge>
-                </Group>
-                <Text size="sm" color="dimmed" mt={4}>
+                    {(configured && webhookConfigured) || keysReady ? 'Ready to connect' : 'Setup pending'}
+                  </span>
+                </h2>
+                <p className={styles.bannerText}>
                   {connected.length
                     ? `${connected.length} connected account${
                         connected.length === 1 ? '' : 's'
-                      } ? Manage classes across your training batches.`
+                      } · Manage classes across your training batches.`
                     : 'Connect your Zoom accounts to bring classes into one place.'}
-                </Text>
-              </Box>
+                </p>
+              </div>
             </Group>
             <Button
-              variant="subtle"
-              color="blue"
-              rightIcon={<IconChevronRight size={15} />}
+              variant="white"
+              className={styles.bannerButton}
               onClick={() => setSetupOpen(true)}
             >
               View setup
             </Button>
-          </Group>
-        </Paper>
-        <Paper withBorder radius="lg" sx={{ overflow: 'hidden', borderColor: '#e4e9f0' }}>
-          <Tabs value={tab} onTabChange={setTab} color="blue" keepMounted={false}>
-            <Tabs.List px="lg" pt={8}>
-              <Tabs.Tab value="accounts" icon={<IconPlugConnected size={17} />}>
-                Accounts{' '}
-                <Badge size="xs" color="gray" ml={7}>
-                  {accounts.length}
-                </Badge>
-              </Tabs.Tab>
-              <Tabs.Tab value="classes" icon={<IconCalendarEvent size={17} />}>
-                Classes
-              </Tabs.Tab>
-              <Tabs.Tab value="activity" icon={<IconClock size={17} />}>
-                Activity
-              </Tabs.Tab>
-            </Tabs.List>
-            <Tabs.Panel value="accounts">
-              <Group position="apart" p="lg">
-                <Box>
-                  <Text weight={600}>Connected accounts</Text>
-                  <Text size="xs" color="dimmed" mt={3}>
-                    Manage the Zoom accounts your trainers use.
-                  </Text>
-                </Box>
+          </div>
+        </WelcomeCard>
+        <Tabs value={tab} onTabChange={setTab} keepMounted={false}>
+          <Tabs.List mb={20}>
+            <Tabs.Tab value="accounts">
+              Accounts <span className={styles.count}>{accounts.length}</span>
+            </Tabs.Tab>
+            <Tabs.Tab value="classes">Classes</Tabs.Tab>
+            <Tabs.Tab value="recordings">Recordings</Tabs.Tab>
+            <Tabs.Tab value="activity">Activity</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="recordings">
+            <ZoomRecordings batches={batches} />
+          </Tabs.Panel>
+          <Tabs.Panel value="accounts">
+            <section className={`${ui.card} ${ui.cardPad}`} aria-labelledby="zoom-accounts-title">
+              <div className={ui.cardHead}>
+                <div>
+                  <h2 id="zoom-accounts-title" className={ui.cardTitle}>
+                    Connected accounts
+                  </h2>
+                  <p className={ui.cardSub}>Manage the Zoom accounts your trainers use.</p>
+                </div>
                 {accounts.length > 0 && connectButton}
-              </Group>
+              </div>
               {accounts.length === 0 ? (
                 <EmptyState
                   icon={IconBrandZoom}
@@ -376,85 +382,74 @@ export default function ZoomPage({
                   action={connectButton}
                 />
               ) : (
-                <Stack px="lg" pb="lg" spacing="sm">
+                <Stack spacing="sm">
                   {accounts.map((account) => (
-                    <Paper key={account.id} withBorder radius="md" p="md">
-                      <Group position="apart">
-                        <Group noWrap>
-                          <Avatar color="blue" radius="md">
-                            <IconBrandZoom size={22} />
-                          </Avatar>
-                          <Box>
-                            <Text size="sm" weight={600}>
-                              {account.label}
-                            </Text>
-                            <Text size="xs" color="dimmed">
-                              {
-                                sessions.filter((session) => session.accountId === account.id)
-                                  .length
-                              }{' '}
-                              classes in recent view
-                            </Text>
-                          </Box>
-                        </Group>
-                        <Group spacing="sm">
-                          <Badge
-                            color={
-                              account.status === 'CONNECTED'
-                                ? 'green'
-                                : account.status === 'INACTIVE'
-                                ? 'gray'
-                                : 'orange'
-                            }
-                            variant="light"
-                          >
-                            {statusLabel[account.status] || account.status}
-                          </Badge>
-                          {account.status === 'RECONNECT_REQUIRED' && (
-                            <Button
-                              variant="light"
-                              size="xs"
-                              color="blue"
-                              onClick={connect}
-                              disabled={busy}
-                            >
-                              Reconnect
-                            </Button>
-                          )}
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            color="gray"
-                            disabled={busy || account.status === 'INACTIVE'}
-                            onClick={() =>
-                              run(async () => {
-                                await http.patch('/api/zoom/accounts', {
-                                  id: account.id,
-                                  action: 'deactivate',
-                                });
-                                await router.replace('/admin/zoom');
-                              })
-                            }
-                          >
-                            Deactivate
-                          </Button>
-                        </Group>
+                    <div key={account.id} className={styles.row}>
+                      <Group noWrap spacing={14}>
+                        <Avatar radius="xl" size={40} color="blue">
+                          {initials(account.label)}
+                        </Avatar>
+                        <Box>
+                          <Text weight={700}>{account.label}</Text>
+                          <Text size="sm" color="dimmed">
+                            {sessions.filter((session) => session.accountId === account.id).length}{' '}
+                            classes in recent view
+                          </Text>
+                        </Box>
+                        <span
+                          className={ui.pill}
+                          data-tone={
+                            account.status === 'CONNECTED'
+                              ? 'green'
+                              : account.status === 'INACTIVE'
+                              ? undefined
+                              : 'amber'
+                          }
+                        >
+                          {statusLabel[account.status] || account.status}
+                        </span>
                       </Group>
-                    </Paper>
+                      <Group spacing="sm">
+                        {account.status === 'RECONNECT_REQUIRED' && (
+                          <Button variant="default" size="xs" onClick={connect} disabled={busy}>
+                            Reconnect
+                          </Button>
+                        )}
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          disabled={busy || account.status === 'INACTIVE'}
+                          onClick={() =>
+                            run(async () => {
+                              await http.patch('/api/zoom/accounts', {
+                                id: account.id,
+                                action: 'deactivate',
+                              });
+                              await router.replace('/admin/zoom');
+                            })
+                          }
+                        >
+                          Deactivate
+                        </Button>
+                      </Group>
+                    </div>
                   ))}
                 </Stack>
               )}
-            </Tabs.Panel>
-            <Tabs.Panel value="classes">
-              <Group position="apart" p="lg">
-                <Box>
-                  <Text weight={600}>Training classes</Text>
-                  <Text size="xs" color="dimmed" mt={3}>
-                    Your latest 100 classes ? All times in IST
-                  </Text>
-                </Box>
+            </section>
+          </Tabs.Panel>
+          <Tabs.Panel value="classes">
+            <section className={`${ui.card} ${ui.cardPad}`} aria-labelledby="zoom-classes-title">
+              <div className={ui.cardHead}>
+                <div>
+                  <h2 id="zoom-classes-title" className={ui.cardTitle}>
+                    Training classes
+                  </h2>
+                  <p className={ui.cardSub}>Your latest 100 classes · All times in IST</p>
+                </div>
                 {addButton}
-              </Group>
+              </div>
               {sessions.length === 0 ? (
                 <EmptyState
                   icon={IconCalendarEvent}
@@ -466,19 +461,14 @@ export default function ZoomPage({
                   }
                   action={
                     !connected.length ? (
-                      <Button
-                        variant="light"
-                        color="blue"
-                        radius="md"
-                        onClick={() => setTab('accounts')}
-                      >
+                      <Button variant="default" onClick={() => setTab('accounts')}>
                         Go to accounts
                       </Button>
                     ) : undefined
                   }
                 />
               ) : (
-                <Box sx={{ overflowX: 'auto' }} px="lg" pb="lg">
+                <div className={ui.tableWrap}>
                   <Table verticalSpacing="md" highlightOnHover sx={{ minWidth: 660 }}>
                     <thead>
                       <tr>
@@ -492,36 +482,39 @@ export default function ZoomPage({
                       {sessions.map((session) => (
                         <tr key={session.id}>
                           <td>
-                            <Text size="sm" weight={500}>
-                              {session.title}
-                            </Text>
-                            <Text size="xs" color="dimmed">
-                              Meeting {session.meetingId}
-                            </Text>
+                            <div className={ui.cellTitle}>{session.title}</div>
+                            <div className={ui.cellSub}>Meeting {session.meetingId}</div>
                           </td>
                           <td>{session.batch}</td>
+                          <td>{date(session.scheduledStart)}</td>
                           <td>
-                            <Text size="sm">{date(session.scheduledStart)}</Text>
-                          </td>
-                          <td>
-                            <Badge variant="light" color={session.meetingUuid ? 'green' : 'gray'}>
+                            <span
+                              className={ui.pill}
+                              data-tone={session.meetingUuid ? 'green' : undefined}
+                            >
                               {session.meetingUuid ? 'Linked' : 'Awaiting meeting'}
-                            </Badge>
+                            </span>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </Table>
-                </Box>
+                </div>
               )}
-            </Tabs.Panel>
-            <Tabs.Panel value="activity">
-              <Box p="lg">
-                <Text weight={600}>Meeting activity</Text>
-                <Text size="xs" color="dimmed" mt={3}>
-                  The latest 100 updates from Zoom. Review an update to link it to a class.
-                </Text>
-              </Box>
+            </section>
+          </Tabs.Panel>
+          <Tabs.Panel value="activity">
+            <section className={`${ui.card} ${ui.cardPad}`} aria-labelledby="zoom-activity-title">
+              <div className={ui.cardHead}>
+                <div>
+                  <h2 id="zoom-activity-title" className={ui.cardTitle}>
+                    Meeting activity
+                  </h2>
+                  <p className={ui.cardSub}>
+                    The latest 100 updates from Zoom. Review an update to link it to a class.
+                  </p>
+                </div>
+              </div>
               {events.length === 0 ? (
                 <EmptyState
                   icon={IconClock}
@@ -529,7 +522,7 @@ export default function ZoomPage({
                   description="Updates will appear here after your connected Zoom meetings finish or recordings become available."
                 />
               ) : (
-                <Stack px="lg" pb="lg">
+                <Stack spacing={10}>
                   {events.map((event) => {
                     const account = accounts.find(
                       (item) => item.zoomAccountId === event.zoomAccountId
@@ -541,78 +534,66 @@ export default function ZoomPage({
                         !!event.meetingUuid
                     );
                     return (
-                      <Paper key={event.id} p="md" withBorder radius="md">
-                        <Group position="apart">
-                          <Group noWrap>
-                            <ThemeIcon
-                              variant="light"
-                              color={linked ? 'green' : 'blue'}
-                              radius="xl"
-                              size={36}
+                      <div key={event.id} className={styles.row}>
+                        <Box>
+                          <Text weight={700}>{eventLabel[event.event] || 'Zoom update'}</Text>
+                          <Text size="sm" color="dimmed">
+                            {account?.label || 'Unconnected account'} · {date(event.occurredAt)} IST
+                          </Text>
+                          {linked && (
+                            <Text size="sm" color="green">
+                              {linked.title}
+                            </Text>
+                          )}
+                        </Box>
+                        {event.meetingUuid &&
+                          (linked ? (
+                            <span className={ui.pill} data-tone="green">
+                              Linked
+                            </span>
+                          ) : (
+                            <Button
+                              variant="default"
+                              size="xs"
+                              onClick={() => {
+                                setReviewEvent(event);
+                                setMatchId(null);
+                                setError('');
+                              }}
                             >
-                              {linked ? <IconCheck size={18} /> : <IconClock size={18} />}
-                            </ThemeIcon>
-                            <Box>
-                              <Text size="sm" weight={500}>
-                                {eventLabel[event.event] || 'Zoom update'}
-                              </Text>
-                              <Text size="xs" color="dimmed">
-                                {account?.label || 'Unconnected account'} ? {date(event.occurredAt)}{' '}
-                                IST
-                              </Text>
-                              {linked && (
-                                <Text size="xs" color="green">
-                                  {linked.title}
-                                </Text>
-                              )}
-                            </Box>
-                          </Group>
-                          {event.meetingUuid &&
-                            (linked ? (
-                              <Badge color="green" variant="light">
-                                Linked
-                              </Badge>
-                            ) : (
-                              <Button
-                                variant="light"
-                                color="blue"
-                                size="xs"
-                                onClick={() => {
-                                  setReviewEvent(event);
-                                  setMatchId(null);
-                                  setError('');
-                                }}
-                              >
-                                Review
-                              </Button>
-                            ))}
-                        </Group>
-                      </Paper>
+                              Review
+                            </Button>
+                          ))}
+                      </div>
                     );
                   })}
                 </Stack>
               )}
-            </Tabs.Panel>
-          </Tabs>
-          <Divider />
-          <Group px="lg" py="sm" spacing={7}>
-            <IconClock size={14} color="#8794a7" />
-            <Text size="xs" color="dimmed">
-              Recording uploads and attendance tracking are not enabled yet.
-            </Text>
-          </Group>
-        </Paper>
+            </section>
+          </Tabs.Panel>
+        </Tabs>
+        <p className={styles.footnote}>
+          Cloud recordings are copied to Vimeo and shared with the matching batch. Trainers mark
+          attendance from their dashboard.
+        </p>
+        <ZoomKeysDialog
+          opened={keysOpen}
+          onClose={() => setKeysOpen(false)}
+          onConnected={() => {
+            setKeysOpen(false);
+            setMessage('Zoom account connected.');
+            void router.replace('/admin/zoom');
+          }}
+        />
       </Stack>
       <Modal
         opened={setupOpen}
         onClose={() => setSetupOpen(false)}
-        title={<Text weight={600}>Zoom connection settings</Text>}
-        radius="lg"
-        centered
-        size="md"
+        title="Zoom connection settings"
+        size={640}
       >
-        <Stack spacing="lg">
-          <Text size="sm" color="dimmed">
+        <Stack spacing="md">
+          <Text size={14} color="dimmed" mt={-8}>
             Complete these connections before using Zoom with your training batches.
           </Text>
           {[
@@ -627,47 +608,34 @@ export default function ZoomPage({
               description: 'Receives class and recording updates from Zoom.',
             },
           ].map((item) => (
-            <Group key={item.label} align="flex-start" noWrap>
-              <ThemeIcon
-                color={item.ready ? 'green' : 'gray'}
-                variant="light"
-                radius="xl"
-                size={30}
-              >
-                {item.ready ? <IconCheck size={16} /> : <IconClock size={16} />}
-              </ThemeIcon>
+            <div key={item.label} className={styles.row}>
               <Box sx={{ flex: 1 }}>
-                <Text size="sm" weight={500}>
-                  {item.label}
-                </Text>
-                <Text size="xs" color="dimmed" mt={3}>
+                <Text weight={700}>{item.label}</Text>
+                <Text size={13.5} color="dimmed" mt={2}>
                   {item.description}
                 </Text>
               </Box>
-              <Badge color={item.ready ? 'green' : 'gray'} size="sm">
+              <span className={ui.pill} data-tone={item.ready ? 'green' : undefined}>
                 {item.ready ? 'Configured' : 'Pending'}
-              </Badge>
-            </Group>
+              </span>
+            </div>
           ))}
           {(!configured || !webhookConfigured) && (
-            <Text size="sm">
+            <Text size={13.5}>
               Your system administrator needs to finish the Zoom app configuration. No Zoom account
               has to be shared by password.
             </Text>
           )}
-          <Divider />
-          <Text size="xs" color="dimmed">
+          <Text size={13.5} color="dimmed">
             Reconnect an account by authorizing it again. Deactivating an account keeps its past
             classes.
           </Text>
           <Group position="right">
-            <Button variant="default" radius="md" onClick={() => setSetupOpen(false)}>
+            <Button variant="default" onClick={() => setSetupOpen(false)}>
               Close
             </Button>
             {configured && (
               <Button
-                color="blue"
-                radius="md"
                 loading={busy}
                 onClick={() => {
                   setSetupOpen(false);
@@ -685,9 +653,7 @@ export default function ZoomPage({
         onClose={() => !busy && setClassOpen(false)}
         closeOnClickOutside={!busy}
         closeOnEscape={!busy}
-        title={<Text weight={600}>Add Zoom class</Text>}
-        radius="lg"
-        centered
+        title="Add Zoom class"
         size="lg"
       >
         <Stack spacing="md">
@@ -723,8 +689,7 @@ export default function ZoomPage({
               sx={{ flex: 1 }}
             />
             <Button
-              color="blue"
-              variant="light"
+              variant="default"
               loading={busy}
               disabled={!accountId || !meetingId}
               onClick={readMeeting}
@@ -735,7 +700,7 @@ export default function ZoomPage({
           {meeting && (
             <>
               <Group spacing={7}>
-                <IconCircleCheck size={17} color="#2f9e44" />
+                <IconCircleCheck size={17} color="#0e9f6e" />
                 <Text size="sm" color="green">
                   Meeting found
                 </Text>
@@ -820,17 +785,10 @@ export default function ZoomPage({
           )}
           <Divider />
           <Group position="right">
-            <Button
-              variant="default"
-              radius="md"
-              disabled={busy}
-              onClick={() => setClassOpen(false)}
-            >
+            <Button variant="default" disabled={busy} onClick={() => setClassOpen(false)}>
               Cancel
             </Button>
             <Button
-              color="blue"
-              radius="md"
               loading={busy}
               disabled={
                 !meeting ||
@@ -853,9 +811,7 @@ export default function ZoomPage({
         opened={!!reviewEvent}
         onClose={() => !busy && setReviewEvent(null)}
         closeOnClickOutside={!busy}
-        title={<Text weight={600}>Link meeting activity</Text>}
-        centered
-        radius="lg"
+        title="Link meeting activity"
         size="lg"
       >
         <Stack>
@@ -865,16 +821,19 @@ export default function ZoomPage({
             action.
           </Text>
           {reviewEvent && (
-            <Paper p="md" radius="md" bg="gray.0">
-              <Text size="sm" weight={500}>
-                {reviewAccount?.label || 'Unconnected account'}
-              </Text>
+            <div className={ui.tile}>
+              <Text weight={700}>{reviewAccount?.label || 'Unconnected account'}</Text>
               <Text size="sm">
-                Meeting {reviewEvent.meetingId} ? {date(reviewEvent.occurredAt)} IST
+                Meeting {reviewEvent.meetingId} · {date(reviewEvent.occurredAt)} IST
               </Text>
               <details>
                 <summary
-                  style={{ fontSize: 12, color: '#788597', cursor: 'pointer', marginTop: 8 }}
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--ui-muted)',
+                    cursor: 'pointer',
+                    marginTop: 8,
+                  }}
                 >
                   Meeting identifier
                 </summary>
@@ -882,7 +841,7 @@ export default function ZoomPage({
                   {reviewEvent.meetingUuid}
                 </Text>
               </details>
-            </Paper>
+            </div>
           )}
           <Select
             label="Training class"
@@ -904,7 +863,6 @@ export default function ZoomPage({
               Cancel
             </Button>
             <Button
-              color="blue"
               leftIcon={<IconLink size={16} />}
               loading={busy}
               disabled={!matchId}

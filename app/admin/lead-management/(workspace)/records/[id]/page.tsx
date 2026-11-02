@@ -144,7 +144,7 @@ export default async function RecordPage({
             <LeadNavArrows currentNumber={lead.number} />
           </div>
         }
-        status={isConverted ? "Converted to learner" : "Agent watching"}
+        status={isConverted ? "Converted to trainee" : "Agent watching"}
       />
 
       <div
@@ -261,10 +261,10 @@ export default async function RecordPage({
             <div className="mb-6 flex items-start gap-3 rounded-[12px] border border-rule bg-warm/40 px-4 py-3 text-[13px] text-ink2">
               <Icon name="info" size={14} strokeWidth={2} className="mt-0.5 flex-shrink-0 text-brand-violet" />
               <div>
-                <b className="font-semibold text-ink">This lead has been converted to a learner.</b>{" "}
+                <b className="font-semibold text-ink">This lead has been converted to a trainee.</b>{" "}
                 Scoring, NBA and outreach automations no longer run.{" "}
                 <Link href={`/learners/${lead.partyId}`} className="font-semibold text-brand-violet hover:underline">
-                  Open learner record →
+                  Open trainee record →
                 </Link>
               </div>
             </div>

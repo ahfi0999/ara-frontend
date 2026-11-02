@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RotateCw } from 'lucide-react';
 import {
   ActionIcon,
   Alert,
@@ -10,10 +11,8 @@ import {
   CloseButton,
   Divider,
   Group,
-  Loader,
   Center,
   PasswordInput,
-  ScrollArea,
   Select,
   Stack,
   Text,
@@ -30,27 +29,27 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
-  IconEdit,
-  IconInbox,
   IconInfoCircle,
   IconLock,
   IconMail,
+  IconMinus,
   IconMailOpened,
   IconPaperclip,
   IconPencil,
-  IconRefresh,
   IconSearch,
   IconSend,
   IconStar,
   IconStarFilled,
   IconTrash,
   IconX,
-  IconWriting,
 } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
+import usePersistentState from '../../lib/use-persistent-state';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
+import ModuleLoading from '../../components/ui/ModuleLoading';
+import { LoadingState } from '../../components/ui/Patterns';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -77,132 +76,189 @@ type EmailDetail = EmailSummary & { body: string; htmlBody: string | null };
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const useStyles = createStyles((theme) => ({
+// Three panes as in the design: mailbox menu, message list, open message.
+const useStyles = createStyles(() => ({
   root: {
-    display: 'flex',
-    height: '100%',
-    backgroundColor: '#f0f2f5',
-    overflow: 'hidden',
-    gap: rem(8),
-    padding: rem(8),
+    display: 'grid',
+    gridTemplateColumns: `${rem(240)} minmax(${rem(300)}, ${rem(380)}) minmax(0, 1fr)`,
+    gap: rem(20),
+    alignItems: 'start',
+    '@media (max-width: 1180px)': { gridTemplateColumns: '1fr' },
+  },
+  card: {
+    minWidth: 0,
+    backgroundColor: 'var(--ui-surface)',
+    border: '1px solid var(--ui-border)',
+    borderRadius: 'var(--ui-radius-card)',
+    boxShadow: 'var(--ui-shadow-card)',
   },
 
   // Left sidebar
   sidebar: {
-    width: rem(200),
-    minWidth: rem(200),
-    backgroundColor: 'white',
-    borderRadius: rem(16),
     display: 'flex',
     flexDirection: 'column',
-    padding: `${rem(16)} ${rem(8)}`,
-    flexShrink: 0,
-    boxShadow: '0 1px 3px rgba(0,0,0,.06)',
+    padding: rem(10),
+    position: 'sticky' as const,
+    top: rem(96),
+    '@media (max-width: 1180px)': { position: 'static' as const },
   },
   composeBtn: {
-    margin: `${rem(4)} ${rem(8)} ${rem(16)}`,
-    borderRadius: rem(12),
-    height: rem(44),
-    fontWeight: 600,
-    fontSize: 14,
+    marginBottom: rem(12),
+    height: rem(46),
+    fontWeight: 700,
+    fontSize: 14.5,
   },
   folderBtn: {
     display: 'flex',
     alignItems: 'center',
     gap: rem(10),
-    padding: `${rem(9)} ${rem(12)}`,
-    borderRadius: rem(10),
+    width: '100%',
+    padding: `${rem(10)} ${rem(14)}`,
+    border: 0,
+    borderRadius: rem(12),
+    background: 'none',
+    font: 'inherit',
+    textAlign: 'left' as const,
     cursor: 'pointer',
-    fontSize: 14,
-    fontWeight: 500,
-    color: theme.colors.gray[7],
-    userSelect: 'none' as const,
-    '&:hover': { backgroundColor: theme.colors.gray[0] },
+    fontSize: 14.5,
+    fontWeight: 600,
+    color: 'var(--ui-text-2)',
+    transition: 'background-color 150ms ease, color 150ms ease',
+    '&:hover': { backgroundColor: 'var(--ui-canvas)', color: 'var(--ui-primary)' },
+    '&:focus-visible': { outline: '2px solid var(--ui-focus)', outlineOffset: 2 },
   },
   folderBtnActive: {
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
-    fontWeight: 600,
-    '&:hover': { backgroundColor: theme.colors.blue[0] },
+    backgroundColor: 'var(--ui-primary-soft)',
+    color: 'var(--ui-primary)',
+    '&:hover': { backgroundColor: 'var(--ui-primary-soft)' },
+  },
+  countPill: {
+    minWidth: rem(22),
+    height: rem(20),
+    padding: `0 ${rem(7)}`,
+    borderRadius: 999,
+    display: 'grid',
+    placeItems: 'center',
+    background: 'var(--ui-primary)',
+    color: '#ffffff',
+    fontSize: 11.5,
+    fontWeight: 700,
   },
 
   // Middle pane
   listPane: {
-    flex: 1,
-    minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: rem(8),
     overflow: 'hidden',
   },
   listHeader: {
-    backgroundColor: 'white',
-    borderRadius: rem(16),
-    padding: `${rem(12)} ${rem(16)}`,
-    display: 'flex',
-    alignItems: 'center',
-    gap: rem(10),
-    flexShrink: 0,
-    boxShadow: '0 1px 3px rgba(0,0,0,.06)',
-  },
-  searchInput: {
-    flex: 1,
-    backgroundColor: '#f0f2f5',
-    borderRadius: rem(10),
-    height: rem(38),
-    padding: `0 ${rem(14)}`,
+    padding: `${rem(14)} ${rem(14)} ${rem(4)}`,
     display: 'flex',
     alignItems: 'center',
     gap: rem(8),
   },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    height: rem(46),
+    padding: `0 ${rem(16)}`,
+    display: 'flex',
+    alignItems: 'center',
+    gap: rem(10),
+    border: '1px solid var(--ui-border)',
+    borderRadius: 999,
+    backgroundColor: 'var(--ui-surface)',
+    color: 'var(--ui-muted)',
+    transition: 'border-color 200ms ease, box-shadow 200ms ease',
+    '&:focus-within': {
+      borderColor: 'var(--ui-primary)',
+      boxShadow: '0 0 0 4px var(--ui-primary-soft)',
+    },
+    '& input': {
+      border: 'none',
+      outline: 'none',
+      background: 'transparent',
+      flex: 1,
+      minWidth: 0,
+      font: 'inherit',
+      fontSize: 14.5,
+      color: 'var(--ui-text)',
+    },
+  },
+  accountPill: {
+    height: rem(46),
+    margin: `0 0 ${rem(10)}`,
+    padding: `0 ${rem(18)}`,
+    display: 'flex',
+    alignItems: 'center',
+    border: '1px solid var(--ui-border)',
+    borderRadius: 999,
+    fontSize: 14.5,
+    color: 'var(--ui-text-2)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  roundIcon: {
+    width: rem(40),
+    height: rem(40),
+    minWidth: rem(40),
+    border: '1px solid var(--ui-border)',
+    borderRadius: '50%',
+    backgroundColor: 'var(--ui-surface)',
+    color: 'var(--ui-text-2)',
+    '&:hover': { borderColor: 'var(--ui-primary)', color: 'var(--ui-primary)' },
+  },
+  folderTitle: {
+    padding: `${rem(10)} ${rem(18)} 0`,
+  },
+  listFoot: {
+    padding: `${rem(4)} ${rem(18)} ${rem(16)}`,
+    fontSize: 13,
+    color: 'var(--ui-muted)',
+  },
 
-  // Email card
+  // Message row
   emailCard: {
-    backgroundColor: 'white',
-    borderRadius: rem(14),
-    padding: `${rem(14)} ${rem(16)}`,
-    cursor: 'pointer',
     display: 'flex',
     alignItems: 'flex-start',
     gap: rem(12),
-    boxShadow: '0 1px 3px rgba(0,0,0,.04)',
-    border: '1.5px solid transparent',
-    transition: 'all 120ms ease',
-    flexShrink: 0,
-    '&:hover': {
-      boxShadow: '0 4px 12px rgba(0,0,0,.08)',
-      borderColor: theme.colors.blue[2],
-    },
+    padding: rem(14),
+    borderRadius: rem(14),
+    cursor: 'pointer',
+    transition: 'background-color 150ms ease',
+    '&:hover': { backgroundColor: 'var(--ui-canvas)' },
   },
-  emailCardUnread: {
-    borderLeft: `3px solid ${theme.colors.blue[5]}`,
-  },
+  emailCardUnread: {},
   emailCardSelected: {
-    borderColor: `${theme.colors.blue[4]} !important`,
-    backgroundColor: theme.colors.blue[0],
-    boxShadow: `0 0 0 2px ${theme.colors.blue[2]} !important`,
+    backgroundColor: 'var(--ui-primary-soft)',
+    '&:hover': { backgroundColor: 'var(--ui-primary-soft)' },
+  },
+  unreadDot: {
+    display: 'inline-block',
+    width: 8,
+    height: 8,
+    borderRadius: '50%',
+    backgroundColor: 'var(--ui-signal)',
+    marginRight: 7,
+    verticalAlign: 'middle',
   },
 
   // Right detail pane
   detailPane: {
-    width: '42%',
-    minWidth: rem(400),
-    backgroundColor: 'white',
-    borderRadius: rem(16),
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    boxShadow: '0 1px 3px rgba(0,0,0,.06)',
   },
   detailHeader: {
-    padding: `${rem(16)} ${rem(20)}`,
-    borderBottom: `1px solid ${theme.colors.gray[1]}`,
-    flexShrink: 0,
+    padding: `${rem(24)} ${rem(28)} ${rem(14)}`,
   },
   detailBody: {
-    flex: 1,
-    overflowY: 'auto' as const,
-    padding: `${rem(16)} ${rem(20)}`,
+    padding: `0 ${rem(28)} ${rem(28)}`,
+  },
+  placeholder: {
+    padding: `${rem(64)} ${rem(28)}`,
+    '@media (max-width: 1180px)': { display: 'none' },
   },
 
   // Compose window
@@ -210,19 +266,22 @@ const useStyles = createStyles((theme) => ({
     position: 'fixed' as const,
     bottom: 0,
     right: rem(24),
-    width: rem(700),
-    backgroundColor: 'white',
-    borderRadius: `${rem(12)} ${rem(12)} 0 0`,
-    boxShadow: '0 -4px 24px rgba(0,0,0,.14)',
+    width: `min(${rem(520)}, calc(100vw - 24px))`,
+    backgroundColor: 'var(--ui-surface)',
+    borderRadius: `${rem(18)} ${rem(18)} 0 0`,
+    boxShadow: '0 -10px 50px rgba(1, 26, 110, 0.22)',
     zIndex: 1000,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
+    animation: 'compose-rise 350ms var(--ui-ease-out)',
+    '@keyframes compose-rise': { from: { transform: 'translateY(100%)' } },
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
   },
   composeHeader: {
-    background: 'linear-gradient(135deg, #1a73e8 0%, #1557b0 100%)',
+    background: 'var(--ui-primary)',
     color: 'white',
-    padding: `${rem(12)} ${rem(16)}`,
+    padding: `${rem(16)} ${rem(16)} ${rem(16)} ${rem(18)}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -231,20 +290,19 @@ const useStyles = createStyles((theme) => ({
     flexShrink: 0,
   },
   composeField: {
-    borderBottom: `1px solid #f0f2f5`,
-    padding: `${rem(6)} ${rem(16)}`,
+    borderBottom: '1px solid var(--ui-border)',
+    padding: `${rem(8)} ${rem(18)}`,
     display: 'flex',
     alignItems: 'center',
     gap: rem(8),
     flexShrink: 0,
   },
   composeFooter: {
-    padding: `${rem(10)} ${rem(16)}`,
+    padding: `${rem(12)} ${rem(16)}`,
     display: 'flex',
     alignItems: 'center',
     gap: rem(8),
-    borderTop: `1px solid #f0f2f5`,
-    backgroundColor: '#fafafa',
+    borderTop: '1px solid var(--ui-border)',
     flexShrink: 0,
   },
 }));
@@ -270,9 +328,14 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
-const AVATAR_COLORS = ['#007CB5', '#0891b2', '#059669', '#d97706', '#dc2626', '#008BC7', '#00AEEF'];
-function avatarColor(name: string) {
-  return AVATAR_COLORS[(name || '').charCodeAt(0) % AVATAR_COLORS.length];
+// Initials circles in the brand palette: navy, red, or soft navy.
+const AVATAR_TONES = [
+  { background: '#011a6e', color: '#ffffff' },
+  { background: '#ff3347', color: '#ffffff' },
+  { background: '#eef1fb', color: '#011a6e' },
+];
+function avatarTone(name: string) {
+  return AVATAR_TONES[(name || '').charCodeAt(0) % AVATAR_TONES.length];
 }
 
 // ─── Connect Screen ───────────────────────────────────────────────────────────
@@ -306,21 +369,23 @@ function ConnectScreen({ onConnected }: { onConnected: () => void }) {
   }
 
   return (
-    <Center sx={{ flex: 1, backgroundColor: '#f0f2f5' }}>
+    <Center sx={{ flex: 1 }} py="md">
       <Box
         sx={{
-          backgroundColor: 'white',
-          borderRadius: 16,
+          backgroundColor: 'var(--ui-surface)',
+          border: '1px solid var(--ui-border)',
+          borderRadius: 'var(--ui-radius-card)',
           padding: '48px 40px',
-          width: 420,
-          boxShadow: '0 4px 24px rgba(0,0,0,.08)',
+          width: 460,
+          maxWidth: '100%',
+          boxShadow: 'var(--ui-shadow-card)',
           textAlign: 'center',
         }}
       >
-        <ThemeIcon size={56} radius="xl" color="blue" variant="light" mx="auto" mb="md">
+        <ThemeIcon size={60} radius="xl" color="blue" variant="light" mx="auto" mb="md">
           <IconBrandGoogle size={28} />
         </ThemeIcon>
-        <Text size="xl" weight={700} mb={4}>
+        <Text size="xl" weight={700} mb={4} sx={{ fontFamily: 'var(--ui-display)' }}>
           Connect your Gmail
         </Text>
         <Text size="sm" color="dimmed" mb="xl">
@@ -373,10 +438,13 @@ export default function EmailCenterPage() {
   const { classes, cx } = useStyles();
   const qc = useQueryClient();
 
-  const [activeFolder, setActiveFolder] = useState<Folder>('inbox');
+  const [activeFolder, setActiveFolder] = usePersistentState<Folder>(
+    'email-center:folder',
+    'inbox'
+  );
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [activeAccountId, setActiveAccountId] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = usePersistentState('email-center:search', '');
   const [page, setPage] = useState(1);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMinimized, setComposeMinimized] = useState(false);
@@ -392,7 +460,7 @@ export default function EmailCenterPage() {
     refetch: refetchAccounts,
   } = useQuery<EmailAccount[]>({
     queryKey: ['email-accounts'],
-    queryFn: () => http.get('/api/email-accounts').then((r) => r.data),
+    queryFn: ({ signal }) => http.get('/api/email-accounts', { signal }).then((r) => r.data),
   });
 
   const currentAccountId =
@@ -401,16 +469,20 @@ export default function EmailCenterPage() {
   const {
     data: listData,
     isLoading: listLoading,
+    isError: listError,
     refetch: refetchList,
   } = useQuery<{ emails: EmailSummary[]; total: number }>({
     queryKey: ['emails', currentAccountId, activeFolder, page],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       http
         .get('/api/emails/list', {
+          signal,
           params: { accountId: currentAccountId, folder: activeFolder, page },
         })
         .then((r) => r.data),
     enabled: !!currentAccountId,
+    // Credential failures need administrator action, not repeated logins.
+    retry: false,
     placeholderData: keepPreviousData,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -421,13 +493,15 @@ export default function EmailCenterPage() {
 
   const { data: selectedEmail, isLoading: detailLoading } = useQuery<EmailDetail>({
     queryKey: ['email-detail', currentAccountId, activeFolder, selectedUid],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       http
         .get(`/api/emails/${selectedUid}`, {
+          signal,
           params: { accountId: currentAccountId, folder: activeFolder },
         })
         .then((r) => r.data),
     enabled: !!selectedUid && !!currentAccountId,
+    retry: false,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
@@ -531,77 +605,78 @@ export default function EmailCenterPage() {
     });
   }
 
-  const folders: { id: Folder; label: string; icon: React.FC<any> }[] = [
-    { id: 'inbox', label: 'Inbox', icon: IconInbox },
-    { id: 'starred', label: 'Starred', icon: IconStarFilled },
-    { id: 'sent', label: 'Sent', icon: IconSend },
-    { id: 'drafts', label: 'Drafts', icon: IconEdit },
-    { id: 'trash', label: 'Trash', icon: IconTrash },
+  // Text-only folder menu, as in the design.
+  const folders: { id: Folder; label: string }[] = [
+    { id: 'inbox', label: 'Inbox' },
+    { id: 'starred', label: 'Starred' },
+    { id: 'sent', label: 'Sent' },
+    { id: 'drafts', label: 'Drafts' },
+    { id: 'trash', label: 'Trash' },
   ];
 
   if (accountsLoading)
     return (
-      <AdminLayout noPadding>
-        <Center sx={{ flex: 1 }}>
-          <Loader size="sm" />
-        </Center>
+      <AdminLayout eyebrow="Communication" title="Email Center">
+        <ModuleLoading name="email center" />
       </AdminLayout>
     );
   if (accounts.length === 0)
     return (
-      <AdminLayout noPadding>
-        <Box sx={{ display: 'flex', height: '100%' }}>
+      <AdminLayout eyebrow="Communication" title="Email Center">
+        <Box sx={{ display: 'flex' }}>
           <ConnectScreen onConnected={() => refetchAccounts()} />
         </Box>
       </AdminLayout>
     );
 
   return (
-    <AdminLayout noPadding>
+    <AdminLayout eyebrow="Communication" title="Email Center">
       <Box className={classes.root}>
         {/* ── Sidebar ──────────────────────────────────────────── */}
-        <Box className={classes.sidebar}>
+        <Box component="aside" aria-label="Mailbox" className={cx(classes.card, classes.sidebar)}>
           <Button
             className={classes.composeBtn}
-            leftIcon={<IconWriting size={16} />}
+            leftIcon={<IconPencil size={16} />}
             onClick={() => {
               setComposeOpen(true);
               setComposeMinimized(false);
             }}
-            variant="gradient"
-            gradient={{ from: '#1a73e8', to: '#1557b0' }}
+            radius="xl"
             fullWidth
           >
             Compose
           </Button>
 
           {accounts.length > 1 && (
-            <Box px={8} mb={8}>
+            <Box mb={10}>
               <Select
-                size="xs"
                 value={String(currentAccountId)}
                 onChange={(v) => {
                   setActiveAccountId(Number(v));
                   setSelectedUid(null);
                   setPage(1);
                 }}
+                aria-label="Mailbox account"
+                radius="xl"
+                rightSection={<IconChevronDown size={16} aria-hidden="true" />}
+                styles={{ rightSection: { pointerEvents: 'none' } }}
                 data={accounts.map((a) => ({ value: String(a.id), label: a.label }))}
-                styles={{ input: { borderRadius: 8 } }}
               />
             </Box>
           )}
           {accounts.length === 1 && (
-            <Box px={12} mb={8}>
-              <Text size="xs" color="dimmed" truncate weight={500}>
-                {accounts[0].email}
-              </Text>
-            </Box>
+            <div className={classes.accountPill} title={accounts[0].email}>
+              {accounts[0].email}
+            </div>
           )}
 
-          <Stack spacing={2} px={4}>
+          <Stack spacing={2}>
             {folders.map((f) => (
               <Box
+                component="button"
+                type="button"
                 key={f.id}
+                aria-current={activeFolder === f.id ? 'true' : undefined}
                 className={cx(classes.folderBtn, {
                   [classes.folderBtnActive]: activeFolder === f.id,
                 })}
@@ -612,14 +687,11 @@ export default function EmailCenterPage() {
                   setSearchQuery('');
                 }}
               >
-                <f.icon size={17} stroke={1.8} />
-                <Text size="sm" sx={{ flex: 1 }}>
+                <Text component="span" inherit sx={{ flex: 1 }}>
                   {f.label}
                 </Text>
                 {f.id === 'inbox' && unreadCount > 0 && (
-                  <Badge size="xs" color="blue" variant="filled" radius="xl">
-                    {unreadCount}
-                  </Badge>
+                  <span className={classes.countPill}>{unreadCount}</span>
                 )}
               </Box>
             ))}
@@ -627,65 +699,77 @@ export default function EmailCenterPage() {
         </Box>
 
         {/* ── Email List ───────────────────────────────────────── */}
-        <Box className={classes.listPane}>
+        <Box
+          component="section"
+          aria-label="Messages"
+          className={cx(classes.card, classes.listPane)}
+        >
           {/* Search header */}
           <Box className={classes.listHeader}>
             <Box className={classes.searchInput}>
-              <IconSearch size={16} color="#9ca3af" />
+              <IconSearch size={17} aria-hidden="true" />
               <input
+                type="search"
+                aria-label="Search emails"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search emails..."
-                style={{
-                  border: 'none',
-                  outline: 'none',
-                  background: 'transparent',
-                  flex: 1,
-                  fontSize: 14,
-                  color: '#111827',
-                }}
               />
               {searchQuery && (
-                <ActionIcon size="xs" variant="transparent" onClick={() => setSearchQuery('')}>
-                  <IconX size={12} color="#9ca3af" />
+                <ActionIcon
+                  size="xs"
+                  variant="transparent"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <IconX size={12} />
                 </ActionIcon>
               )}
             </Box>
             <Tooltip label="Refresh">
-              <ActionIcon variant="light" color="blue" radius="md" onClick={() => refetchList()}>
-                <IconRefresh size={16} />
+              <ActionIcon
+                className={classes.roundIcon}
+                aria-label="Refresh"
+                onClick={() => refetchList()}
+              >
+                <RotateCw size={16} aria-hidden="true" />
               </ActionIcon>
             </Tooltip>
           </Box>
 
           {/* Folder title */}
-          <Group px={4} spacing={8}>
-            <Text weight={700} size="sm" color="dark" sx={{ textTransform: 'capitalize' }}>
+          <Group spacing={8} className={classes.folderTitle}>
+            <Text component="h2" m={0} weight={700} size="md" sx={{ textTransform: 'capitalize' }}>
               {activeFolder}
             </Text>
             {total > 0 && (
-              <Badge size="sm" color="gray" variant="light" radius="xl">
+              <Badge size="sm" color="blue" variant="light" radius="xl">
                 {total}
               </Badge>
             )}
           </Group>
 
           {/* Cards */}
-          <ScrollArea sx={{ flex: 1 }} type="hover" offsetScrollbars>
-            <Stack spacing={6} pb={8}>
+          <Box sx={{ maxHeight: 'calc(100vh - 300px)', overflowY: 'auto' }}>
+            <Stack spacing={2} p={10}>
               {listLoading ? (
-                <Center py="xl">
-                  <Loader size="sm" />
-                </Center>
+                <LoadingState label="Loading messages" rows={4} />
+              ) : listError ? (
+                <Alert color="red" role="alert" title="Mailbox could not be loaded">
+                  <Text size="sm">
+                    Check the mailbox connection in Settings → Email Accounts, then try again.
+                  </Text>
+                  <Button mt="sm" size="xs" variant="light" onClick={() => refetchList()}>
+                    Retry mailbox
+                  </Button>
+                </Alert>
               ) : visibleEmails.length === 0 ? (
                 <Center py="xl">
                   <Stack align="center" spacing="xs">
-                    <ThemeIcon size={56} radius="xl" color="gray" variant="light">
-                      <IconMailOpened size={28} />
-                    </ThemeIcon>
-                    <Text color="dimmed" weight={500}>
-                      No emails here
-                    </Text>
+                    <span className="ui-empty-icon" aria-hidden="true">
+                      <IconMailOpened size={24} stroke={1.6} />
+                    </span>
+                    <Text weight={700}>No emails here</Text>
                   </Stack>
                 </Center>
               ) : (
@@ -701,21 +785,20 @@ export default function EmailCenterPage() {
                     <Avatar
                       size={40}
                       radius="xl"
-                      sx={{ backgroundColor: avatarColor(email.from), flexShrink: 0 }}
+                      styles={{ placeholder: avatarTone(email.from) }}
+                      sx={{ flexShrink: 0 }}
                     >
-                      <Text size="xs" weight={700} color="white">
+                      <Text size="sm" weight={700} color="inherit">
                         {getInitials(email.from || email.fromEmail)}
                       </Text>
                     </Avatar>
 
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Group position="apart" mb={2} noWrap>
-                        <Text
-                          size="sm"
-                          weight={email.read ? 500 : 700}
-                          truncate
-                          sx={{ color: '#111827' }}
-                        >
+                        <Text size={14.5} weight={700} truncate sx={{ color: 'var(--ui-text)' }}>
+                          {!email.read && (
+                            <span className={classes.unreadDot} aria-label="Unread" />
+                          )}
                           {email.from || email.fromEmail}
                         </Text>
                         <Text size="xs" color="dimmed" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
@@ -724,10 +807,10 @@ export default function EmailCenterPage() {
                       </Group>
                       <Group position="apart" noWrap>
                         <Text
-                          size="sm"
+                          size={13.5}
                           weight={email.read ? 400 : 600}
                           truncate
-                          sx={{ color: email.read ? '#6b7280' : '#111827' }}
+                          sx={{ color: 'var(--ui-text-2)' }}
                         >
                           {email.subject}
                         </Text>
@@ -748,39 +831,17 @@ export default function EmailCenterPage() {
                           </ActionIcon>
                         </Group>
                       </Group>
-                      {!email.read && (
-                        <Box
-                          sx={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: '50%',
-                            backgroundColor: '#3b82f6',
-                            marginTop: 4,
-                          }}
-                        />
-                      )}
                     </Box>
                   </Box>
                 ))
               )}
             </Stack>
-          </ScrollArea>
+          </Box>
 
           {/* Pagination */}
           {total > 50 && (
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 4,
-                backgroundColor: 'white',
-                borderRadius: rem(12),
-                padding: '8px 12px',
-                boxShadow: '0 1px 3px rgba(0,0,0,.06)',
-              }}
-            >
-              <Text size="xs" color="dimmed">
+            <Group spacing={4} className={classes.listFoot}>
+              <Text size="xs" color="dimmed" mr="auto">
                 {(page - 1) * 50 + 1}–{Math.min(page * 50, total)} of {total}
               </Text>
               <ActionIcon
@@ -801,21 +862,37 @@ export default function EmailCenterPage() {
               >
                 <IconChevronRight size={16} />
               </ActionIcon>
-            </Box>
+            </Group>
           )}
         </Box>
 
         {/* ── Detail Pane ──────────────────────────────────────── */}
+        {!selectedUid && (
+          <Box className={cx(classes.card, classes.placeholder)}>
+            <Stack align="center" spacing="xs">
+              <span className="ui-empty-icon" aria-hidden="true">
+                <IconMail size={24} stroke={1.6} />
+              </span>
+              <Text weight={700}>Select a message to read it</Text>
+              <Text size="sm" color="dimmed" align="center">
+                Messages open here, with a reply box underneath.
+              </Text>
+            </Stack>
+          </Box>
+        )}
         {selectedUid && (
-          <Box className={classes.detailPane}>
+          <Box
+            component="article"
+            aria-label="Message"
+            className={cx(classes.card, classes.detailPane)}
+          >
             <Box className={classes.detailHeader}>
               <Group position="apart" mb={selectedEmail ? 'sm' : 0}>
                 <Group spacing={6}>
                   <Tooltip label="Back">
                     <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      radius="md"
+                      className={classes.roundIcon}
+                      aria-label="Back"
                       onClick={() => setSelectedUid(null)}
                     >
                       <IconChevronLeft size={18} />
@@ -823,9 +900,8 @@ export default function EmailCenterPage() {
                   </Tooltip>
                   <Tooltip label="Delete">
                     <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      radius="md"
+                      className={classes.roundIcon}
+                      aria-label="Delete"
                       onClick={() => selectedUid && deleteMutation.mutate(selectedUid)}
                     >
                       <IconTrash size={16} />
@@ -833,9 +909,8 @@ export default function EmailCenterPage() {
                   </Tooltip>
                   <Tooltip label="Mark unread">
                     <ActionIcon
-                      variant="subtle"
-                      color="blue"
-                      radius="md"
+                      className={classes.roundIcon}
+                      aria-label="Mark unread"
                       onClick={() =>
                         selectedUid &&
                         flagMutation.mutate({ uid: selectedUid, flags: { read: false } })
@@ -852,25 +927,31 @@ export default function EmailCenterPage() {
                 )}
               </Group>
               {selectedEmail && (
-                <Text size="md" weight={700} sx={{ color: '#111827' }} lineClamp={2}>
+                <Text
+                  component="h2"
+                  m={0}
+                  size={22}
+                  weight={700}
+                  sx={{ color: 'var(--ui-text)' }}
+                  lineClamp={2}
+                >
                   {selectedEmail.subject}
                 </Text>
               )}
             </Box>
 
             {detailLoading || !selectedEmail ? (
-              <Center sx={{ flex: 1 }}>
-                <Loader size="sm" />
-              </Center>
+              <LoadingState label="Loading message" rows={3} />
             ) : (
-              <ScrollArea className={classes.detailBody} type="hover">
+              <Box className={classes.detailBody}>
                 <Group mb="lg" align="flex-start" noWrap>
                   <Avatar
                     size={42}
                     radius="xl"
-                    sx={{ backgroundColor: avatarColor(selectedEmail.from), flexShrink: 0 }}
+                    styles={{ placeholder: avatarTone(selectedEmail.from) }}
+                    sx={{ flexShrink: 0 }}
                   >
-                    <Text size="sm" weight={700} color="white">
+                    <Text size="sm" weight={700} color="inherit">
                       {getInitials(selectedEmail.from || selectedEmail.fromEmail)}
                     </Text>
                   </Avatar>
@@ -921,7 +1002,7 @@ export default function EmailCenterPage() {
                 ) : (
                   <Text
                     size="sm"
-                    sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#374151' }}
+                    sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7, color: 'var(--ui-text-2)' }}
                   >
                     {selectedEmail.body}
                   </Text>
@@ -930,13 +1011,17 @@ export default function EmailCenterPage() {
                 <Box mt="xl">
                   {replyOpen ? (
                     <Box
-                      sx={{ border: '1.5px solid #e5e7eb', borderRadius: 12, overflow: 'hidden' }}
+                      sx={{
+                        border: '1px solid var(--ui-border)',
+                        borderRadius: 18,
+                        overflow: 'hidden',
+                      }}
                     >
                       <Box
                         sx={{
-                          padding: '8px 14px',
-                          backgroundColor: '#f9fafb',
-                          borderBottom: '1px solid #e5e7eb',
+                          padding: '10px 16px',
+                          backgroundColor: 'var(--ui-canvas)',
+                          borderBottom: '1px solid var(--ui-border)',
                         }}
                       >
                         <Text size="xs" color="dimmed">
@@ -953,9 +1038,10 @@ export default function EmailCenterPage() {
                       />
                       <Box
                         sx={{
-                          padding: '10px 14px',
-                          borderTop: '1px solid #e5e7eb',
+                          padding: '12px 16px',
+                          borderTop: '1px solid var(--ui-border)',
                           display: 'flex',
+                          justifyContent: 'space-between',
                           gap: 8,
                         }}
                       >
@@ -965,35 +1051,36 @@ export default function EmailCenterPage() {
                           loading={sendMutation.isPending}
                           onClick={handleReply}
                           leftIcon={<IconSend size={14} />}
-                          sx={{ background: 'linear-gradient(135deg, #1a73e8, #1557b0)' }}
                         >
                           Send reply
                         </Button>
-                        <CloseButton size="sm" onClick={() => setReplyOpen(false)} />
+                        <CloseButton
+                          size="lg"
+                          radius="xl"
+                          aria-label="Close reply"
+                          onClick={() => setReplyOpen(false)}
+                        />
                       </Box>
                     </Box>
                   ) : (
                     <Box
                       onClick={() => setReplyOpen(true)}
                       sx={{
-                        border: '1.5px solid #e5e7eb',
-                        borderRadius: 12,
-                        padding: '12px 16px',
+                        border: '1px solid var(--ui-border)',
+                        borderRadius: 18,
+                        padding: '16px 18px',
+                        minHeight: 90,
                         cursor: 'text',
                         '&:hover': {
-                          borderColor: '#93c5fd',
-                          boxShadow: '0 0 0 3px rgba(59,130,246,.1)',
+                          borderColor: 'var(--ui-primary)',
+                          boxShadow: '0 0 0 4px var(--ui-primary-soft)',
                         },
-                        transition: 'all 120ms',
+                        transition: 'border-color 200ms, box-shadow 200ms',
                       }}
                     >
                       <Group spacing={8}>
-                        <Avatar
-                          size={28}
-                          radius="xl"
-                          sx={{ backgroundColor: avatarColor('Admin') }}
-                        >
-                          <Text size="xs" weight={700} color="white">
+                        <Avatar size={28} radius="xl" styles={{ placeholder: avatarTone('Admin') }}>
+                          <Text size="xs" weight={700} color="inherit">
                             A
                           </Text>
                         </Avatar>
@@ -1004,7 +1091,7 @@ export default function EmailCenterPage() {
                     </Box>
                   )}
                 </Box>
-              </ScrollArea>
+              </Box>
             )}
           </Box>
         )}
@@ -1014,12 +1101,9 @@ export default function EmailCenterPage() {
       {composeOpen && (
         <Box className={classes.composeWindow}>
           <Box className={classes.composeHeader} onClick={() => setComposeMinimized((m) => !m)}>
-            <Group spacing={8}>
-              <IconWriting size={16} />
-              <Text size="sm" weight={600}>
-                New Message
-              </Text>
-            </Group>
+            <Text size={15} weight={700}>
+              New Message
+            </Text>
             <Group spacing={4}>
               <ActionIcon
                 size="xs"
@@ -1030,7 +1114,7 @@ export default function EmailCenterPage() {
                   setComposeMinimized((m) => !m);
                 }}
               >
-                <IconChevronDown size={14} />
+                <IconMinus size={18} />
               </ActionIcon>
               <CloseButton
                 size="sm"
@@ -1046,10 +1130,11 @@ export default function EmailCenterPage() {
           {!composeMinimized && (
             <>
               <Box className={classes.composeField}>
-                <Text size="xs" color="dimmed" sx={{ width: 44 }}>
+                <Text component="label" htmlFor="compose-to" size="sm" color="dimmed" w={60}>
                   To
                 </Text>
                 <input
+                  id="compose-to"
                   value={composeTo}
                   onChange={(e) => setComposeTo(e.target.value)}
                   style={{
@@ -1057,17 +1142,18 @@ export default function EmailCenterPage() {
                     outline: 'none',
                     flex: 1,
                     fontSize: 14,
-                    color: '#111827',
+                    color: 'var(--ui-text)',
                     padding: '6px 0',
                     background: 'transparent',
                   }}
                 />
               </Box>
               <Box className={classes.composeField}>
-                <Text size="xs" color="dimmed" sx={{ width: 44 }}>
+                <Text component="label" htmlFor="compose-subject" size="sm" color="dimmed" w={60}>
                   Subject
                 </Text>
                 <input
+                  id="compose-subject"
                   value={composeSubject}
                   onChange={(e) => setComposeSubject(e.target.value)}
                   style={{
@@ -1075,7 +1161,7 @@ export default function EmailCenterPage() {
                     outline: 'none',
                     flex: 1,
                     fontSize: 14,
-                    color: '#111827',
+                    color: 'var(--ui-text)',
                     padding: '6px 0',
                     background: 'transparent',
                   }}
@@ -1083,39 +1169,35 @@ export default function EmailCenterPage() {
               </Box>
               <Box sx={{ flex: 1, padding: '12px 16px' }}>
                 <textarea
+                  aria-label="Message body"
                   value={composeBody}
                   onChange={(e) => setComposeBody(e.target.value)}
                   style={{
                     width: '100%',
-                    height: 320,
+                    height: 200,
                     border: 'none',
                     outline: 'none',
                     resize: 'none',
                     fontSize: 14,
                     fontFamily: 'inherit',
-                    color: '#111827',
+                    color: 'var(--ui-text)',
                     lineHeight: 1.7,
                     background: 'transparent',
                   }}
                 />
               </Box>
               <Box className={classes.composeFooter}>
-                <Button
-                  size="sm"
-                  radius="xl"
-                  loading={sendMutation.isPending}
-                  onClick={handleSend}
-                  leftIcon={<IconSend size={14} />}
-                  sx={{ background: 'linear-gradient(135deg, #1a73e8, #1557b0)' }}
-                >
+                <Button size="sm" radius="xl" loading={sendMutation.isPending} onClick={handleSend}>
                   Send
                 </Button>
                 <Box sx={{ flex: 1 }} />
                 <Tooltip label="Discard">
                   <ActionIcon
-                    variant="subtle"
-                    color="red"
-                    radius="md"
+                    variant="default"
+                    radius="xl"
+                    size={40}
+                    sx={{ color: '#c2132a' }}
+                    aria-label="Discard"
                     onClick={() => setComposeOpen(false)}
                   >
                     <IconTrash size={16} />

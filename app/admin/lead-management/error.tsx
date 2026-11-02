@@ -1,23 +1,49 @@
 'use client';
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
-import Link from 'next/link';
-
-export default function LeadManagementError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function LeadManagementError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const router = useRouter();
+  const [retrying, startTransition] = useTransition();
+  function retry() {
+    startTransition(() => {
+      // Resetting the boundary alone reuses the failed server payload.
+      router.refresh();
+      reset();
+    });
+  }
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-16 text-slate-900">
-      <section className="mx-auto max-w-xl rounded-2xl border border-sky-100 bg-white p-8 shadow-sm" role="alert">
-        <p className="mb-3 text-sm font-semibold text-sky-700">Fiona Solutions</p>
-        <h1 className="text-2xl font-semibold">Lead Management is currently unavailable</h1>
-        <p className="mt-4 text-base leading-relaxed text-slate-600">
-          We couldn't open your CRM workspace. Please try again, or contact your administrator if this continues.
+    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
+      <section
+        role="alert"
+        aria-labelledby="lead-management-error"
+        className="w-full max-w-lg rounded-2xl border border-rule bg-white p-8 shadow-sm"
+      >
+        <p className="mb-3 text-sm font-semibold text-blue-700">Fiona Solutions</p>
+        <h1 id="lead-management-error" className="text-2xl font-semibold text-ink">
+          Lead Management could not load
+        </h1>
+        <p className="mt-3 text-mute">
+          A required service may be temporarily unavailable. Try again in a moment. If the problem
+          continues, contact your administrator.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={reset} className="rounded-lg bg-sky-700 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-800">
-            Try again
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={retry}
+            disabled={retrying}
+            className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            {retrying ? 'Retrying…' : 'Try again'}
           </button>
-          <Link href="/admin" className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold hover:bg-slate-50">
-            Back to LMS dashboard
-          </Link>
+          <a href="/admin" className="text-blue-700 underline">
+            Return to dashboard
+          </a>
         </div>
       </section>
     </main>

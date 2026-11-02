@@ -102,12 +102,12 @@ export default async function LearnerRecordPage({ params }: { params: Promise<{ 
       <Topbar
         crumb={
           <>
-            <Link href="/learners" className="cursor-pointer hover:text-ink">Learners</Link>
+            <Link href="/learners" className="cursor-pointer hover:text-ink">Trainees</Link>
             <span className="text-hint">/</span>
             <b className="font-semibold text-ink">{party.name}</b>
           </>
         }
-        status="Learner"
+        status="Trainee"
       />
 
       <div className="grid" style={{ gridTemplateColumns: "1.7fr 1fr", minHeight: "calc(100vh - 49px)" }}>
@@ -121,7 +121,7 @@ export default async function LearnerRecordPage({ params }: { params: Promise<{ 
               <div className="mt-2 flex items-center gap-3 font-mono text-[11px] tracking-[.06em] text-mute">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-grad-soft px-2.5 py-1 font-sans text-[11.5px] font-semibold normal-case tracking-normal text-brand-violet">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-violet" />
-                  Learner
+                  Trainee
                 </span>
                 {party.city && <span>{party.city}</span>}
                 {originLead && (
@@ -311,7 +311,7 @@ export default async function LearnerRecordPage({ params }: { params: Promise<{ 
 
         <aside className="bg-warm px-[26px] pb-[60px] pt-6">
           <div className="acard mb-3.5">
-            <H4>Learner details</H4>
+            <H4>Trainee details</H4>
             <Field k="Email"  v={party.email}  link={!!party.email} />
             <Field k="Phone"  v={party.phone} />
             <Field k="City"   v={party.city} />

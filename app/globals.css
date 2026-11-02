@@ -2,25 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Timeline design language. fiona-system.css (imported after this file) owns the
+ * shared tokens; these are the CRM-only names it doesn't define. */
 :root {
-  --ink: #101C30;
-  --ink2: #304358;
-  --mute: #526174;
-  --hint: #8899AB;
+  --ink: #111322;
+  --ink2: #3d4257;
+  --mute: #52576c;
+  --hint: #52576c;
   --paper: #ffffff;
-  --canvas: #F5FAFD;
-  --warm: #FFFFFF;
-  --warm2: #E4F5FD;
-  --rule: #DCEAF2;
-  --rule2: #C4DCE9;
-  --blue: #007CB5;
-  --violet: #008BC7;
-  --magenta: #00AEEF;
-  --ochre: #c69a3a;
-  --ok: #2e9e6a;
-  --warn: #d9534f;
-  --amber: #e08a1e;
-  --grad: linear-gradient(120deg, #007CB5 0%, #008BC7 52%, #00AEEF 100%);
+  --canvas: #f4f5f7;
+  --warm: #ffffff;
+  --warm2: #eceef2;
+  --rule: #dee0e6;
+  --rule2: #7d8294;
+  --blue: #011a6e;
+  --violet: #2f46ab;
+  --magenta: #2f5cff;
+  --ochre: #a86400;
+  --ok: #0b7a4b;
+  --warn: #b0001c;
+  --amber: #8a5300;
+  --grad: linear-gradient(120deg, #011a6e 0%, #0b2c9e 100%);
 }
 
 html,
@@ -29,27 +31,15 @@ body {
   color: var(--ink);
   /* --font-sans is set by next/font in layout.tsx; the stack after it is the
      swap-in fallback. */
-  font-family: var(--font-sans), "Inter Tight", system-ui, sans-serif;
+  font-family: var(--font-sans), "Instrument Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   height: 100vh;
   overflow: hidden;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(14, 10, 20, 0.04) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse at 60% 40%, #000 40%, transparent 85%);
-  -webkit-mask-image: radial-gradient(ellipse at 60% 40%, #000 40%, transparent 85%);
-}
-
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--rule2); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: #c6c9d2; border-radius: 999px; }
 
 /* Horizontal scroller with no scrollbar taking up height.
  *
@@ -74,29 +64,35 @@ body::before {
     background-clip: text;
     color: transparent;
   }
+  /* Small labels: sentence-weight sans, gently tracked, never shouted. */
   .mono-cap {
-    font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-sans), "Instrument Sans", system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
   }
   .btn {
-    @apply inline-flex items-center gap-2 rounded-[10px] border border-rule2 bg-paper px-4 py-[10px] text-[13px] font-semibold text-ink transition hover:bg-warm;
+    @apply inline-flex min-h-[40px] items-center gap-2 rounded-full border border-rule2 bg-paper px-[18px] py-[9px] text-[14px] font-semibold text-ink transition hover:bg-canvas active:scale-[.96];
   }
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-[10px] border-transparent bg-ink px-4 py-[10px] text-[13px] font-semibold text-white transition hover:bg-[#241a2e];
+    @apply inline-flex min-h-[40px] items-center gap-2 rounded-full border-transparent bg-brand-blue px-[18px] py-[9px] text-[14px] font-semibold text-white transition hover:bg-[#0b2c9e] active:scale-[.96];
   }
   .btn-grad {
-    @apply inline-flex items-center gap-2 rounded-[10px] border-0 bg-grad px-4 py-[10px] text-[13px] font-semibold text-white shadow-glow;
+    @apply inline-flex min-h-[40px] items-center gap-2 rounded-full border-0 bg-brand-blue px-[18px] py-[9px] text-[14px] font-semibold text-white transition hover:bg-[#0b2c9e] active:scale-[.96];
   }
   .acard {
-    @apply rounded-[14px] border border-rule bg-paper p-[18px];
+    @apply rounded-[24px] border border-[rgba(17,19,34,.07)] bg-paper p-[20px] shadow-card;
+  }
+  .font-display {
+    font-family: var(--font-display), "Unbounded", system-ui, sans-serif;
+    letter-spacing: -0.035em;
   }
 }
 
 /* Conic score rings — Tailwind can't express the dynamic conic-gradient cleanly */
-.ring-hot { background: conic-gradient(#00AEEF var(--p, 86%), #E4F5FD 0); }
-.ring-warm { background: conic-gradient(#E08A1E var(--p, 60%), #E4F5FD 0); }
-.ring-cold { background: conic-gradient(#526174 var(--p, 34%), #E4F5FD 0); }
+.ring-hot { background: conic-gradient(#d1001a var(--p, 86%), #eceef2 0); }
+.ring-warm { background: conic-gradient(#a86400 var(--p, 60%), #eceef2 0); }
+.ring-cold { background: conic-gradient(#2f46ab var(--p, 34%), #eceef2 0); }
 
 /* Timeline rail */
 .tl-rail {

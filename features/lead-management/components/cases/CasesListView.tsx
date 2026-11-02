@@ -27,7 +27,7 @@ const CATEGORY_LABEL: Record<CaseCategory, string> = {
 };
 
 const REQUESTER_KIND_LABEL: Record<CaseRequesterKind, string> = {
-  learner: "Learner",
+  learner: "Trainee",
   lead: "Lead",
   external: "External",
 };

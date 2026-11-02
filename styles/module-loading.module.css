@@ -1,0 +1,98 @@
+/* Page-shaped loading placeholders with a soft, warm shimmer. */
+.wrapper { padding: 8px 0 24px; animation: fadeIn 0.25s ease both; }
+.status { display: inline-flex; align-items: center; gap: 10px; color: var(--ui-muted); font-size: 14px; font-weight: 600; }
+.pulse { position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--ui-primary); }
+.pulse::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ui-primary); animation: ping 1.4s ease-out infinite; }
+.hint { color: var(--ui-muted); font-size: 14px; margin: 12px 0 0; }
+.skeleton { margin-top: 22px; }
+
+/* Every block shares one moving highlight. */
+.block {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #ebe7dd 20%, #f6f3ec 45%, #ebe7dd 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.card {
+  padding: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card);
+}
+.lines { display: grid; gap: 10px; flex: 1; min-width: 0; }
+.line25 { width: 25%; }
+.line40 { width: 40%; height: 16px; }
+.line60 { width: 60%; height: 16px; }
+.line80 { width: 80%; }
+
+/* Header and toolbar */
+.header { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { width: 120px; height: 12px; }
+.title { width: 30%; min-width: 180px; height: 42px; border-radius: 12px; }
+.subtitle { width: 48%; height: 16px; }
+.toolbar { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.tabs { width: 380px; max-width: 60%; height: 46px; border-radius: 999px; }
+.search { width: 320px; max-width: 35%; height: 46px; border-radius: 999px; }
+
+/* Dashboard */
+.welcome {
+  height: 210px;
+  margin: 8px 0 28px;
+  border-radius: var(--ui-radius-card);
+  background: linear-gradient(100deg, #1a2f7e 20%, #2a3f94 45%, #1a2f7e 70%);
+  background-size: 220% 100%;
+}
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.cardHead { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.circle { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tile { height: 112px; border-radius: 18px; }
+
+/* Card grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.grid .card { padding: 10px 10px 22px; }
+.media { height: 150px; border-radius: 16px; margin-bottom: 18px; }
+.grid .lines { padding: 0 12px; }
+
+/* List */
+.rows { padding: 8px 24px; }
+.row { display: flex; align-items: center; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--ui-border); }
+.row:last-child { border-bottom: 0; }
+.pill { width: 80px; height: 26px; border-radius: 999px; flex-shrink: 0; }
+.button { width: 110px; height: 38px; border-radius: 999px; flex-shrink: 0; }
+
+/* Lesson */
+.lesson { display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+.syllabus { display: grid; gap: 4px; align-content: start; }
+.syllabus .row { border-bottom: 0; padding: 12px 0; }
+.dot { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; }
+.lessonMain { display: grid; gap: 18px; align-content: start; }
+.video { aspect-ratio: 16 / 9; border-radius: var(--ui-radius-card); }
+
+/* Settings-style split */
+.split { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+.sideMenu { display: grid; gap: 10px; padding: 14px; }
+.menuItem { height: 40px; border-radius: 12px; }
+.form { display: grid; gap: 22px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.input { height: 48px; border-radius: 14px; }
+
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes ping { 0% { transform: scale(1); opacity: 0.6; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 960px) {
+  .groups, .lesson, .split { grid-template-columns: 1fr; }
+  .tabs { width: 60%; }
+}
+@media (max-width: 640px) {
+  .tiles, .fields { grid-template-columns: 1fr; }
+  .search { display: none; }
+  .button { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .block, .welcome, .pulse::after, .wrapper { animation: none; }
+}

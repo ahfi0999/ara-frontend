@@ -1,0 +1,150 @@
+/* Trainer dashboard (new design): navy profile banner and program cards. */
+.stack {
+  display: grid;
+  gap: 24px;
+}
+
+/* ---------- Profile banner ---------- */
+.profile {
+  padding: 36px;
+}
+.profileRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+.profileAvatar {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ui-signal);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+.profileText {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.profileText h2 {
+  margin: 0 0 6px;
+  font-family: var(--ui-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.profileText p {
+  margin: 0;
+  max-width: 720px;
+  font-size: 16px;
+  color: #c9d1f3;
+}
+.expertise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.expertise li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.expertise li::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- Program cards ---------- */
+.programHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.programHead > div:last-child {
+  min-width: 0;
+}
+.thumb {
+  width: 96px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.progressCol {
+  min-width: 200px;
+}
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef1fb;
+  color: var(--ui-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+.personName {
+  font-weight: 600;
+  color: var(--ui-text);
+}
+.muted {
+  color: var(--ui-muted);
+}
+
+@media (max-width: 640px) {
+  .profile {
+    padding: 28px 24px;
+  }
+  .profileText h2 {
+    font-size: 24px;
+  }
+}
+
+/* Inside a program card the trainee table sits flat, as in the design. */
+.flatTable :global(.ui-table-region) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+/* The design's small primary button (38px). */
+.smallBtn {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

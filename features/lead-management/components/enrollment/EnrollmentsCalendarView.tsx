@@ -140,7 +140,7 @@ export function EnrollmentsCalendarView({ rows, advisorFilter }: { rows: Enrollm
               <div className="flex flex-col gap-1">
                 {shown.map((ev) => {
                   const s = ev.overdue ? CHIP_STYLE.overdue : CHIP_STYLE.due;
-                  const who = ev.enrollment.name.trim().split(/\s+/)[0] || "Learner";
+                  const who = ev.enrollment.name.trim().split(/\s+/)[0] || "Trainee";
                   return (
                     <button
                       key={ev.id}

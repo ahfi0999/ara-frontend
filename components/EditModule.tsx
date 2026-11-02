@@ -1,15 +1,11 @@
 import {
   ActionIcon,
-  Anchor,
   Badge,
-  Box,
   Button,
   Center,
   Chip,
   Flex,
   Group,
-  List,
-  Mark,
   Space,
   Stack,
   Table,
@@ -20,10 +16,19 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { Module, Topic } from '../types/training-programs';
-import { IconExternalLink, IconPaperclip, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconExternalLink, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import styles from './admin/courses/Courses.module.css';
+import {
+  DIALOG_WIDTH,
+  confirmClassNames,
+  confirmDanger,
+  dialogClassNames,
+  fieldsClass,
+} from './admin/admin-dialog';
 import { modals, openContextModal } from '@mantine/modals';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
+import RecordingLinkPicker from './RecordingLinkPicker';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 import { z } from 'zod';
@@ -33,6 +38,7 @@ import { attachmentSchema, idSchema, updateModuleSchema } from '../lib/schemas/z
 import DownloadFile from './DownloadFile';
 import DownloadFileLink from './DownloadFileLink';
 import { useEffect } from 'react';
+import useUnsavedChangesGuard from '../lib/use-unsaved-changes';
 
 const formInputSchema = updateModuleSchema.pick({
   title: true,
@@ -43,12 +49,17 @@ type EditTopicsProps = {
   trainingProgramId: number;
   moduleId: number;
   module: Module;
+  /**
+   * Trainer editing: deleting a module or a saved lesson also removes trainee progress,
+   * so those controls are admin-only (the backend enforces the same rule).
+   */
+  trainerMode?: boolean;
 };
 
 type FormInputData = z.infer<typeof formInputSchema>;
 
 function EditModule(props: EditTopicsProps) {
-  const { register, handleSubmit, control, reset, formState, watch } = useForm<FormInputData>({
+  const { register, handleSubmit, control, reset, formState, watch, setValue, getValues } = useForm<FormInputData>({
     resolver: zodResolver(formInputSchema),
     defaultValues: {
       ...props.module,
@@ -75,13 +86,18 @@ function EditModule(props: EditTopicsProps) {
   const handleDeleteModule = (module: Pick<Module, 'id' | 'title'>) => {
     modals.openConfirmModal({
       title: 'Please confirm',
+      withCloseButton: false,
+      size: DIALOG_WIDTH,
+      classNames: confirmClassNames,
       children: (
-        <Text size="sm">
-          Are you sure you want to delete the module <Mark>{module.title}</Mark>? All topics will be
-          deleted as well.
+        <Text size="sm" color="dimmed">
+          Are you sure you want to delete the module {module.title}? All topics will be deleted as
+          well.
         </Text>
       ),
       labels: { confirm: 'Confirm', cancel: 'Cancel' },
+      confirmProps: { className: confirmDanger },
+      cancelProps: { variant: 'default' },
       onConfirm: () => {
         deleteModuleMutation.mutate(module.id);
       },
@@ -106,6 +122,8 @@ function EditModule(props: EditTopicsProps) {
     openContextModal({
       modal: 'uploadAttachment',
       title: 'Upload Attachment',
+      size: DIALOG_WIDTH,
+      classNames: dialogClassNames,
       innerProps: {
         attachmentType: 'topicFile',
         topicId,
@@ -142,118 +160,142 @@ function EditModule(props: EditTopicsProps) {
     mutation.mutate(data);
   };
 
-  return (
-    <Stack>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <Stack>
-          <Flex align="flex-end" gap="xl" mb="md">
-            <TextInput
-              w="100%"
-              label="Module Title"
-              {...register('title')}
-              error={formState.errors?.title?.message}
-            />
-            <Tooltip label="Delete module">
-              <ActionIcon pb="xs" onClick={() => handleDeleteModule(props.module)}>
-                <IconTrash color="red" />
-              </ActionIcon>
-            </Tooltip>
-          </Flex>
-          <Flex mb="lg" justify="space-between" align="center" gap="xl">
-            <Box w="10px" fw="bold">
-              #
-            </Box>
-            <Box w="40%" fw="bold">
-              Topic
-            </Box>
-            <Box w="40%" fw="bold">
-              Link
-            </Box>
-            <Box w="10%" fw="bold">
-              Delete
-            </Box>
-          </Flex>
-          {fields.map((topic, index) => {
-            const attachments =
-              props.module.topics.find((t) => t.id === topic.id)?.attachments ?? [];
+  useUnsavedChangesGuard(formState.isDirty && !mutation.isPending);
 
-            return (
-              <>
-                <Flex justify="space-between" align="center" key={topic.key} gap="xl">
-                  <Box w="10px">
-                    <Text fw="bold">{index + 1}</Text>
-                  </Box>
-                  <Box w="40%">
-                    <TextInput
-                      {...register(`topics.${index}.title`)}
-                      error={formState.errors?.topics?.[index]?.title?.message}
-                    />
-                  </Box>
-                  <Box w="40%">
-                    <TextInput
-                      {...register(`topics.${index}.videoLink`)}
-                      error={formState.errors?.topics?.[index]?.videoLink?.message}
-                    />
-                  </Box>
-                  <Box w="10%">
-                    <Tooltip label={`Delete topic "${topic.title}"`}>
-                      <ActionIcon
-                        onClick={() => {
-                          remove(index);
-                        }}
-                        ta="center"
-                        color="orange"
-                        size="sm"
-                      >
-                        <IconTrash />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Box>
-                </Flex>
-                <Box ml="10px" sx={{ borderBottom: 1 }} mb="md">
-                  {topic.id ? (
-                    <Text fw="semibold" color="gray">
-                      Attachments:
-                    </Text>
-                  ) : null}
-                  {attachments.map((attachment) => (
-                    <>
-                      <List withPadding icon={<IconPaperclip size="0.7rem" />}>
-                        <List.Item>
-                          <DownloadFileLink link={attachment.file} title={attachment.title} />
-                        </List.Item>
-                      </List>
-                    </>
-                  ))}
-                  {
-                    // Show this only if topic is already created
-                    topic.id ? (
-                      <Group>
-                        <Anchor<'button'>
-                          type="button"
-                          onClick={
-                            topic.id
-                              ? () => handleAttachmentUpload(idSchema.parse(topic.id))
-                              : () => {}
-                          }
-                        >
-                          <Flex align="center" my="xs">
-                            <IconPlus size="1rem" />
-                            <Text size="sm" fw="bold" pl="xs">
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <Stack spacing="md">
+        <Flex align="flex-end" gap={10} className={fieldsClass}>
+          <TextInput
+            w="100%"
+            label="Module Title"
+            {...register('title')}
+            error={formState.errors?.title?.message}
+          />
+          {!props.trainerMode && (
+          <Tooltip label="Delete module">
+            <ActionIcon
+              size={48}
+              radius="xl"
+              color="red"
+              variant="subtle"
+              className={styles.iconButton}
+              aria-label={`Delete module ${props.module.title}`}
+              onClick={() => handleDeleteModule(props.module)}
+            >
+              <IconTrash size={18} />
+            </ActionIcon>
+          </Tooltip>
+          )}
+        </Flex>
+        <div className="ui-table-region">
+          <Table verticalSpacing="sm" className={fieldsClass}>
+            <thead>
+              <tr>
+                <th style={{ width: 40 }}>#</th>
+                <th>Topic</th>
+                <th>Link</th>
+                <th style={{ width: 70 }}>Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fields.map((topic, index) => {
+                const attachments =
+                  props.module.topics.find((t) => t.id === topic.id)?.attachments ?? [];
+
+                return (
+                  <tr key={topic.key}>
+                    <td>{index + 1}</td>
+                    <td>
+                      <TextInput
+                        aria-label={`Topic ${index + 1}`}
+                        {...register(`topics.${index}.title`)}
+                        error={formState.errors?.topics?.[index]?.title?.message}
+                      />
+                      {
+                        // Show attachments only if topic is already created
+                        topic.id ? (
+                          <div className={styles.attachments}>
+                            Attachments:{attachments.length === 0 ? ' none' : ' '}
+                            {attachments.map((attachment, i) => (
+                              <span key={attachment.id} className={styles.attachmentLink}>
+                                <DownloadFileLink
+                                  link={attachment.file}
+                                  title={attachment.title}
+                                />
+                                {i < attachments.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                            {' · '}
+                            <button
+                              type="button"
+                              className={styles.attachmentAdd}
+                              onClick={
+                                topic.id
+                                  ? () => handleAttachmentUpload(idSchema.parse(topic.id))
+                                  : () => {}
+                              }
+                            >
                               Add Attachment
-                            </Text>
-                          </Flex>
-                        </Anchor>
-                      </Group>
-                    ) : null
-                  }
-                </Box>
-              </>
-            );
-          })}
-        </Stack>
-        <Group>
-          <Anchor<'button'>
+                            </button>
+                          </div>
+                        ) : null
+                      }
+                    </td>
+                    <td>
+                      <TextInput
+                        aria-label={`Topic ${index + 1} link`}
+                        {...register(`topics.${index}.videoLink`)}
+                        error={formState.errors?.topics?.[index]?.videoLink?.message}
+                      />
+                      <RecordingLinkPicker
+                        trainingProgramId={props.trainingProgramId}
+                        onPick={(url, title) => {
+                          setValue(`topics.${index}.videoLink`, url, { shouldDirty: true, shouldValidate: true });
+                          // Name an empty lesson after the class; keep any title already typed.
+                          if (!getValues(`topics.${index}.title`)?.trim()) {
+                            setValue(`topics.${index}.title`, title, { shouldDirty: true, shouldValidate: true });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      {props.trainerMode && topic.id ? null : (
+                      <Tooltip label={`Delete topic "${topic.title}"`}>
+                        <ActionIcon
+                          onClick={() => {
+                            remove(index);
+                          }}
+                          color="red"
+                          variant="subtle"
+                          radius="xl"
+                          size={40}
+                          className={styles.iconButton}
+                          aria-label={`Delete topic ${index + 1}`}
+                        >
+                          <IconX size={18} />
+                        </ActionIcon>
+                      </Tooltip>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </div>
+        {formState.errors.topics && (
+          <Text color="red" size="sm">
+            {formState.errors.topics.message}
+          </Text>
+        )}
+        <Group position="apart">
+          <Button
+            variant="subtle"
+            radius="xl"
+            className={styles.ghost}
+            leftIcon={<IconPlus size={14} stroke={2.6} />}
+            styles={{ leftIcon: { marginRight: 4 } }}
             onClick={() => {
               append({
                 title: '',
@@ -261,39 +303,33 @@ function EditModule(props: EditTopicsProps) {
               });
             }}
           >
-            <Center>
-              <Flex justify="center" pt="sm" align="center">
-                <IconPlus size="1rem" />
-                <Text size="sm" fw={600} truncate pl="xs">
-                  Add Topic
-                </Text>
-              </Flex>
-            </Center>
-          </Anchor>
-        </Group>
-        {formState.errors.topics && (
-          <Box>
-            <Text color="red" size="sm">
-              {formState.errors.topics.message}
-            </Text>
-          </Box>
-        )}
-        <Group position="right">
-          <Button
-            variant="light"
-            disabled={!formState.isDirty}
-            onClick={() => {
-              reset(props.module);
-            }}
-          >
-            Reset
+            Add Topic
           </Button>
-          <Button type="submit" disabled={!formState.isDirty} loading={mutation.isPending}>
-            Save
-          </Button>
+          <Group spacing={8}>
+            <Button
+              variant="default"
+              radius="xl"
+              className={styles.btnSm}
+              disabled={!formState.isDirty}
+              onClick={() => {
+                reset(props.module);
+              }}
+            >
+              Reset
+            </Button>
+            <Button
+              type="submit"
+              radius="xl"
+              className={styles.btnSm}
+              disabled={!formState.isDirty}
+              loading={mutation.isPending}
+            >
+              Save
+            </Button>
+          </Group>
         </Group>
-      </form>
-    </Stack>
+      </Stack>
+    </form>
   );
 }
 

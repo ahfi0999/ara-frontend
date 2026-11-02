@@ -1,0 +1,254 @@
+/* Learner dashboard (new design): stat cards, navy resume card, course shelf. */
+
+/* ---------- Stats ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  min-width: 0;
+}
+.statValue {
+  display: block;
+  font-family: var(--ui-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ui-text);
+}
+.statLabel {
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+/* ---------- Resume card ---------- */
+.resume {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  overflow: hidden;
+  margin-bottom: 40px;
+  border-radius: var(--ui-radius-card, 24px);
+  background: var(--ui-primary);
+  color: #fff;
+  animation: rise 0.5s var(--ui-ease-out) backwards;
+}
+.resumeMedia {
+  position: relative;
+  min-height: 300px;
+}
+.resumeMedia > div {
+  position: absolute;
+  inset: 0;
+}
+.resumeBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px;
+  min-width: 0;
+}
+.resumeMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #c9d1f3;
+  font-size: 14px;
+}
+.resumeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.resumeBadge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.resumeTitle {
+  margin: 0;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.progressRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #c9d1f3;
+}
+.progressRow strong {
+  color: #fff;
+}
+.resumeTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  overflow: hidden;
+}
+.resumeTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fff, #c9d1f3);
+  transition: width 0.6s var(--ui-ease-out);
+}
+.resumeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.continue,
+.curriculum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 14.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.continue {
+  background: #fff;
+  color: var(--ui-primary);
+}
+.continue:hover {
+  background: #eef1fb;
+}
+.curriculum {
+  background: transparent;
+  color: #fff;
+  border-color: rgb(255 255 255 / 35%);
+}
+.curriculum:hover {
+  border-color: #fff;
+}
+.continue:active,
+.curriculum:active {
+  transform: translateY(1px);
+}
+.resume a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---------- Shelf ---------- */
+.shelfHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.shelfTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
+}
+.shelfCount {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef1fb;
+  color: var(--ui-primary);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.filter {
+  flex: 0 1 380px;
+  min-width: 240px;
+}
+.filter input {
+  height: 48px;
+  background: #fff;
+}
+.empty {
+  margin: 0;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--ui-muted);
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card, 24px);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resume {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resumeMedia {
+    min-height: 180px;
+  }
+  .resumeBody {
+    padding: 28px 24px;
+  }
+  .resumeTitle {
+    font-size: 26px;
+  }
+  .filter {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume,
+  .resumeTrack > span,
+  .continue,
+  .curriculum {
+    animation: none;
+    transition: none;
+  }
+}

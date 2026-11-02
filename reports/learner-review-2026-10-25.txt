@@ -1,0 +1,80 @@
+Learner review - 25 October 2026
+Application: codex-frotend, branch codex, http://localhost:3000
+Result: learner UI fixes verified; functional gaps remain. No commits or pushes.
+
+Scope
+Signed-in learner session, one enrolled training program (Full-Stack Development).
+Reviewed dashboard, My Training, profile, certificate request, course player,
+and course progress/curriculum. Screen sizes: 1440, 768, and 390 pixels.
+
+Changes made
+- Added working learner notifications to the portal and course/certificate header.
+- Notifications derive from the authenticated learner's enrollment data: restricted
+  access, access ending within 30 days, and available certificates.
+- Added authenticated GET-only frontend proxy to the existing trainee dashboard API.
+- Added loading, error/retry, empty states, counts, Escape dismissal and focus restoration.
+- Replaced inert header search input with a working training-finder navigation link.
+- Enlarged learner logo and kept phone header actions on one row.
+- Added certificate-request entry in learner account menu and mobile root navigation.
+- Fixed course-player phone overflow caused by the fixed-width illustration.
+- Allowed long course titles and syllabus text to wrap.
+- Replaced permanent selected-lesson loading animation with a static play indicator.
+- Re-selecting a lesson keeps it selected rather than unexpectedly clearing the player.
+- Added video failure feedback and accessible labels for syllabus and Ask AI controls.
+- Displayed AI configuration errors inline and disabled automatic query retries/refetch.
+
+Live browser verification passed
+- Dashboard program filtering, empty search and clearing filter.
+- My Training navigation and In Progress / Completed / Access unavailable tabs.
+- Curriculum navigation and Start Training Program link.
+- Lesson selection, syllabus drawer, Notes, Resources, Projects and Ask AI tabs.
+- Actual Vimeo playback: currentTime increased from 8.08 to 13.10 seconds;
+  readyState 4, unpaused, no video error.
+- Learner notification endpoint 200; signed-out request 401; POST 405.
+- Learner request to admin dashboard-alerts endpoint correctly rejected with 403.
+- Notification dialog keyboard dismissal, real empty state and phone fit.
+- Profile edit controls detect changes; original values restored without saving.
+- Security/password tab loads; no password-reset email sent.
+- Certificate request menu link; incomplete request cannot be submitted.
+- Reduced-motion mode has no long-running page animations.
+- Phone dashboard and course player have no document horizontal overflow.
+- No page exceptions during the interaction regression.
+- Live AI endpoint returns 503: AI responses are not configured. Inline error shown;
+  verified a single request with no automatic retries.
+- TypeScript check and git diff whitespace check pass.
+
+Explicitly mocked UI checks (not live notification events)
+- Browser-only fixtures for expiring access, restricted access and available certificate
+  display three notifications with correct labels and badge.
+- Simulated notification 503 shows retry, never false all-caught-up; restored live API.
+No fixture records were written to the database.
+
+Remaining gaps / limits
+- Watch progress persistence is not wired to the course player. Playback succeeds,
+  but this is not a passing test of saved completion, watched hours or resume position.
+- Ask AI requires backend provider configuration before successful answers can be tested.
+- Notes and Resume tabs are still Coming soon features.
+- This enrolled course has no resource/project attachments: verified honest empty states,
+  not actual downloads or storage permissions with populated files.
+- Certificate submission/upload/issuance and password-reset delivery were not executed.
+- Profile save persistence was not changed/tested against the real identity account.
+- No newly issued certificate or naturally expiring access existed in this learner account;
+  positive notification display states were tested with browser-only fixtures.
+- Notifications are current training reminders, not a stored unread inbox, push service,
+  or announcements system. No read/unread persistence is claimed.
+- Full production build, load testing and other roles were outside this learner review.
+
+Evidence
+.runtime/learner-audit.json
+.runtime/learner-interaction-results.json
+.runtime/learner-dashboard-desktop-after.png
+.runtime/learner-dashboard-mobile-final.png
+.runtime/learner-course-mobile-after.png
+.runtime/learner-course-desktop-after.png
+Browser scripts under .runtime/learner-*.cjs record the checks.
+
+Safety/scope
+All application changes are local to codex-frotend on codex.
+No backend, timeline preview, dev, QA or production deployment changed in this review.
+No learner profile, enrollment, certificate or password was changed.
+Existing unrelated Codex work remains preserved.

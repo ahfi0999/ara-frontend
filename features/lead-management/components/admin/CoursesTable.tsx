@@ -17,7 +17,7 @@ function buildFields(): FilterField[] {
     { key: "enabled",          label: "Active",      type: "boolean",get: (c: Course) => c.enabled },
     { key: "programCount",     label: "Programs",    type: "number", get: (c: Course) => c.programCount },
     { key: "batchCount",       label: "Batches",     type: "number", get: (c: Course) => c.batchCount },
-    { key: "activeLearners",   label: "Active learners", type: "number", get: (c: Course) => c.activeLearners },
+    { key: "activeLearners",   label: "Active trainees", type: "number", get: (c: Course) => c.activeLearners },
   ];
 }
 
@@ -108,7 +108,7 @@ export function CoursesTable({ initial }: { initial: Course[] }) {
           <div className="text-center">Programs</div>
           <div className="text-center">Batches</div>
           <div className="text-center">Running</div>
-          <div className="text-center">Learners</div>
+          <div className="text-center">Trainees</div>
           <div className="text-right">Actions</div>
         </Row>
         {filtered.length === 0 ? (

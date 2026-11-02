@@ -4,52 +4,36 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ActionIcon,
   Alert,
-  Badge,
   Box,
   Button,
+  Checkbox,
   createStyles,
   Divider,
   Group,
-  Loader,
-  Center,
   Modal,
   NumberInput,
-  Paper,
   PasswordInput,
   rem,
   Select,
+  SimpleGrid,
   Stack,
   Switch,
   Text,
   TextInput,
-  Title,
   Textarea,
-  ThemeIcon,
   Tooltip,
 } from '@mantine/core';
-import {
-  IconAlertTriangle,
-  IconBell,
-  IconCertificate,
-  IconCheck,
-  IconCircleCheck,
-  IconGlobe,
-  IconInfoCircle,
-  IconLock,
-  IconMail,
-  IconPlus,
-  IconRefreshAlert,
-  IconSettings,
-  IconShieldCheck,
-  IconTrash,
-  IconUsers,
-  IconX,
-} from '@tabler/icons-react';
+import { IconChevronDown, IconGlobe, IconInfoCircle, IconTrash, IconX } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
+import ui from '../../components/admin/comms/workspace.module.css';
+import usePersistentState from '../../lib/use-persistent-state';
+import useUnsavedChangesGuard from '../../lib/use-unsaved-changes';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 import { GetServerSidePropsContext } from 'next';
+import ModuleLoading from '../../components/ui/ModuleLoading';
+import { LoadingState } from '../../components/ui/Patterns';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -91,72 +75,127 @@ const TIMEZONES = [
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const useStyles = createStyles((theme) => ({
+// Side menu + one white card per section, as in the design.
+const useStyles = createStyles(() => ({
   sidebar: {
-    width: rem(240),
-    flexShrink: 0,
     position: 'sticky',
-    top: 0,
+    top: rem(96),
     alignSelf: 'flex-start',
+    '@media (max-width: 900px)': { position: 'static' },
   },
   sideItem: {
     display: 'flex',
     alignItems: 'center',
     gap: rem(10),
-    padding: `${rem(9)} ${rem(12)}`,
-    borderRadius: theme.radius.md,
+    width: '100%',
+    padding: `${rem(10)} ${rem(14)}`,
+    border: 0,
+    borderRadius: rem(12),
+    background: 'none',
+    font: 'inherit',
+    textAlign: 'left' as const,
     cursor: 'pointer',
-    fontSize: theme.fontSizes.sm,
-    fontWeight: 500,
-    color: theme.colors.gray[7],
-    transition: 'background 120ms',
-    '&:hover': { backgroundColor: theme.colors.gray[0] },
+    fontSize: 14.5,
+    fontWeight: 600,
+    color: 'var(--ui-text-2)',
+    transition: 'background-color 150ms ease, color 150ms ease',
+    '&:hover': { backgroundColor: 'var(--ui-canvas)', color: 'var(--ui-primary)' },
+    '&:focus-visible': { outline: '2px solid var(--ui-focus)', outlineOffset: 2 },
   },
   sideItemActive: {
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
-    '&:hover': { backgroundColor: theme.colors.blue[0] },
+    backgroundColor: 'var(--ui-primary-soft)',
+    color: 'var(--ui-primary)',
+    '&:hover': { backgroundColor: 'var(--ui-primary-soft)' },
+  },
+  sideItemDanger: {
+    color: '#c2132a',
+    '&:hover': { color: '#c2132a' },
+  },
+  sideItemDangerActive: {
+    backgroundColor: '#ffe9ec',
+    '&:hover': { backgroundColor: '#ffe9ec' },
+  },
+  content: {
+    padding: rem(28),
+  },
+  dangerCard: {
+    borderColor: '#f7c4cb',
   },
   section: {
-    padding: `${rem(28)} ${rem(32)}`,
-    borderBottom: `1px solid ${theme.colors.gray[2]}`,
-    '&:last-of-type': { borderBottom: 'none' },
+    '& + &': {
+      marginTop: rem(24),
+      paddingTop: rem(24),
+      borderTop: '1px solid var(--ui-border)',
+    },
   },
   sectionTitle: {
-    fontSize: theme.fontSizes.md,
+    margin: 0,
+    fontSize: 21,
     fontWeight: 700,
-    color: theme.colors.gray[8],
-    marginBottom: rem(4),
+    letterSpacing: '-0.01em',
+    color: 'var(--ui-text)',
+  },
+  subTitle: {
+    margin: 0,
+    fontSize: 17,
+    fontWeight: 700,
+    color: 'var(--ui-text)',
   },
   sectionDesc: {
-    fontSize: theme.fontSizes.sm,
-    color: theme.colors.gray[5],
-    marginBottom: rem(20),
+    marginTop: rem(4),
+    marginBottom: rem(12),
+    fontSize: 14.5,
+    color: 'var(--ui-muted)',
   },
   fieldRow: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rem(24),
-    padding: `${rem(14)} 0`,
-    borderBottom: `1px solid ${theme.colors.gray[1]}`,
+    flexWrap: 'wrap',
+    gap: `${rem(12)} ${rem(24)}`,
+    padding: `${rem(16)} 0`,
+    borderBottom: '1px solid var(--ui-border)',
     '&:last-of-type': { borderBottom: 'none' },
   },
   fieldLabel: {
-    fontSize: theme.fontSizes.sm,
-    fontWeight: 600,
-    color: theme.colors.gray[8],
+    fontSize: 15,
+    fontWeight: 700,
+    color: 'var(--ui-text)',
   },
   fieldHint: {
-    fontSize: theme.fontSizes.xs,
-    color: theme.colors.gray[5],
+    fontSize: 13.5,
+    color: 'var(--ui-muted)',
     marginTop: rem(2),
   },
   dangerZone: {
-    border: `1px solid ${theme.colors.red[3]}`,
-    borderRadius: theme.radius.md,
-    padding: `${rem(20)} ${rem(24)}`,
-    backgroundColor: theme.colors.red[0],
+    padding: `${rem(16)} 0`,
+    borderBottom: '1px solid var(--ui-border)',
+    '&:last-of-type': { borderBottom: 'none' },
+  },
+  stackedField: {
+    display: 'grid',
+    gap: rem(8),
+    padding: `${rem(8)} 0 ${rem(14)}`,
+  },
+  stackedLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: 'var(--ui-text)',
+  },
+  setupNote: {
+    padding: `${rem(18)} ${rem(22)}`,
+    borderRadius: rem(18),
+    color: 'var(--ui-primary)',
+  },
+  dangerMark: {
+    fontWeight: 800,
+    color: '#c2132a',
+  },
+  tile: {
+    border: '1px solid var(--ui-border)',
+    borderRadius: rem(18),
+    padding: `${rem(16)} ${rem(18)}`,
+    backgroundColor: 'var(--ui-canvas)',
   },
 }));
 
@@ -182,35 +221,52 @@ type EmailAccount = {
   smtpPort: number;
 };
 
-const NAV: { id: SectionId; label: string; icon: React.FC<any> }[] = [
-  { id: 'general', label: 'General', icon: IconSettings },
-  { id: 'enrollment', label: 'Enrollment', icon: IconUsers },
-  { id: 'notifications', label: 'Notifications', icon: IconBell },
-  { id: 'trainingCertificates', label: 'Training Certificates', icon: IconCertificate },
-  { id: 'security', label: 'Security', icon: IconShieldCheck },
-  { id: 'accounts', label: 'Email Accounts', icon: IconMail },
-  { id: 'danger', label: 'Danger Zone', icon: IconAlertTriangle },
+// Text-only section menu, as in the design.
+const NAV: { id: SectionId; label: string }[] = [
+  { id: 'general', label: 'General' },
+  { id: 'enrollment', label: 'Enrollment' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'trainingCertificates', label: 'Training Certificates' },
+  { id: 'security', label: 'Security' },
+  { id: 'accounts', label: 'Email Accounts' },
+  { id: 'danger', label: 'Danger Zone' },
 ];
 
 // ─── Field helpers ────────────────────────────────────────────────────────────
 
+// Two layouts from the design: a row with the control on the right (switches,
+// small numbers, buttons), or a stacked field with the label above and hint below.
 function FieldRow({
   label,
   hint,
   children,
+  stacked,
+  maxWidth,
 }: {
   label: string;
   hint?: string;
   children: React.ReactNode;
+  stacked?: boolean;
+  maxWidth?: number;
 }) {
   const { classes } = useStyles();
+  if (stacked)
+    return (
+      <Box className={classes.stackedField} sx={{ maxWidth }}>
+        <Text component="div" className={classes.stackedLabel}>
+          {label}
+        </Text>
+        {children}
+        {hint && <Text className={classes.fieldHint}>{hint}</Text>}
+      </Box>
+    );
   return (
     <Box className={classes.fieldRow}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Text className={classes.fieldLabel}>{label}</Text>
         {hint && <Text className={classes.fieldHint}>{hint}</Text>}
       </Box>
-      <Box sx={{ flexShrink: 0, width: rem(380) }}>{children}</Box>
+      <Box sx={{ flex: '0 0 auto', minWidth: 0, maxWidth: '100%' }}>{children}</Box>
     </Box>
   );
 }
@@ -220,7 +276,7 @@ function FieldRow({
 function SettingsPage() {
   const { classes, cx } = useStyles();
   const qc = useQueryClient();
-  const [active, setActive] = useState<SectionId>('general');
+  const [active, setActive] = usePersistentState<SectionId>('settings:section', 'general');
   const [form, setForm] = useState<Settings | null>(null);
   const [domainInput, setDomainInput] = useState('');
   const [purging, setPurging] = useState(false);
@@ -283,6 +339,10 @@ function SettingsPage() {
     onError: () => notify({ type: 'error', message: 'Failed to save settings.' }),
   });
 
+  // Unsaved edits: the form differs from the last saved settings.
+  const dirty = !!form && !!settings && JSON.stringify(form) !== JSON.stringify(settings);
+  useUnsavedChangesGuard(dirty);
+
   function patch(updates: Partial<Settings>) {
     if (!form) return;
     setForm((f) => ({ ...f!, ...updates }));
@@ -320,100 +380,125 @@ function SettingsPage() {
 
   if (isLoading || !form) {
     return (
-      <AdminLayout title="Settings">
-        <Center py={80}>
-          <Loader size="sm" />
-        </Center>
+      <AdminLayout
+        eyebrow="Setup"
+        title="Settings"
+        subtitle="Manage platform configuration and preferences"
+      >
+        <ModuleLoading name="settings" />
       </AdminLayout>
     );
   }
 
   return (
-    <AdminLayout title="Settings">
-      <Box sx={{ maxWidth: 1400, margin: '0 auto', padding: `${rem(28)} ${rem(32)}` }}>
-        {/* Header */}
-        <Group position="apart" mb="xl" align="flex-end">
-          <Box>
-            <Title order={3} sx={{ fontWeight: 700, color: '#1a1b1e' }}>
-              Settings
-            </Title>
-            <Text size="sm" color="dimmed" mt={4}>
-              Manage platform configuration and preferences
-            </Text>
-          </Box>
-          <Button
-            leftIcon={<IconCheck size={15} />}
-            onClick={save}
-            loading={mutation.isPending}
-            size="sm"
-          >
-            Save changes
-          </Button>
-        </Group>
-
-        <Group align="flex-start" spacing="xl" noWrap>
+    <AdminLayout
+      eyebrow="Setup"
+      title="Settings"
+      subtitle="Manage platform configuration and preferences"
+      actionButton={
+        <Button onClick={save} loading={mutation.isPending}>
+          Save changes
+        </Button>
+      }
+    >
+      <Box>
+        <div className={ui.split}>
           {/* Sidebar nav */}
-          <Box className={classes.sidebar}>
-            <Paper withBorder radius="md" p="xs">
-              {NAV.map(({ id, label, icon: Icon }) => (
-                <Box
-                  key={id}
-                  className={cx(classes.sideItem, { [classes.sideItemActive]: active === id })}
-                  onClick={() => setActive(id)}
-                >
-                  <Icon size={16} stroke={1.8} />
-                  <Text size="sm">{label}</Text>
-                  {id === 'danger' && (
-                    <Box sx={{ marginLeft: 'auto' }}>
-                      <Badge color="red" variant="filled" size="xs">
-                        !
-                      </Badge>
-                    </Box>
-                  )}
-                </Box>
-              ))}
-            </Paper>
+          <Box
+            component="nav"
+            aria-label="Settings sections"
+            className={cx(ui.card, ui.sideMenu, classes.sidebar)}
+          >
+            {NAV.map(({ id, label }) => (
+              <Box
+                component="button"
+                type="button"
+                key={id}
+                aria-current={active === id ? 'true' : undefined}
+                className={cx(classes.sideItem, {
+                  [classes.sideItemActive]: active === id,
+                  [classes.sideItemDanger]: id === 'danger',
+                  [classes.sideItemDangerActive]: id === 'danger' && active === id,
+                })}
+                onClick={() => setActive(id)}
+              >
+                <Text component="span" inherit sx={{ flex: 1 }}>
+                  {label}
+                </Text>
+                {id === 'danger' && (
+                  <span className={classes.dangerMark} aria-hidden="true">
+                    !
+                  </span>
+                )}
+              </Box>
+            ))}
           </Box>
 
           {/* Content */}
-          <Paper withBorder radius="md" sx={{ flex: 1, overflow: 'hidden' }}>
+          <Box
+            component="section"
+            aria-label={NAV.find((item) => item.id === active)?.label}
+            className={cx(ui.card, classes.content, { [classes.dangerCard]: active === 'danger' })}
+          >
             {/* ── General ────────────────────────────────────── */}
             {active === 'general' && (
               <Box>
                 <Box className={classes.section}>
-                  <Text className={classes.sectionTitle}>General</Text>
+                  <Text component="h2" className={classes.sectionTitle}>
+                    General
+                  </Text>
                   <Text className={classes.sectionDesc}>
                     Basic platform identity and behaviour.
                   </Text>
-                  <FieldRow label="Platform name" hint="Shown in emails and the trainee portal.">
-                    <TextInput
-                      value={form.platformName}
-                      onChange={(e) => patch({ platformName: e.currentTarget.value })}
-                      placeholder="LMS Platform"
-                    />
-                  </FieldRow>
-                  <FieldRow
-                    label="Support email"
-                    hint="Trainees see this address for help requests."
+                  <SimpleGrid
+                    cols={2}
+                    spacing={20}
+                    verticalSpacing={0}
+                    breakpoints={[{ maxWidth: 'md', cols: 1 }]}
                   >
-                    <TextInput
-                      value={form.supportEmail}
-                      onChange={(e) => patch({ supportEmail: e.currentTarget.value })}
-                      placeholder="support@yourcompany.com"
-                    />
-                  </FieldRow>
-                  <FieldRow label="Timezone" hint="Default timezone for scheduling and display.">
-                    <Select
-                      value={form.timezone}
-                      onChange={(v) => patch({ timezone: v ?? 'UTC' })}
-                      data={TIMEZONES}
-                      searchable
-                    />
-                  </FieldRow>
+                    <FieldRow
+                      stacked
+                      label="Platform name"
+                      hint="Shown in emails and the trainee portal."
+                    >
+                      <TextInput
+                        value={form.platformName}
+                        onChange={(e) => patch({ platformName: e.currentTarget.value })}
+                        placeholder="LMS Platform"
+                      />
+                    </FieldRow>
+                    <FieldRow
+                      stacked
+                      label="Support email"
+                      hint="Trainees see this address for help requests."
+                    >
+                      <TextInput
+                        value={form.supportEmail}
+                        onChange={(e) => patch({ supportEmail: e.currentTarget.value })}
+                        placeholder="support@yourcompany.com"
+                      />
+                    </FieldRow>
+                    <FieldRow
+                      stacked
+                      label="Timezone"
+                      hint="Default timezone for scheduling and display."
+                    >
+                      <Select
+                        value={form.timezone}
+                        onChange={(v) => patch({ timezone: v ?? 'UTC' })}
+                        data={TIMEZONES}
+                        searchable
+                        rightSection={<IconChevronDown size={16} aria-hidden="true" />}
+                        styles={{ rightSection: { pointerEvents: 'none' } }}
+                      />
+                    </FieldRow>
+                  </SimpleGrid>
                 </Box>
 
                 <Box className={classes.section}>
-                  <Text className={classes.sectionTitle}>Maintenance mode</Text>
+                  <Text component="h3" className={classes.subTitle}>
+                    Maintenance mode
+                  </Text>
                   <Text className={classes.sectionDesc}>
                     When enabled, trainees see a maintenance banner instead of the platform.
                   </Text>
@@ -425,10 +510,12 @@ function SettingsPage() {
                       checked={form.maintenanceMode}
                       onChange={(e) => patch({ maintenanceMode: e.currentTarget.checked })}
                       color="red"
+                      aria-label="Enable maintenance mode"
                     />
                   </FieldRow>
                   {form.maintenanceMode && (
                     <FieldRow
+                      stacked
                       label="Maintenance message"
                       hint="Message shown to trainees during maintenance."
                     >
@@ -447,7 +534,9 @@ function SettingsPage() {
             {/* ── Enrollment ─────────────────────────────────── */}
             {active === 'enrollment' && (
               <Box className={classes.section}>
-                <Text className={classes.sectionTitle}>Enrollment</Text>
+                <Text component="h2" className={classes.sectionTitle}>
+                  Enrollment
+                </Text>
                 <Text className={classes.sectionDesc}>
                   Control how trainees join training programs and training batches.
                 </Text>
@@ -465,6 +554,7 @@ function SettingsPage() {
                   hint="Maximum trainees per training batch when no limit is set."
                 >
                   <NumberInput
+                    w={110}
                     value={form.defaultTrainingBatchCapacity}
                     onChange={(v) =>
                       patch({ defaultTrainingBatchCapacity: typeof v === 'number' ? v : 30 })
@@ -488,7 +578,9 @@ function SettingsPage() {
             {/* ── Notifications ──────────────────────────────── */}
             {active === 'notifications' && (
               <Box className={classes.section}>
-                <Text className={classes.sectionTitle}>Notifications</Text>
+                <Text component="h2" className={classes.sectionTitle}>
+                  Notifications
+                </Text>
                 <Text className={classes.sectionDesc}>
                   Choose which events trigger automated emails.
                 </Text>
@@ -523,6 +615,8 @@ function SettingsPage() {
                 </FieldRow>
                 <Divider my="md" />
                 <FieldRow
+                  stacked
+                  maxWidth={480}
                   label="Admin alert email"
                   hint="This address receives alerts for failed syncs and critical events."
                 >
@@ -538,11 +632,15 @@ function SettingsPage() {
             {/* ── Certificates ───────────────────────────────── */}
             {active === 'trainingCertificates' && (
               <Box className={classes.section}>
-                <Text className={classes.sectionTitle}>Training Certificates</Text>
+                <Text component="h2" className={classes.sectionTitle}>
+                  Training Certificates
+                </Text>
                 <Text className={classes.sectionDesc}>
                   Configure training certificate issuance behaviour.
                 </Text>
                 <FieldRow
+                  stacked
+                  maxWidth={480}
                   label="Issuer name"
                   hint="Organisation name printed on all training certificates."
                 >
@@ -570,12 +668,14 @@ function SettingsPage() {
             {active === 'security' && (
               <Box>
                 <Box className={classes.section}>
-                  <Text className={classes.sectionTitle}>Allowed signup domains</Text>
+                  <Text component="h2" className={classes.sectionTitle}>
+                    Allowed signup domains
+                  </Text>
                   <Text className={classes.sectionDesc}>
                     Restrict new signups to specific email domains. Leave empty to allow all.
                   </Text>
 
-                  <Group spacing="xs" mb="md" noWrap>
+                  <Group spacing="xs" mb="md" noWrap sx={{ maxWidth: 480 }}>
                     <TextInput
                       placeholder="company.com"
                       value={domainInput}
@@ -583,20 +683,15 @@ function SettingsPage() {
                       onKeyDown={(e) => e.key === 'Enter' && addDomain()}
                       sx={{ flex: 1 }}
                     />
-                    <Button
-                      leftIcon={<IconPlus size={14} />}
-                      variant="default"
-                      onClick={addDomain}
-                      size="sm"
-                    >
+                    <Button variant="default" onClick={addDomain} size="sm">
                       Add
                     </Button>
                   </Group>
 
                   {form.allowedDomains.length === 0 ? (
-                    <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light">
+                    <Text size="sm" color="dimmed">
                       No domain restrictions — all email addresses are allowed to sign up.
-                    </Alert>
+                    </Text>
                   ) : (
                     <Stack spacing={6}>
                       {form.allowedDomains.map((d) => (
@@ -604,13 +699,14 @@ function SettingsPage() {
                           key={d}
                           position="apart"
                           sx={{
-                            background: '#F5FAFD',
-                            borderRadius: 8,
-                            padding: `${rem(8)} ${rem(12)}`,
+                            background: 'var(--ui-canvas)',
+                            border: '1px solid var(--ui-border)',
+                            borderRadius: 12,
+                            padding: `${rem(8)} ${rem(14)}`,
                           }}
                         >
                           <Group spacing={8}>
-                            <IconGlobe size={14} color="#868e96" />
+                            <IconGlobe size={14} color="var(--ui-muted)" />
                             <Text size="sm" weight={500}>
                               @{d}
                             </Text>
@@ -619,6 +715,7 @@ function SettingsPage() {
                             size="sm"
                             color="red"
                             variant="subtle"
+                            aria-label={`Remove ${d}`}
                             onClick={() => removeDomain(d)}
                           >
                             <IconX size={14} />
@@ -630,11 +727,15 @@ function SettingsPage() {
                 </Box>
 
                 <Box className={classes.section}>
-                  <Text className={classes.sectionTitle}>Session</Text>
+                  <Text component="h3" className={classes.subTitle}>
+                    Session
+                  </Text>
                   <Text className={classes.sectionDesc}>
                     Control how long authenticated sessions remain valid.
                   </Text>
                   <FieldRow
+                    stacked
+                    maxWidth={300}
                     label="Session timeout"
                     hint="Minutes of inactivity before a trainee is logged out. (1440 = 24 hrs)"
                   >
@@ -660,21 +761,23 @@ function SettingsPage() {
             {/* ── Danger Zone ────────────────────────────────── */}
             {active === 'danger' && (
               <Box className={classes.section}>
-                <Text className={classes.sectionTitle} sx={{ color: '#c92a2a !important' }}>
+                <Text
+                  component="h2"
+                  className={classes.sectionTitle}
+                  sx={{ color: '#c2132a !important' }}
+                >
                   Danger Zone
                 </Text>
                 <Text className={classes.sectionDesc}>
                   These actions are irreversible. Proceed with caution.
                 </Text>
 
-                <Stack spacing="md" mt="md">
+                <Stack spacing={0}>
                   <Box className={classes.dangerZone}>
                     <Group position="apart" noWrap>
                       <Box>
-                        <Text size="sm" weight={600} color="red.8">
-                          Purge email logs
-                        </Text>
-                        <Text size="xs" color="dimmed" mt={2}>
+                        <Text className={classes.fieldLabel}>Purge email logs</Text>
+                        <Text className={classes.fieldHint}>
                           Delete all email log records older than 30 days.
                         </Text>
                       </Box>
@@ -682,7 +785,7 @@ function SettingsPage() {
                         color="red"
                         variant="outline"
                         size="sm"
-                        leftIcon={<IconTrash size={14} />}
+                        sx={{ borderColor: '#f7c4cb' }}
                         loading={purging}
                         onClick={purgeEmailLogs}
                       >
@@ -694,10 +797,8 @@ function SettingsPage() {
                   <Box className={classes.dangerZone}>
                     <Group position="apart" noWrap>
                       <Box>
-                        <Text size="sm" weight={600} color="red.8">
-                          Enable maintenance mode
-                        </Text>
-                        <Text size="xs" color="dimmed" mt={2}>
+                        <Text className={classes.fieldLabel}>Enable maintenance mode</Text>
+                        <Text className={classes.fieldHint}>
                           Block all trainee access immediately.
                         </Text>
                       </Box>
@@ -708,6 +809,7 @@ function SettingsPage() {
                           mutation.mutate({ ...form, maintenanceMode: e.currentTarget.checked });
                         }}
                         color="red"
+                        aria-label="Enable maintenance mode immediately"
                       />
                     </Group>
                   </Box>
@@ -718,27 +820,23 @@ function SettingsPage() {
             {/* ── Email Accounts ─────────────────────────────── */}
             {active === 'accounts' && (
               <Box className={classes.section}>
-                <Group position="apart" mb="xs">
-                  <Box>
-                    <Text className={classes.sectionTitle}>Connected Email Accounts</Text>
+                <Group position="apart" mb="xs" align="flex-start">
+                  <Box sx={{ flex: '1 1 320px' }}>
+                    <Text component="h2" className={classes.sectionTitle}>
+                      Connected Email Accounts
+                    </Text>
                     <Text className={classes.sectionDesc}>
                       Google Workspace mailboxes used by the Email Centre. The default account is
                       used for sending and reading emails.
                     </Text>
                   </Box>
-                  <Button
-                    leftIcon={<IconPlus size={14} />}
-                    size="sm"
-                    onClick={() => setAddAccountOpen(true)}
-                  >
+                  <Button size="sm" onClick={() => setAddAccountOpen(true)}>
                     Add account
                   </Button>
                 </Group>
 
                 {accountsLoading ? (
-                  <Center py="md">
-                    <Loader size="sm" />
-                  </Center>
+                  <LoadingState label="Loading email accounts" rows={2} />
                 ) : accounts.length === 0 ? (
                   <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light">
                     No accounts connected yet. Add a Google Workspace account to enable the Email
@@ -749,41 +847,27 @@ function SettingsPage() {
                     {accounts.map((acct) => (
                       <Box
                         key={acct.id}
-                        sx={(t) => ({
-                          border: `1px solid ${
-                            acct.isDefault ? t.colors.blue[3] : t.colors.gray[2]
-                          }`,
-                          borderRadius: t.radius.md,
-                          padding: `${rem(14)} ${rem(16)}`,
-                          backgroundColor: acct.isDefault ? t.colors.blue[0] : 'white',
-                        })}
+                        className={classes.tile}
+                        sx={{
+                          borderColor: acct.isDefault ? 'var(--ui-navy-line)' : undefined,
+                        }}
                       >
                         <Group position="apart" noWrap>
                           <Group spacing="sm" noWrap>
-                            <ThemeIcon
-                              color={acct.isDefault ? 'blue' : 'gray'}
-                              variant="light"
-                              size="md"
-                              radius="xl"
-                            >
-                              <IconMail size={14} />
-                            </ThemeIcon>
                             <Box>
                               <Group spacing={6}>
-                                <Text size="sm" weight={600}>
+                                <Text size={15} weight={700}>
                                   {acct.label}
                                 </Text>
                                 {acct.isDefault && (
-                                  <Badge size="xs" color="blue" variant="filled">
+                                  <span className={ui.pill} data-tone="navy">
                                     Default
-                                  </Badge>
+                                  </span>
                                 )}
                               </Group>
-                              <Text size="xs" color="dimmed">
-                                {acct.email}
-                              </Text>
-                              <Text size="xs" color="dimmed">
-                                {acct.imapHost}:{acct.imapPort} · {acct.smtpHost}:{acct.smtpPort}
+                              <Text size={13} color="dimmed" mt={4}>
+                                {acct.email} · {acct.imapHost}:{acct.imapPort} · {acct.smtpHost}:
+                                {acct.smtpPort}
                               </Text>
                             </Box>
                           </Group>
@@ -792,8 +876,7 @@ function SettingsPage() {
                               <Tooltip label="Set as default">
                                 <Button
                                   size="xs"
-                                  variant="subtle"
-                                  color="blue"
+                                  variant="default"
                                   onClick={() => setDefaultMutation.mutate(acct.id)}
                                 >
                                   Set default
@@ -803,8 +886,11 @@ function SettingsPage() {
                             <Tooltip label="Remove account">
                               <ActionIcon
                                 color="red"
-                                variant="subtle"
-                                size="sm"
+                                variant="default"
+                                radius="xl"
+                                size="lg"
+                                aria-label="Remove account"
+                                sx={{ color: '#c2132a' }}
                                 onClick={() => deleteAccountMutation.mutate(acct.id)}
                               >
                                 <IconTrash size={14} />
@@ -817,8 +903,8 @@ function SettingsPage() {
                   </Stack>
                 )}
 
-                <Alert icon={<IconInfoCircle size={16} />} color="gray" variant="light" mt="xl">
-                  <Text size="xs">
+                <Alert color="blue" variant="light" mt="lg" className={classes.setupNote}>
+                  <Text size={14.5}>
                     <strong>Setup required:</strong> In Gmail → Settings → Forwarding and POP/IMAP →
                     enable IMAP. Then generate an App Password at{' '}
                     <strong>myaccount.google.com/security</strong> (requires 2-Step Verification).
@@ -826,16 +912,16 @@ function SettingsPage() {
                 </Alert>
               </Box>
             )}
-          </Paper>
-        </Group>
+          </Box>
+        </div>
       </Box>
 
       {/* ── Add Account Modal ─────────────────────────────────── */}
       <Modal
         opened={addAccountOpen}
         onClose={() => setAddAccountOpen(false)}
-        title={<Text weight={600}>Connect Google Workspace Account</Text>}
-        size="md"
+        title="Connect Google Workspace Account"
+        size={640}
       >
         <Stack spacing="sm">
           <TextInput
@@ -860,17 +946,16 @@ function SettingsPage() {
             onChange={(e) => setAcctPassword(e.currentTarget.value)}
             required
           />
-          <Switch
+          <Checkbox
             label="Set as default account"
             checked={acctDefault}
             onChange={(e) => setAcctDefault(e.currentTarget.checked)}
           />
           <Group position="right" mt="sm">
-            <Button variant="subtle" onClick={() => setAddAccountOpen(false)}>
+            <Button variant="default" onClick={() => setAddAccountOpen(false)}>
               Cancel
             </Button>
             <Button
-              leftIcon={<IconCircleCheck size={15} />}
               loading={addAccountMutation.isPending}
               onClick={() => {
                 if (!acctLabel || !acctEmail || !acctPassword) {

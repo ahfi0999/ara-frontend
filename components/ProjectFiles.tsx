@@ -1,5 +1,5 @@
-import { Stack, Title, List, Alert, Group, Anchor, Text, Button } from '@mantine/core';
-import { IconMoodEmpty } from '@tabler/icons-react';
+import { Button } from '@mantine/core';
+import styles from './admin/courses/Courses.module.css';
 import DownloadFileLink from './DownloadFileLink';
 import { Attachment } from '../types/utils';
 import useDeleteAttachment from '../hooks/useDeleteAttachment';
@@ -14,38 +14,31 @@ type ProjectFilesProps = {
 function ProjectFiles(props: ProjectFilesProps) {
   const deleteMutation = useDeleteAttachment();
   if (props.projectFiles.length === 0) {
-    return (
-      <Alert icon={<IconMoodEmpty />}>
-        {props.emptyMessage || 'There are no project files for this training program.'}
-      </Alert>
-    );
+    return <p className={styles.muted}>{props.emptyMessage || 'There are no project files for this training program.'}</p>;
   }
 
   return (
-    <List withPadding spacing="md">
+    <ul className={styles.fileList}>
       {props.projectFiles.map((project) => (
-        <List.Item key={project.id}>
-          <Stack spacing={2}>
+        <li key={project.id} className={styles.fileItem}>
+          <div>
             <DownloadFileLink title={project.title} link={project.file} />
-            <Text color="gray">{project.description || 'No description'}</Text>
-            {props.permissions.includes('write:project_files') ? (
-              <Group>
-                <Button
-                  onClick={() => deleteMutation.mutate(project.id)}
-                  loading={deleteMutation.isPending}
-                  variant="light"
-                  size="xs"
-                  color="red"
-                  mt="sm"
-                >
-                  Delete
-                </Button>
-              </Group>
-            ) : null}
-          </Stack>
-        </List.Item>
+            <span className={styles.fileDesc}>{project.description || 'No description'}</span>
+          </div>
+          {props.permissions.includes('write:project_files') ? (
+            <Button
+              onClick={() => deleteMutation.mutate(project.id)}
+              loading={deleteMutation.isPending}
+              variant="subtle"
+              radius="xl"
+              className={`${styles.ghost} ${styles.dangerText}`}
+            >
+              Delete
+            </Button>
+          ) : null}
+        </li>
       ))}
-    </List>
+    </ul>
   );
 }
 export default ProjectFiles;

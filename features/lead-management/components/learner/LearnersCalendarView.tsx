@@ -78,7 +78,7 @@ export function LearnersCalendarView({ rows, advisorFilter }: { rows: LearnerSum
           </div>
           <NavButton label="Next month" onClick={() => step(1)}>›</NavButton>
         </div>
-        <div className="mono-cap text-[9.5px] tracking-[.1em] text-hint">Learners joined · by date</div>
+        <div className="mono-cap text-[9.5px] tracking-[.1em] text-hint">Trainees joined · by date</div>
         <div className="flex-1" />
         <button
           type="button"
@@ -126,7 +126,7 @@ export function LearnersCalendarView({ rows, advisorFilter }: { rows: LearnerSum
               </div>
               <div className="flex flex-col gap-1">
                 {shown.map((ev) => {
-                  const who = ev.learner.name.trim().split(/\s+/)[0] || "Learner";
+                  const who = ev.learner.name.trim().split(/\s+/)[0] || "Trainee";
                   return (
                     <button
                       key={ev.id}

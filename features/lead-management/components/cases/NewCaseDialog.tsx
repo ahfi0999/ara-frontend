@@ -172,7 +172,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
               {([
                 { k: "external", label: "External (new contact)" },
                 { k: "lead", label: "Existing lead" },
-                { k: "learner", label: "Existing learner" },
+                { k: "learner", label: "Existing trainee" },
               ] as const).map((opt) => (
                 <button
                   key={opt.k}
@@ -193,13 +193,13 @@ function Dialog({ onClose }: { onClose: () => void }) {
 
           {/* Linked learner picker (only for learner kind) */}
           {showPartyPicker && (
-            <Field label="Pick a learner">
+            <Field label="Pick a trainee">
               <select
                 className={inputCls}
                 value={partyId}
                 onChange={(e) => setPartyId(e.target.value)}
               >
-                <option value="">— select learner —</option>
+                <option value="">— select trainee —</option>
                 {learnerOptions.map((l) => (
                   <option key={l.partyId} value={l.partyId}>
                     {l.name}{l.email ? ` · ${l.email}` : ""}

@@ -40,7 +40,7 @@ export default async function AdminSlackIntegrationPage() {
             <p className="mt-2 max-w-[720px] text-[13.5px] text-mute">
               Two ways to push to Slack. <b className="text-ink">Automated rules</b> fire on
               events like "Lead created" or "Case closed". <b className="text-ink">Manual share targets</b>{" "}
-              power the "Share to Slack" button on lead, learner, and case record pages — choose
+              power the "Share to Slack" button on lead, trainee, and case record pages — choose
               the channel and which fields to include.
             </p>
           </div>

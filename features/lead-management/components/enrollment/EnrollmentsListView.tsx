@@ -47,7 +47,7 @@ interface ColumnDef {
 
 const COLUMNS: ColumnDef[] = [
   {
-    key: "learner", label: "Learner", width: "minmax(200px, 2.2fr)",
+    key: "learner", label: "Trainee", width: "minmax(200px, 2.2fr)",
     render: (e) => (
       <div className="flex min-w-0 items-center gap-3">
         <div className={cn("flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white", avatarGradClass[gradFor(e.name)])}>

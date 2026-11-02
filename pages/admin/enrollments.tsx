@@ -5,23 +5,10 @@ import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import { backendForPage } from '../../lib/backend';
 import AdminLayout from '../../layouts/admin-layout';
 import BulkEnrollment from '../../components/BulkEnrollment';
-import {
-  Box,
-  Title,
-  Text,
-  Group,
-  Button,
-  Select,
-  Paper,
-  Badge,
-  Modal,
-  Table,
-  Avatar,
-  createStyles,
-  rem,
-  Divider,
-} from '@mantine/core';
-import { IconUserPlus, IconBook2, IconUsers, IconChevronRight } from '@tabler/icons-react';
+import { Box, Text, Button, Select, Modal } from '@mantine/core';
+import { IconUserPlus, IconBook2 } from '@tabler/icons-react';
+import { EmptyState } from '../../components/ui/Patterns';
+import styles from '../../components/admin/People.module.css';
 
 type TrainingProgram = {
   id: number;
@@ -33,33 +20,7 @@ type Props = {
   trainingPrograms: TrainingProgram[];
 };
 
-const useStyles = createStyles((theme) => ({
-  trainingProgramRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[1]}`,
-    '&:last-child': { borderBottom: 'none' },
-    '&:hover': { backgroundColor: theme.colors.gray[0] },
-  },
-  card: {
-    backgroundColor: theme.white,
-    border: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    borderRadius: theme.radius.md,
-    overflow: 'hidden',
-  },
-  cardHeader: {
-    padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[2]}`,
-  },
-  modalSelect: {
-    marginBottom: theme.spacing.lg,
-  },
-}));
-
 export default function EnrollmentsPage({ trainingPrograms }: Props) {
-  const { classes } = useStyles();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTrainingProgramId, setSelectedTrainingProgramId] = useState<string | null>(null);
 
@@ -78,83 +39,56 @@ export default function EnrollmentsPage({ trainingPrograms }: Props) {
   }));
 
   return (
-    <AdminLayout>
-      {/* Page header */}
-      <Group position="apart" mb="xl">
-        <Box>
-          <Title order={3} weight={700}>
-            Enrollments
-          </Title>
-          <Text size="sm" color="dimmed" mt={4}>
-            Manage training program enrollments — add trainees to any training program.
-          </Text>
-        </Box>
+    <AdminLayout
+      title="Enrollments"
+      subtitle="Manage training program enrollments — add trainees to any training program."
+      actionButton={
         <Button leftIcon={<IconUserPlus size={16} />} onClick={() => openEnrollModal()}>
           Add Users
         </Button>
-      </Group>
-
-      {/* Courses list */}
-      <Box className={classes.card}>
-        <Box className={classes.cardHeader}>
-          <Group>
-            <IconBook2 size={18} color="#868e96" />
-            <Text weight={600} size="sm">
-              Training Programs ({trainingPrograms.length})
-            </Text>
-          </Group>
-        </Box>
+      }
+    >
+      <section className={styles.card} aria-labelledby="enrollment-programs-title">
+        <div className={styles.cardHead}>
+          <div>
+            <h2 id="enrollment-programs-title" className={styles.cardTitle}>
+              Training Programs <span className={styles.countPill}>{trainingPrograms.length}</span>
+            </h2>
+          </div>
+        </div>
 
         {trainingPrograms.length === 0 ? (
-          <Box p="xl" sx={{ textAlign: 'center' }}>
-            <Text color="dimmed" size="sm">
-              No training programs found.
-            </Text>
-          </Box>
+          <EmptyState title="No training programs found." />
         ) : (
-          trainingPrograms.map((trainingProgram) => (
-            <Box key={trainingProgram.id} className={classes.trainingProgramRow}>
-              <Group spacing="md">
-                <Box
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 8,
-                    backgroundColor: '#e3f2fd',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <IconBook2 size={20} color="#1976d2" stroke={1.8} />
-                </Box>
-                <Box>
-                  <Text size="sm" weight={600}>
-                    {trainingProgram.title}
-                  </Text>
-                  <Group spacing={4} mt={2}>
-                    <IconUsers size={12} color="#868e96" />
-                    <Text size={11} color="dimmed">
-                      {trainingProgram.enrolledCount} enrolled
-                    </Text>
-                  </Group>
-                </Box>
-              </Group>
-
-              <Button
-                size="xs"
-                variant="light"
-                color="blue"
-                leftIcon={<IconUserPlus size={13} />}
-                onClick={() => openEnrollModal(trainingProgram.id)}
+          <div className={styles.peopleList}>
+            {trainingPrograms.map((trainingProgram) => (
+              <article
+                key={trainingProgram.id}
+                className={`${styles.person} ${styles.personTrainer}`}
+                style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}
               >
-                Add Users
-              </Button>
-            </Box>
-          ))
+                <span className={styles.iconCircle} aria-hidden="true">
+                  <IconBook2 size={22} stroke={1.8} />
+                </span>
+                <div className={styles.personMain}>
+                  <div className={styles.personName}>{trainingProgram.title}</div>
+                  <div className={styles.personEmail}>{trainingProgram.enrolledCount} enrolled</div>
+                </div>
+                <div className={styles.personActions}>
+                  <Button
+                    size="sm"
+                    variant="default"
+                    leftIcon={<IconUserPlus size={14} />}
+                    onClick={() => openEnrollModal(trainingProgram.id)}
+                  >
+                    Add Users
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
         )}
-      </Box>
+      </section>
 
       {/* Enroll modal */}
       <Modal
@@ -163,12 +97,7 @@ export default function EnrollmentsPage({ trainingPrograms }: Props) {
           setModalOpen(false);
           setSelectedTrainingProgramId(null);
         }}
-        title={
-          <Group spacing="xs">
-            <IconUserPlus size={18} color="#1971c2" />
-            <Text weight={600}>Enroll Users</Text>
-          </Group>
-        }
+        title="Enroll Users"
         size="lg"
         centered
       >
@@ -179,23 +108,16 @@ export default function EnrollmentsPage({ trainingPrograms }: Props) {
           value={selectedTrainingProgramId}
           onChange={setSelectedTrainingProgramId}
           searchable
-          className={classes.modalSelect}
+          mb="lg"
           icon={<IconBook2 size={14} />}
         />
 
         {selectedTrainingProgram && (
-          <Box
-            sx={{
-              padding: '8px 12px',
-              backgroundColor: '#e3f2fd',
-              borderRadius: 8,
-              marginBottom: 16,
-            }}
-          >
-            <Text size="sm" weight={500} color="blue">
+          <Box className={styles.metric} mb="md">
+            <Text size="sm" weight={600} sx={{ color: 'var(--ui-primary)' }}>
               Enrolling into: {selectedTrainingProgram.title}
             </Text>
-            <Text size={11} color="dimmed">
+            <Text size="xs" color="dimmed">
               {selectedTrainingProgram.enrolledCount} trainees already enrolled
             </Text>
           </Box>
@@ -217,7 +139,9 @@ export const getServerSideProps = withPageAuthRequired({
   getServerSideProps: async (context: GetServerSidePropsContext) => {
     await checkAuthorizationForPage(context, 'admin:dashboards');
 
-    const trainingPrograms = await backendForPage<{ id: number; title: string; enrolledCount: number }[]>(context, '/api/lms/training-programs/batch-management');
+    const trainingPrograms = await backendForPage<
+      { id: number; title: string; enrolledCount: number }[]
+    >(context, '/api/lms/training-programs/batch-management');
 
     return {
       props: {

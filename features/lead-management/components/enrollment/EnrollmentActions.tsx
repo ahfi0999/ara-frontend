@@ -55,7 +55,7 @@ export function EnrollmentActions({
       <div className="border-b border-rule p-5">
         <div className="mono-cap text-[10px] font-semibold tracking-[.14em] text-brand-violet">Conversion</div>
         <p className="mt-0.5 text-[13px] text-mute">
-          Verify payment, then convert this enrolment into a learner.
+          Verify payment, then convert this enrolment into a trainee.
         </p>
       </div>
 
@@ -91,10 +91,10 @@ export function EnrollmentActions({
         {/* Convert to learner */}
         <div className="flex items-center justify-between gap-4 border-t border-dashed border-rule pt-4">
           <div className="min-w-0">
-            <div className="text-[13.5px] font-semibold tracking-[-.005em]">Convert to Learner</div>
+            <div className="text-[13.5px] font-semibold tracking-[-.005em]">Convert to Trainee</div>
             <div className="mt-0.5 text-[12px] text-mute">
               {isLearner
-                ? "Already converted to a learner."
+                ? "Already converted to a trainee."
                 : verified
                   ? "Payment verified — ready to convert."
                   : "Verify payment first to unlock conversion."}
@@ -103,18 +103,18 @@ export function EnrollmentActions({
           {isLearner ? (
             <Link href={`/learners/${partyId}`} className="btn-grad">
               <Icon name="graduation-cap" size={14} strokeWidth={2} />
-              Open learner
+              Open trainee
             </Link>
           ) : (
             <button
               type="button"
               onClick={convert}
               disabled={!verified || busy !== null}
-              title={verified ? "Convert to learner" : "Verify payment before converting"}
+              title={verified ? "Convert to trainee" : "Verify payment before converting"}
               className={cn("btn-grad", (!verified || busy !== null) && "disabled:opacity-50")}
             >
               <Icon name="graduation-cap" size={14} strokeWidth={2} />
-              {busy === "convert" ? "Converting…" : "Convert to Learner"}
+              {busy === "convert" ? "Converting…" : "Convert to Trainee"}
             </button>
           )}
         </div>

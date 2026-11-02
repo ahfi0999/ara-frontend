@@ -106,9 +106,9 @@ export function Icon({ name, size = 16, strokeWidth = 1.7, className, ...rest }:
         <svg {...props}>
           <defs>
             <linearGradient id="burst-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#007CB5" />
-              <stop offset=".5" stopColor="#008BC7" />
-              <stop offset="1" stopColor="#00AEEF" />
+              <stop stopColor="#011a6e" />
+              <stop offset=".5" stopColor="#2f46ab" />
+              <stop offset="1" stopColor="#2f46ab" />
             </linearGradient>
           </defs>
           <g stroke="url(#burst-bg)" strokeWidth="2.4">

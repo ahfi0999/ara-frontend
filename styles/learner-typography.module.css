@@ -1,0 +1,7 @@
+/* Learner and trainer pages use the same title size as the new design
+   (from fiona-system.css); only the subtitle is a touch tighter. */
+.shell :global(.ui-page-header p) {
+  font-size: 16.5px;
+  line-height: 1.5;
+  margin-top: 10px;
+}

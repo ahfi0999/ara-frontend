@@ -1,7 +1,6 @@
 import {
   Accordion,
   List,
-  Loader,
   Stack,
   Text,
   ThemeIcon,
@@ -28,7 +27,8 @@ const useStyles = createStyles((theme) => ({
   listItem: {
     padding: theme.spacing.md,
     borderTop: `1px solid ${theme.colors.gray[4]}`,
-    paddingLeft: '3em',
+    paddingLeft: theme.spacing.md,
+    minWidth: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -38,6 +38,9 @@ const useStyles = createStyles((theme) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing.sm,
+    width: '100%',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
   },
 }));
 
@@ -95,6 +98,7 @@ function TrainingProgramSyllabus(props: TrainingProgramSyllabusProps) {
                                 }
                                 props.toggleTopic(topic);
                               }}
+                              aria-pressed={isActive}
                               className={classes.listItemInner}
                             >
                               <Text
@@ -105,7 +109,7 @@ function TrainingProgramSyllabus(props: TrainingProgramSyllabusProps) {
                               </Text>
                               {isActive ? (
                                 <ThemeIcon variant="light" size="sm">
-                                  <Loader size="sm" variant="bars" />
+                                  <IconPlayerPlayFilled size={14} aria-label="Selected lesson" />
                                 </ThemeIcon>
                               ) : null}
                             </UnstyledButton>

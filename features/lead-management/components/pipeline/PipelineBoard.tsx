@@ -78,22 +78,22 @@ const colDot: Record<LeadRating, string> = {
 };
 
 const colHex: Record<LeadRating, string> = {
-  "new lead": "#007CB5",
-  attempted:  "#008BC7",
+  "new lead": "#011a6e",
+  attempted:  "#2f46ab",
   cold:       "#8899AB",
   lukewarm:   "#E7B15E",
   warm:       "#E08A1E",
-  hot:        "#00AEEF",
-  superhot:   "#00AEEF",
+  hot:        "#2f46ab",
+  superhot:   "#2f46ab",
   enrolled:   "#2E9E6A",
 };
 
 // Stable palette for non-rating axes — picked deterministically from the
 // bucket name so the same advisor / program always gets the same color.
 const PALETTE = [
-  { dot: "bg-brand-violet",  hex: "#008BC7" },
-  { dot: "bg-brand-magenta", hex: "#00AEEF" },
-  { dot: "bg-brand-blue",    hex: "#007CB5" },
+  { dot: "bg-brand-violet",  hex: "#2f46ab" },
+  { dot: "bg-brand-magenta", hex: "#2f46ab" },
+  { dot: "bg-brand-blue",    hex: "#011a6e" },
   { dot: "bg-state-ok",      hex: "#2E9E6A" },
   { dot: "bg-state-amber",   hex: "#E08A1E" },
   { dot: "bg-mute",          hex: "#8899AB" },

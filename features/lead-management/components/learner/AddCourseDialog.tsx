@@ -139,7 +139,7 @@ function Dialog({
           <div>
             <h2 className="font-serif text-[26px] font-normal leading-tight tracking-[-.01em]">Add courses</h2>
             <p className="mt-1 text-[13px] leading-[1.5] text-mute">
-              Pick one or more courses this learner will take. Batches (morning, evening, etc.) are assigned per-course after this.
+              Pick one or more courses this trainee will take. Batches (morning, evening, etc.) are assigned per-course after this.
             </p>
           </div>
           <button onClick={onClose} className="text-mute hover:text-ink">
@@ -162,7 +162,7 @@ function Dialog({
           {courses === null && <div className="text-[13px] text-mute">Loading courses…</div>}
           {courses !== null && courses.length === 0 && (
             <div className="rounded-lg border border-state-amber/30 bg-state-amber/10 p-3 text-[12.5px] text-state-amber">
-              All active courses are already assigned to this learner.
+              All active courses are already assigned to this trainee.
             </div>
           )}
 

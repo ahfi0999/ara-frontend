@@ -1,0 +1,54 @@
+/* A picture file field drawn as the design's dashed drop zone ("Choose a picture / PNG or JPG"). */
+.drop.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  height: auto;
+  padding: 22px;
+  border: 2px dashed var(--ui-border);
+  border-radius: 18px;
+  background: var(--ui-canvas);
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.drop.drop:hover {
+  border-color: var(--ui-primary);
+  background: var(--ui-primary-soft);
+}
+.drop::after {
+  content: 'PNG or JPG';
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+.drop.drop > span,
+.drop :global(.mantine-Input-placeholder) {
+  color: var(--ui-text);
+  font-weight: 700;
+}
+/* Any file: no "PNG or JPG" hint. */
+.plain::after {
+  content: none;
+}
+/* Large drop zone with a picture icon in a circle (new course form). */
+.large.large {
+  min-height: 185px;
+  padding: 34px;
+  gap: 10px;
+}
+.large::before {
+  content: '';
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-border);
+  background: #ffffff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23011a6e' stroke-width='1.8'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E")
+    no-repeat center / 22px;
+}

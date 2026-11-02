@@ -1,0 +1,50 @@
+/* Row/card "more actions" menu as in the approved design (.popover.kebab-menu .menu-list). */
+.dropdown.dropdown {
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: #ffffff;
+  backdrop-filter: none;
+  box-shadow: 0 24px 60px rgba(1, 26, 110, 0.18);
+}
+.item.item {
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ui-text-2);
+}
+.item.item[data-hovered] {
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+}
+.item.item[data-danger] {
+  color: #c2132a;
+}
+.item.item[data-danger][data-hovered] {
+  background: var(--ui-signal-soft, #ffe9ec);
+  color: #c2132a;
+}
+.divider.divider {
+  margin: 6px 0;
+  border-top-color: var(--ui-border);
+}
+.danger.danger {
+  color: #c2132a;
+}
+.danger.danger[data-hovered] {
+  background: var(--ui-signal-soft);
+  color: #c2132a;
+}
+/* Dialog title with a muted line underneath (design .modal-head p). */
+.titleSub {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}

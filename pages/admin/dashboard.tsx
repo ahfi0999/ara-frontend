@@ -29,11 +29,14 @@ import {
 import AdminLayout from '../../layouts/admin-layout';
 import { backendForPage } from '../../lib/backend';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
+import DashboardOverview from '../../components/admin/DashboardOverview';
+import type { DashboardOverview as Overview } from '../../types/backend';
 import type { DashboardStats, Trend, Activity, Breakdown } from '../../types/backend';
 
 
 type Props = {
   stats: DashboardStats;
+  overview: Overview;
   breakdown: Breakdown;
   monthly: { label: string; count: number }[];
   activity: Activity[];
@@ -89,6 +92,7 @@ function initials(name: string | null, email: string | null) {
 
 export default function AdminDashboardPage({
   stats,
+  overview,
   breakdown,
   monthly,
   activity,
@@ -114,135 +118,7 @@ export default function AdminDashboardPage({
       }
     >
       <Stack spacing="xl">
-        {/* Top 4 KPI Metric Stat Cards */}
-        <SimpleGrid
-          cols={4}
-          breakpoints={[
-            { maxWidth: 'lg', cols: 2 },
-            { maxWidth: 'xs', cols: 1 },
-          ]}
-        >
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600} sx={{ textTransform: 'uppercase' }}>
-                  Total Trainees
-                </Text>
-                <Text size="xl" weight={800} color="slate.9" sx={{ fontSize: '1.75rem' }}>
-                  {stats.totalTrainees.toLocaleString()}
-                </Text>
-                <TrendLine trend={stats.trends.totalTrainees} label="vs last month" />
-              </Stack>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: '#EDF8FE',
-                  color: '#007CB5',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <IconUsers size={24} />
-              </Box>
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600} sx={{ textTransform: 'uppercase' }}>
-                  Active Trainees
-                </Text>
-                <Text size="xl" weight={800} color="slate.9" sx={{ fontSize: '1.75rem' }}>
-                  {stats.activeTrainees.toLocaleString()}
-                </Text>
-                <TrendLine trend={stats.trends.activeTrainees} label="vs prior 30 days" />
-              </Stack>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: '#ECFDF5',
-                  color: '#059669',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <IconTrendingUp size={24} />
-              </Box>
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600} sx={{ textTransform: 'uppercase' }}>
-                  Published Training Programs
-                </Text>
-                <Text size="xl" weight={800} color="slate.9" sx={{ fontSize: '1.75rem' }}>
-                  {stats.totalTrainingPrograms.toLocaleString()}
-                </Text>
-                <Group spacing={4} mt={4}>
-                  <Text size="xs" color="dimmed">
-                    {draftTrainingPrograms} archived
-                  </Text>
-                </Group>
-              </Stack>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: '#F3E8FF',
-                  color: '#9333EA',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <IconBooks size={24} />
-              </Box>
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600} sx={{ textTransform: 'uppercase' }}>
-                  Completion Rate
-                </Text>
-                <Text size="xl" weight={800} color="slate.9" sx={{ fontSize: '1.75rem' }}>
-                  {breakdown.completionRate !== null ? `${breakdown.completionRate}%` : '—'}
-                </Text>
-                <Group spacing={4} mt={4}>
-                  <Text size="xs" color="dimmed">
-                    {breakdown.completed.count.toLocaleString()} of{' '}
-                    {breakdown.total.toLocaleString()} enrollments
-                  </Text>
-                </Group>
-              </Stack>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: '#FEF3C7',
-                  color: '#D97706',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <IconAward size={24} />
-              </Box>
-            </Group>
-          </Paper>
-        </SimpleGrid>
+        <DashboardOverview data={overview} />
 
         {/* Charts Section */}
         <Grid gutter="xl">
@@ -250,7 +126,7 @@ export default function AdminDashboardPage({
             <Paper p="xl" radius="md" withBorder className="fiona-card">
               <Group position="apart" mb="lg">
                 <Box>
-                  <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+                  <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                     Monthly Enrollment Growth
                   </Title>
                   <Text size="xs" color="dimmed">
@@ -282,7 +158,7 @@ export default function AdminDashboardPage({
                         width: '100%',
                         height: `${(m.count / peak) * 100}%`,
                         minHeight: m.count > 0 ? 4 : 0,
-                        backgroundColor: idx === monthly.length - 1 ? '#007CB5' : '#BBE7FA',
+                        backgroundColor: idx === monthly.length - 1 ? '#011a6e' : '#BBE7FA',
                         borderRadius: '6px 6px 0 0',
                         transition: 'height 0.3s ease',
                       }}
@@ -298,7 +174,7 @@ export default function AdminDashboardPage({
 
           <Grid.Col span={12} lg={4}>
             <Paper p="xl" radius="md" withBorder className="fiona-card" sx={{ height: '100%' }}>
-              <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+              <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "var(--ui-display)" }}>
                 Training Status Distribution
               </Title>
               <Text size="xs" color="dimmed" mb="lg">
@@ -341,7 +217,7 @@ export default function AdminDashboardPage({
         <Paper p="xl" radius="md" withBorder className="fiona-card">
           <Group position="apart" mb="md">
             <Box>
-              <Title order={3} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
+              <Title order={3} color="slate.9" sx={{ fontFamily: "var(--ui-display)" }}>
                 Recent Trainee Activity
               </Title>
               <Text size="xs" color="dimmed">

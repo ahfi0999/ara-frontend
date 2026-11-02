@@ -27,15 +27,15 @@ function istDayStart(d: Date): number { return Date.parse(istDayFmt.format(d)); 
 
 const STATUS_META: Record<string, { label: string; hex: string }> = {
   "In batch": { label: "In batch", hex: "#2E9E6A" },
-  "Assigned": { label: "Assigned", hex: "#007CB5" },
+  "Assigned": { label: "Assigned", hex: "#011a6e" },
   "Enrolled": { label: "Enrolled", hex: "#8899AB" },
 };
 const STATUS_ORDER = ["In batch", "Assigned", "Enrolled"];
-const STACK_PALETTE = ["#008BC7", "#00AEEF", "#007CB5", "#2E9E6A", "#E08A1E", "#8899AB"];
+const STACK_PALETTE = ["#2f46ab", "#2f46ab", "#011a6e", "#2E9E6A", "#E08A1E", "#8899AB"];
 
 const PLACEMENT_META: Record<string, { label: string; hex: string }> = {
   placed:      { label: "Placed",       hex: "#2E9E6A" },
-  in_progress: { label: "In progress",  hex: "#007CB5" },
+  in_progress: { label: "In progress",  hex: "#011a6e" },
   not_started: { label: "Not started",  hex: "#8899AB" },
   deferred:    { label: "Deferred",     hex: "#E08A1E" },
 };
@@ -106,7 +106,7 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
   if (scoped.length === 0) {
     return (
       <div className="rounded-[14px] border border-rule bg-paper p-12 text-center text-[13px] text-mute">
-        No learners match the current filter.
+        No trainees match the current filter.
       </div>
     );
   }
@@ -123,7 +123,7 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {/* 1 — Learners by stack */}
-      <Card title="Learners by stack" subtitle="HEADCOUNT · BY STACK">
+      <Card title="Trainees by stack" subtitle="HEADCOUNT · BY STACK">
         <div className="flex flex-col gap-2">
           {byStack.map((d) => {
             const pct = (d.count / maxStack) * 100;
@@ -145,7 +145,7 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
       </Card>
 
       {/* 2 — Status breakdown */}
-      <Card title="Status breakdown" subtitle="LEARNERS · BY BOARD STATUS">
+      <Card title="Status breakdown" subtitle="TRAINEES · BY BOARD STATUS">
         <div className="flex items-center gap-6">
           <div className="relative h-[140px] w-[140px] flex-shrink-0">
             <svg viewBox="0 0 140 140" className="h-full w-full">
@@ -180,13 +180,13 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
       </Card>
 
       {/* 3 — Placement breakdown (degrades when all null) */}
-      <Card title="Placement breakdown" subtitle="LEARNERS · BY PLACEMENT STATUS">
+      <Card title="Placement breakdown" subtitle="TRAINEES · BY PLACEMENT STATUS">
         {placementTotal === 0 ? (
           <div className="flex h-[180px] flex-col items-center justify-center gap-2 text-center">
             <Icon name="info" size={22} strokeWidth={1.8} className="text-hint" />
             <div className="text-[13px] font-semibold text-ink2">Not available yet</div>
             <div className="max-w-[280px] text-[11.5px] text-mute">
-              No learner has a placement status recorded yet. This chart lights up as the learner profile’s placement field is filled in.
+              No trainee has a placement status recorded yet. This chart lights up as the trainee profile’s placement field is filled in.
             </div>
           </div>
         ) : (
@@ -212,15 +212,15 @@ export function LearnersChartView({ rows, range }: { rows: LearnerSummary[]; ran
       </Card>
 
       {/* 4 — Batches per learner */}
-      <Card title="Batches per learner" subtitle="LEARNERS · BY ACTIVE BATCH COUNT">
+      <Card title="Batches per trainee" subtitle="TRAINEES · BY ACTIVE BATCH COUNT">
         <div className="flex h-[180px] items-end gap-4 border-b border-rule">
           {batchBuckets.map((b) => (
             <div key={b.label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
               <div className="font-mono text-[10px] text-mute">{b.count}</div>
               <div
                 className="w-full rounded-t-[4px]"
-                style={{ height: `${Math.max(4, (b.count / maxBatch) * 140)}px`, background: "linear-gradient(180deg,#008BC7,#008BC7cc)", opacity: b.count === 0 ? 0.25 : 1 }}
-                title={`${b.count} learner${b.count === 1 ? "" : "s"}`}
+                style={{ height: `${Math.max(4, (b.count / maxBatch) * 140)}px`, background: "linear-gradient(180deg,#2f46ab,#2f46abcc)", opacity: b.count === 0 ? 0.25 : 1 }}
+                title={`${b.count} trainee${b.count === 1 ? "" : "s"}`}
               />
             </div>
           ))}

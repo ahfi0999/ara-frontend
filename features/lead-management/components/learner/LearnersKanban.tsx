@@ -38,9 +38,9 @@ const STATUS_CLS: Record<string, string> = {
 };
 
 const PALETTE = [
-  { dot: "bg-brand-violet",  hex: "#008BC7" },
-  { dot: "bg-brand-magenta", hex: "#00AEEF" },
-  { dot: "bg-brand-blue",    hex: "#007CB5" },
+  { dot: "bg-brand-violet",  hex: "#2f46ab" },
+  { dot: "bg-brand-magenta", hex: "#2f46ab" },
+  { dot: "bg-brand-blue",    hex: "#011a6e" },
   { dot: "bg-state-ok",      hex: "#2E9E6A" },
   { dot: "bg-state-amber",   hex: "#E08A1E" },
   { dot: "bg-mute",          hex: "#8899AB" },
@@ -76,7 +76,7 @@ export function LearnersKanban({ rows, groupBy }: { rows: LearnerSummary[]; grou
   if (keys.length === 0) {
     return (
       <div className="rounded-2xl border border-rule bg-paper p-12 text-center text-[13px] text-mute">
-        No learners match the current filter.
+        No trainees match the current filter.
       </div>
     );
   }
@@ -98,7 +98,7 @@ export function LearnersKanban({ rows, groupBy }: { rows: LearnerSummary[]; grou
               <span className="rounded-full border border-rule bg-warm2 px-2 py-0.5 font-mono text-[10px] font-semibold text-mute">
                 {colRows.length}
               </span>
-              <span className="ml-auto font-mono text-[10px] tracking-[.04em] text-mute" title="Learners in an active batch">
+              <span className="ml-auto font-mono text-[10px] tracking-[.04em] text-mute" title="Trainees in an active batch">
                 {inBatch} in batch
               </span>
             </div>

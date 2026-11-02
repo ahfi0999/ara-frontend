@@ -1,0 +1,70 @@
+Console audit - 26 October 2026
+Workspace: codex-frotend / codex branch; localhost:3000
+No commit, push or deployment. Existing unrelated work preserved.
+
+FIXES
+1. Leads server session: await Next.js cookies and use the explicit Auth0 request API. Preserve admin permissions; expired sessions use the login route rather than attempting cookie mutation in a Server Component.
+2. Course module editor: stable keys on topic and attachment list fragments.
+3. Email Center: cancel mailbox requests when leaving the page; disable automatic retries of failed mailbox logins. Existing error/retry UI retained.
+4. Shared FileField now forwards its button ref for react-hook-form. Removed empty form-error debug logging from Create Course.
+5. Restarted only the codex frontend on port 3000 with explicit NODE_OPTIONS=--max-old-space-size=6144. Browser windows and the separate port 3001 frontend were left open.
+6. Enable Next.js webpackMemoryOptimizations after the local development server logged a memory-threshold restart. This reduces peak memory; it does not guarantee that a development server can never restart.
+
+VALIDATION
+TypeScript: npx tsc --noEmit passed.
+Authentication regression tests: 2 suites, 10 tests passed (beta-session.server and page-auth).
+Visible Chrome sessions retained: admin 9334, trainer 9335, learner 9336.
+Trainer and learner interaction checks: account menu, Notes/Video switching, resource link resolution; no recorded console warnings/errors.
+Admin Leads account menu and Add lead dialog: no recorded console warnings/errors.
+
+PAGE AUDIT
+ADMIN
+  /admin: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/batches: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/training-programs: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/analytics: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/lead-management/leads: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/crm: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/trainers: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/trainee-directory: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/email-center: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/templates: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/email-logs: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/slack: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/zoom: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/users-roles: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/settings: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/training-programs/7: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/batches?batchId=3: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/trainees/create-user: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /admin/trainers/create: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+TRAINER
+  /trainer: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /profile: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/7: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/8: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/9: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+LEARNER
+  /dashboard: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /my-training: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /profile: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/progress/7: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/7: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/8: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  /training-program/9: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+ADDITIONAL FRESH-LOAD CHECKS
+  admin /admin/training-programs/new: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  admin /admin/trainees/manage-user?email=qa.journey.learner.20261025%40example.com: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  admin /admin/lead-management/leads: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  learner /training-certificate-request: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+  learner /dashboard: HTTP 200; 0 console warnings/errors, 0 runtime errors, 0 HTTP errors
+
+REMAINING EXTERNAL ISSUE
+Email Center mailbox request returned HTTP 503: "Mailbox unavailable or credentials rejected". The page shows a connection error and Retry mailbox. Valid mailbox credentials/provider access are required. No account credentials were changed; no emails were sent.
+
+LIMITS
+This audit covers the listed routes and interactions using the existing authenticated admin, trainer and learner accounts. It is not proof of every data combination, every external integration or a production deployment. Expected navigation cancellations (ERR_ABORTED) are distinct from HTTP/application failures. Full lesson completion and certificate issuance were not repeated.
+
+TECHNICAL REFERENCES
+https://nextjs.org/docs/messages/sync-dynamic-apis
+https://nextjs.org/docs/app/guides/memory-usage

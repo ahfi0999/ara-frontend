@@ -44,9 +44,9 @@ const STATUS_CLS: Record<string, string> = {
 };
 
 const PALETTE = [
-  { dot: "bg-brand-violet",  hex: "#008BC7" },
-  { dot: "bg-brand-magenta", hex: "#00AEEF" },
-  { dot: "bg-brand-blue",    hex: "#007CB5" },
+  { dot: "bg-brand-violet",  hex: "#2f46ab" },
+  { dot: "bg-brand-magenta", hex: "#2f46ab" },
+  { dot: "bg-brand-blue",    hex: "#011a6e" },
   { dot: "bg-state-ok",      hex: "#2E9E6A" },
   { dot: "bg-state-amber",   hex: "#E08A1E" },
   { dot: "bg-mute",          hex: "#8899AB" },
@@ -108,7 +108,7 @@ export function BatchesKanban({ rows, groupBy }: { rows: BatchBoardRow[]; groupB
               <span className="rounded-full border border-rule bg-warm2 px-2 py-0.5 font-mono text-[10px] font-semibold text-mute">
                 {colRows.length}
               </span>
-              <span className="ml-auto font-mono text-[10px] tracking-[.04em] text-mute" title="Active learners in these batches">
+              <span className="ml-auto font-mono text-[10px] tracking-[.04em] text-mute" title="Active trainees in these batches">
                 {active} active
               </span>
             </div>
@@ -144,7 +144,7 @@ export function BatchesKanban({ rows, groupBy }: { rows: BatchBoardRow[]; groupB
 
                   <div className="mt-[11px] flex items-center gap-2 border-t border-dashed border-rule pt-2.5 text-[11.5px] text-ink2">
                     <span className="font-mono text-[10.5px] text-mute">
-                      {b.activeCount}{b.seats != null ? `/${b.seats}` : ""} learners
+                      {b.activeCount}{b.seats != null ? `/${b.seats}` : ""} trainees
                     </span>
                     {b.trainerName ? (
                       <span className="ml-auto flex items-center gap-1.5" title={b.trainerName}>

@@ -1,0 +1,6 @@
+/* Admin pages use the design's title size from fiona-system.css; only the
+   subtitle is tuned here. */
+.shell :global(.ui-page-header p) {
+  font-size: 16.5px;
+  line-height: 1.5;
+}
