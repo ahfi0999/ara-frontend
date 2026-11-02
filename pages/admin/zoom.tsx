@@ -25,7 +25,11 @@ import {
   IconCheck,
   IconCircleCheck,
   IconClock,
+  IconKey,
   IconLink,
+  IconPlayerPause,
+  IconPlus,
+  IconTrash,
 } from '@tabler/icons-react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -39,12 +43,24 @@ import http from '../../lib/http-client';
 import ZoomKeysDialog from '../../components/admin/zoom/ZoomKeysDialog';
 import ZoomRecordings from '../../components/admin/zoom/ZoomRecordings';
 
+type Account = {
+  id: string;
+  label: string;
+  zoomAccountId: string;
+  status: string;
+  method?: 'keys' | 'sign-in';
+  authorizedAt?: string | null;
+  classes?: number;
+  recordings?: number;
+  waiting?: number;
+  lastRecording?: string | null;
+};
 type Props = {
   configured: boolean;
   /** Server-to-Server accounts (own app keys) need no public callback. */
   keysReady?: boolean;
   webhookConfigured: boolean;
-  accounts: { id: string; label: string; zoomAccountId: string; status: string }[];
+  accounts: Account[];
   batches: { value: string; label: string }[];
   trainers: { value: string; label: string }[];
   sessions: {
@@ -80,6 +96,13 @@ const date = (value: string) =>
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+  });
+const day = (value: string) =>
+  new Date(value).toLocaleDateString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 const initials = (label: string) =>
   label
@@ -149,6 +172,15 @@ export default function ZoomPage({
   );
   const [setupOpen, setSetupOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [keysFor, setKeysFor] = useState<Account | null>(null);
+  const [confirm, setConfirm] = useState<{
+    account: Account;
+    action: 'deactivate' | 'remove';
+  } | null>(null);
+  const openKeys = (account: Account | null) => {
+    setKeysFor(account);
+    setKeysOpen(true);
+  };
   const [classOpen, setClassOpen] = useState(false);
   const [reviewEvent, setReviewEvent] = useState<Props['events'][number] | null>(null);
   const [matchId, setMatchId] = useState<string | null>(null);
@@ -251,18 +283,6 @@ export default function ZoomPage({
       await router.replace('/admin/zoom');
     });
   }
-  const connectButton = (
-    <Group spacing="sm">
-      {keysReady && (
-        <Button size="sm" onClick={() => setKeysOpen(true)}>
-          Add with app keys
-        </Button>
-      )}
-      <Button size="sm" variant={keysReady ? 'default' : 'filled'} loading={busy} onClick={connect}>
-        {configured ? 'Connect with Zoom sign-in' : 'Set up Zoom sign-in'}
-      </Button>
-    </Group>
-  );
   const addButton = (
     <Tooltip label="Connect a Zoom account first" disabled={connected.length > 0}>
       <span>
@@ -301,7 +321,7 @@ export default function ZoomPage({
             </Button>
           </Group>
         )}
-        {error && !classOpen && !reviewEvent && errorNotice}
+        {error && !classOpen && !reviewEvent && !confirm && errorNotice}
         {message && (
           <Alert color="green" withCloseButton onClose={() => setMessage('')}>
             {message}
@@ -370,72 +390,149 @@ export default function ZoomPage({
                   <h2 id="zoom-accounts-title" className={ui.cardTitle}>
                     Connected accounts
                   </h2>
-                  <p className={ui.cardSub}>Manage the Zoom accounts your trainers use.</p>
+                  <p className={ui.cardSub}>
+                    Every connected account is checked for new cloud recordings automatically.
+                  </p>
                 </div>
-                {accounts.length > 0 && connectButton}
+                {accounts.length > 0 && keysReady && (
+                  <Button leftIcon={<IconPlus size={16} />} onClick={() => openKeys(null)}>
+                    Add another account
+                  </Button>
+                )}
               </div>
+              {!keysReady && (
+                <Alert color="yellow" mb="md" title="Zoom is not switched on for this site yet">
+                  Secure key storage is missing on this server, so accounts can&apos;t be saved.
+                  It&apos;s a one-time server setting (ZOOM_TOKEN_ENCRYPTION_KEY).
+                </Alert>
+              )}
               {accounts.length === 0 ? (
                 <EmptyState
                   icon={IconBrandZoom}
                   title="Connect your first Zoom account"
-                  description="Each account can host classes for multiple batches. Add more accounts whenever your team grows."
-                  action={connectButton}
+                  description="Paste the app keys from the Zoom account that hosts your classes. Its cloud recordings will be copied to Vimeo and shared with the right batch automatically."
+                  action={
+                    <Button
+                      size="md"
+                      leftIcon={<IconPlus size={18} />}
+                      disabled={!keysReady}
+                      onClick={() => openKeys(null)}
+                    >
+                      Add Zoom account
+                    </Button>
+                  }
                 />
               ) : (
-                <Stack spacing="sm">
-                  {accounts.map((account) => (
-                    <div key={account.id} className={styles.row}>
-                      <Group noWrap spacing={14}>
-                        <Avatar radius="xl" size={40} color="blue">
-                          {initials(account.label)}
-                        </Avatar>
-                        <Box>
-                          <Text weight={700}>{account.label}</Text>
-                          <Text size="sm" color="dimmed">
-                            {sessions.filter((session) => session.accountId === account.id).length}{' '}
-                            classes in recent view
-                          </Text>
-                        </Box>
-                        <span
-                          className={ui.pill}
-                          data-tone={
-                            account.status === 'CONNECTED'
-                              ? 'green'
-                              : account.status === 'INACTIVE'
-                              ? undefined
-                              : 'amber'
-                          }
-                        >
-                          {statusLabel[account.status] || account.status}
-                        </span>
-                      </Group>
-                      <Group spacing="sm">
-                        {account.status === 'RECONNECT_REQUIRED' && (
-                          <Button variant="default" size="xs" onClick={connect} disabled={busy}>
-                            Reconnect
+                <div className={styles.accountGrid}>
+                  {accounts.map((account) => {
+                    const tone =
+                      account.status === 'CONNECTED'
+                        ? 'green'
+                        : account.status === 'INACTIVE'
+                        ? undefined
+                        : 'amber';
+                    return (
+                      <article key={account.id} className={styles.accountCard} data-status={account.status}>
+                        <Group noWrap spacing={14} align="flex-start">
+                          <Avatar radius="xl" size={46} color="blue">
+                            {initials(account.label)}
+                          </Avatar>
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Text weight={700} size="lg" lineClamp={1}>
+                              {account.label}
+                            </Text>
+                            <Group spacing={8} mt={4}>
+                              <span className={ui.pill} data-tone={tone}>
+                                {statusLabel[account.status] || account.status}
+                              </span>
+                              <span className={styles.method}>
+                                {account.method === 'keys' ? 'App keys' : 'Zoom sign-in'}
+                              </span>
+                            </Group>
+                          </Box>
+                        </Group>
+                        <dl className={styles.facts}>
+                          <div>
+                            <dt>Zoom account ID</dt>
+                            <dd>•••• {account.zoomAccountId.slice(-4)}</dd>
+                          </div>
+                          <div>
+                            <dt>Connected</dt>
+                            <dd>{account.authorizedAt ? day(account.authorizedAt) : '—'}</dd>
+                          </div>
+                          <div>
+                            <dt>Classes</dt>
+                            <dd>{account.classes ?? 0}</dd>
+                          </div>
+                          <div>
+                            <dt>Videos in Vimeo</dt>
+                            <dd>
+                              {account.recordings ?? 0}
+                              {account.waiting ? (
+                                <Text component="span" size="xs" color="orange" ml={6}>
+                                  {account.waiting} need a batch
+                                </Text>
+                              ) : null}
+                            </dd>
+                          </div>
+                          <div className={styles.factWide}>
+                            <dt>Latest recording</dt>
+                            <dd>{account.lastRecording ? `${date(account.lastRecording)} IST` : 'None yet'}</dd>
+                          </div>
+                        </dl>
+                        <Group spacing={8} className={styles.cardActions}>
+                          {account.method === 'keys' ? (
+                            <Button
+                              size="xs"
+                              variant={account.status === 'CONNECTED' ? 'default' : 'filled'}
+                              leftIcon={<IconKey size={14} />}
+                              disabled={busy || !keysReady}
+                              onClick={() => openKeys(account)}
+                            >
+                              {account.status === 'CONNECTED' ? 'Update keys' : 'Reconnect'}
+                            </Button>
+                          ) : (
+                            account.status !== 'CONNECTED' && (
+                              <Button size="xs" onClick={connect} disabled={busy}>
+                                Reconnect
+                              </Button>
+                            )
+                          )}
+                          {account.status === 'CONNECTED' && (
+                            <Button
+                              size="xs"
+                              variant="default"
+                              leftIcon={<IconPlayerPause size={14} />}
+                              disabled={busy}
+                              onClick={() => setConfirm({ account, action: 'deactivate' })}
+                            >
+                              Pause
+                            </Button>
+                          )}
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                            leftIcon={<IconTrash size={14} />}
+                            disabled={busy}
+                            onClick={() => setConfirm({ account, action: 'remove' })}
+                          >
+                            Remove
                           </Button>
-                        )}
-                        <Button
-                          size="xs"
-                          variant="subtle"
-                          color="red"
-                          disabled={busy || account.status === 'INACTIVE'}
-                          onClick={() =>
-                            run(async () => {
-                              await http.patch('/api/zoom/accounts', {
-                                id: account.id,
-                                action: 'deactivate',
-                              });
-                              await router.replace('/admin/zoom');
-                            })
-                          }
-                        >
-                          Deactivate
-                        </Button>
-                      </Group>
-                    </div>
-                  ))}
-                </Stack>
+                        </Group>
+                      </article>
+                    );
+                  })}
+                  {keysReady && (
+                    <button type="button" className={styles.addTile} onClick={() => openKeys(null)}>
+                      <span aria-hidden="true">
+                        <IconPlus size={22} />
+                      </span>
+                      <b>Add another account</b>
+                      <small>Another Zoom account that hosts classes</small>
+                    </button>
+                  )}
+                </div>
               )}
             </section>
           </Tabs.Panel>
@@ -578,11 +675,13 @@ export default function ZoomPage({
         </p>
         <ZoomKeysDialog
           opened={keysOpen}
+          existing={keysFor}
           onClose={() => setKeysOpen(false)}
           onConnected={() => {
             setKeysOpen(false);
-            setMessage('Zoom account connected.');
-            void router.replace('/admin/zoom');
+            setTab('accounts');
+            setMessage(keysFor ? 'Zoom keys updated.' : 'Zoom account connected.');
+            void router.replace(router.asPath);
           }}
         />
       </Stack>
@@ -593,19 +692,33 @@ export default function ZoomPage({
         size={640}
       >
         <Stack spacing="md">
-          <Text size={14} color="dimmed" mt={-8}>
-            Complete these connections before using Zoom with your training batches.
-          </Text>
           {[
             {
-              label: 'Zoom account authorization',
-              ready: configured,
-              description: 'Allows an administrator to connect Zoom accounts.',
+              label: 'Add accounts with app keys',
+              ready: keysReady,
+              state: keysReady ? 'Ready' : 'Not switched on',
+              description: keysReady
+                ? 'Paste a Zoom account’s Server-to-Server app keys. No password is shared.'
+                : 'This server is missing ZOOM_TOKEN_ENCRYPTION_KEY, so keys can’t be stored yet.',
             },
             {
-              label: 'Meeting updates',
+              label: 'Recordings to Vimeo',
+              ready: connected.length > 0,
+              state: connected.length ? 'Automatic' : 'Waiting for an account',
+              description:
+                'New cloud recordings are found, copied to Vimeo and shared with their batch automatically.',
+            },
+            {
+              label: 'Zoom sign-in (optional)',
+              ready: configured,
+              state: configured ? 'Available' : 'Not used',
+              description: 'An alternative to app keys. Not needed for recordings.',
+            },
+            {
+              label: 'Instant meeting updates (optional)',
               ready: webhookConfigured,
-              description: 'Receives class and recording updates from Zoom.',
+              state: webhookConfigured ? 'On' : 'Not used',
+              description: 'Zoom notifies the LMS the moment a class ends. Without it, the LMS checks on a schedule.',
             },
           ].map((item) => (
             <div key={item.label} className={styles.row}>
@@ -616,35 +729,63 @@ export default function ZoomPage({
                 </Text>
               </Box>
               <span className={ui.pill} data-tone={item.ready ? 'green' : undefined}>
-                {item.ready ? 'Configured' : 'Pending'}
+                {item.state}
               </span>
             </div>
           ))}
-          {(!configured || !webhookConfigured) && (
-            <Text size={13.5}>
-              Your system administrator needs to finish the Zoom app configuration. No Zoom account
-              has to be shared by password.
-            </Text>
-          )}
-          <Text size={13.5} color="dimmed">
-            Reconnect an account by authorizing it again. Deactivating an account keeps its past
-            classes.
-          </Text>
           <Group position="right">
             <Button variant="default" onClick={() => setSetupOpen(false)}>
               Close
             </Button>
-            {configured && (
+            {keysReady && (
               <Button
-                loading={busy}
+                leftIcon={<IconPlus size={16} />}
                 onClick={() => {
                   setSetupOpen(false);
-                  connect();
+                  openKeys(null);
                 }}
               >
-                Connect account
+                Add Zoom account
               </Button>
             )}
+          </Group>
+        </Stack>
+      </Modal>
+      <Modal
+        opened={!!confirm}
+        onClose={() => !busy && setConfirm(null)}
+        title={confirm?.action === 'remove' ? 'Remove this Zoom account?' : 'Pause this Zoom account?'}
+        size={520}
+      >
+        <Stack spacing="md">
+          {errorNotice}
+          <Text size="sm">
+            <b>{confirm?.account.label}</b>{' '}
+            {confirm?.action === 'remove'
+              ? 'will be removed from the LMS and its keys erased. Videos already in Vimeo, past classes and attendance stay. You can add it again any time.'
+              : 'will stop being checked for new recordings and its keys are erased. You can reconnect it later with its keys.'}
+          </Text>
+          <Group position="right">
+            <Button variant="default" disabled={busy} onClick={() => setConfirm(null)}>
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              loading={busy}
+              onClick={() =>
+                run(async () => {
+                  const { data } = await http.patch('/api/zoom/accounts', {
+                    id: confirm?.account.id,
+                    action: confirm?.action,
+                  });
+                  setConfirm(null);
+                  setMessage(data?.message || 'Done.');
+                  await router.replace(router.asPath);
+                })
+              }
+            >
+              {confirm?.action === 'remove' ? 'Remove account' : 'Pause account'}
+            </Button>
           </Group>
         </Stack>
       </Modal>
