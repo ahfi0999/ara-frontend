@@ -36,7 +36,9 @@
     "GET /api/lead-management/catalog"
   ],
   "features/lead-management/server/routes/summary.ts": [
-    "GET /api/lead-management/summary"
+    "GET /api/lead-management/summary",
+    "GET /api/lead-management/dashboard-alerts",
+    "GET /api/lead-management/lms-attendance"
   ],
   "features/lead-management/server/routes/views.ts": [
     "GET /api/lead-management/views",

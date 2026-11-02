@@ -93,7 +93,7 @@ export function SessionAttendancePanel({
           <div>
             <h2 className="font-serif text-[24px] font-normal leading-tight tracking-[-.01em]">Take attendance</h2>
             <p className="mt-1 text-[12.5px] text-mute">
-              Mark each learner. Only the rows you set are saved.
+              Mark each trainee. Only the rows you set are saved.
             </p>
           </div>
           <button onClick={onClose} className="text-mute hover:text-ink" aria-label="Close">
@@ -124,7 +124,7 @@ export function SessionAttendancePanel({
           ) : !roster ? (
             <div className="py-8 text-center text-[13px] text-mute">Loading roster…</div>
           ) : roster.length === 0 ? (
-            <div className="py-8 text-center text-[13px] text-mute">No learners assigned to this batch yet.</div>
+            <div className="py-8 text-center text-[13px] text-mute">No trainees assigned to this batch yet.</div>
           ) : (
             <div className="flex flex-col gap-2.5">
               {roster.map((e) => (

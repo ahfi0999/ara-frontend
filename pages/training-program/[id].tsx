@@ -1,245 +1,269 @@
-import { useState } from 'react';
-import {
-  Alert,
-  AspectRatio,
-  Burger,
-  Center,
-  Drawer,
-  Grid,
-  Group,
-  Paper,
-  ScrollArea,
-  Space,
-  Stack,
-  Tabs,
-  Text,
-  Title,
-  Tooltip,
-  useMantineTheme,
-} from '@mantine/core';
-import {
-  IconBook,
-  IconBulb,
-  IconFiles,
-  IconGift,
-  IconHandClick,
-  IconPaperclip,
-  IconReportAnalytics,
-  IconVideo,
-} from '@tabler/icons-react';
-import { useDisclosure, useDocumentTitle, useMediaQuery } from '@mantine/hooks';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import http from '../../lib/http-client';
+import { Alert, Tabs } from '@mantine/core';
 import { GetServerSidePropsContext, InferGetServerSidePropsType } from 'next';
-import { Topic } from '../../types/training-programs';
-import RootLayout from '../../layouts/root';
+import TrackedLessonPlayer from '../../components/TrackedLessonPlayer';
+import { Menu, X, ChevronDown, Play } from 'lucide-react';
+import { Topic, TrainingProgram } from '../../types/training-programs';
 import { idSchema } from '../../lib/schemas/zod-schemas';
-import AskAI from '../../components/AskAI';
-import TrainingProgramSyllabus from '../../components/TrainingProgramSyllabus';
-import noVideoSelectedImgSrc from '../../assets/undraw_playlist.svg';
-import Image from 'next/image';
 import { backendForPage } from '../../lib/backend';
-import type { TrainingProgram } from '../../types/training-programs';
-import ReactPlayer from 'react-player';
 import { useWindowReady } from '../../hooks/useWindowReady';
-import Resources from '../../components/Resources';
-import ProjectFiles from '../../components/ProjectFiles';
+import LessonResources from '../../components/LessonResources';
+import FionaLayout from '../../components/FionaLayout';
+import CourseCover from '../../components/ui/CourseCover';
+import LearnerPageNav from '../../components/learner/LearnerPageNav';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { getSessionOrThrow } from '../../lib/auth-utils';
 import useRABC from '../../hooks/useRABC';
-import account from '../../lib/data/account';
+import css from '../../styles/learner-course.module.css';
 
 type TrainingProgramPageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
 function TrainingProgramPage(props: TrainingProgramPageProps) {
-  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
-  const [openChapters, setOpenChapters] = useState<number[]>(() => {
-    const lastModule = props.trainingProgram.modules.at(-1);
-    return lastModule ? [lastModule.id] : [];
-  });
-  const [opened, { open, close }] = useDisclosure(false);
+  const program: TrainingProgram & { resumeTopicId?: number } = props.trainingProgram;
+  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(
+    () => { const topics = program.modules.flatMap((module) => module.topics); return topics.find((topic) => topic.id === program.resumeTopicId) || topics[0] || null; }
+  );
+  const [mediaTab, setMediaTab] = useState<string | null>('video');
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const syllabusButton = useRef<HTMLButtonElement>(null);
   const rabc = useRABC();
-
-  const theme = useMantineTheme();
-  const alternateLayout = useMediaQuery('(max-width: 1270px)');
-  const isWindowReady = useWindowReady();
-  const toggleChapter = (chapterIds: number[]) => {
-    setOpenChapters(chapterIds);
+  const ready = useWindowReady();
+  // Live class recordings of the viewer's batch for this course: added automatically,
+  // no lesson needed. Recordings use negative ids so they never count as lesson progress.
+  const learner = rabc.check('read:my-training');
+  const recordings = useQuery({
+    queryKey: ['course-recordings', program.id, learner],
+    enabled: rabc.isSuccess,
+    retry: false,
+    staleTime: 60000,
+    queryFn: async () =>
+      (await http.get<{ items: { id: string; topic: string; recordedAt: string; durationMinutes: number | null; playerUrl: string | null }[] }>(
+        `/api/${learner ? 'learner' : 'trainer'}/recordings`, { params: { courseId: program.id } })).data.items,
+  });
+  const recordingTopics = (recordings.data || [])
+    .filter((r) => r.playerUrl)
+    .map((r, index) => ({
+      id: -(index + 1),
+      title: `${new Date(r.recordedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · ${r.topic}`,
+      videoLink: r.playerUrl as string,
+      duration: r.durationMinutes,
+    }));
+  useEffect(() => {
+    if (!opened) return;
+    const dialog = drawer.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      syllabusButton.current?.focus();
+    };
+  }, [opened]);
+  const selectTopic = (topic: Topic) => {
+    setSelectedTopic(topic);
+    setVideoFailed(false);
+    setMediaTab('video');
+    setPlaying(false);
+    setOpened(false);
   };
-
-  const toggleTopic = (topic: Topic) => {
-    setSelectedTopic(topic.id === selectedTopic?.id ? null : topic);
-  };
-
-  useDocumentTitle(`${props.trainingProgram.title} | ${account.name}`);
-
-  return (
-    <RootLayout>
-      <Stack spacing="xl">
-        <Grid columns={12} h={alternateLayout ? undefined : '80vh'}>
-          {alternateLayout ? (
-            <Grid.Col span={12}>
-              <Paper p="md">
-                <Group>
-                  <Tooltip label="Syllabus">
-                    <Burger opened={opened} onClick={open} />
-                  </Tooltip>
-                  <Drawer
-                    opened={opened}
-                    padding={0}
-                    onClose={close}
-                    closeButtonProps={{
-                      size: 'lg',
-                      pr: 'md',
-                    }}
-                    title={
-                      <Title size="h4" p="md">
-                        Syllabus
-                      </Title>
-                    }
+  const moduleIndex = program.modules.findIndex((module) =>
+    module.topics.some((topic) => topic.id === selectedTopic?.id)
+  );
+  const syllabus = (
+    <nav aria-label="Course syllabus" className={css.syllabus}>
+      {program.modules.length === 0 && (
+        <p className={css.empty}>Your trainer has not added lessons yet.</p>
+      )}
+      {program.modules.map((module, index) => (
+        <details key={module.id} open className={css.module}>
+          <summary>
+            <span className={css.moduleText}>
+              <strong>
+                Module {index + 1}: {module.title}
+              </strong>
+              <small>
+                {module.topics.length} {module.topics.length === 1 ? 'lesson' : 'lessons'}
+              </small>
+            </span>
+            <ChevronDown size={18} className={css.chevron} aria-hidden />
+          </summary>
+          <ul>
+            {module.topics.map((topic) => {
+              const current = selectedTopic?.id === topic.id;
+              return (
+                <li key={topic.id} className={current ? css.lessonItemActive : css.lessonItem}>
+                  <button
+                    type="button"
+                    onClick={() => selectTopic(topic)}
+                    aria-pressed={current}
+                    className={current ? css.lessonActive : css.lesson}
                   >
-                    <TrainingProgramSyllabus
-                      toggleChapter={toggleChapter}
-                      toggleTopic={toggleTopic}
-                      trainingProgram={props.trainingProgram}
-                      openChapters={openChapters}
-                      selectedTopic={selectedTopic}
-                      closeSyllabusDrawer={close}
-                    />
-                  </Drawer>
-                  <Title size="h2" order={1} truncate title={props.trainingProgram.title}>
-                    {props.trainingProgram.title}
-                  </Title>
-                </Group>
-              </Paper>
-            </Grid.Col>
-          ) : (
-            <Grid.Col span={3}>
-              <Paper component={ScrollArea} h="86vh" p="md" scrollbarSize={10} type="hover">
-                <Title pb="md" size="h2" order={1} truncate title={props.trainingProgram.title}>
-                  {props.trainingProgram.title}
-                </Title>
-                <TrainingProgramSyllabus
-                  toggleChapter={toggleChapter}
-                  toggleTopic={toggleTopic}
-                  trainingProgram={props.trainingProgram}
-                  openChapters={openChapters}
-                  selectedTopic={selectedTopic}
-                />
-              </Paper>
-            </Grid.Col>
-          )}
-          <Grid.Col span="auto">
-            {selectedTopic?.videoLink && isWindowReady ? (
-              <Tabs defaultValue="video">
-                <Tabs.List>
-                  <Tabs.Tab value="video" icon={<IconVideo size="0.8rem" />}>
-                    Video
-                  </Tabs.Tab>
-                  <Tabs.Tab value="notes" icon={<IconBook size="0.8rem" />}>
-                    Notes
-                  </Tabs.Tab>
-                  <Tabs.Tab value="resources" icon={<IconBook size="0.8rem" />}>
-                    Resources
-                  </Tabs.Tab>
-                </Tabs.List>
-
-                <Tabs.Panel value="video" pt="xs">
-                  <AspectRatio ratio={16 / 9}>
-                    <ReactPlayer
-                      width="100%"
-                      height="100%"
-                      playing={true}
-                      url={selectedTopic?.videoLink}
-                      controls={true}
-                    />
-                  </AspectRatio>
-                </Tabs.Panel>
-
-                <Tabs.Panel value="notes" pt="xs">
-                  <Alert>
-                    <Text size="sm" color="gray">
-                      Coming soon!
-                    </Text>
-                  </Alert>
-                </Tabs.Panel>
-
-                <Tabs.Panel value="resources" pt="xs">
-                  <Resources
-                    permissions={rabc.permissions}
-                    resourceFiles={selectedTopic.attachments}
-                  />
-                </Tabs.Panel>
-              </Tabs>
-            ) : (
-              <Center h="100%">
-                <Stack>
-                  <Image
-                    src={noVideoSelectedImgSrc}
-                    alt="No video selected"
-                    width={400}
-                    height={400}
-                  />
-                  <Alert icon={<IconHandClick />} color="blue">
-                    {props.trainingProgram.modules.length === 0
-                      ? 'No lessons are available in this training program yet. Please contact your trainer.'
-                      : 'Select a topic to view the video.'}
-                  </Alert>
-                </Stack>
-              </Center>
-            )}
-          </Grid.Col>
-        </Grid>
-        <Space h="lg" />
-        <Tabs defaultValue="Training Program" bg="white" p="md">
-          <Tabs.List>
-            <Tabs.Tab value="TrainingProgram" icon={<IconBook size="0.8rem" />}>
-              Training Program
-            </Tabs.Tab>
-            <Tabs.Tab value="Ask AI" icon={<IconBulb size="0.8rem" />}>
-              Ask AI
-            </Tabs.Tab>
-            <Tabs.Tab value="Resources" icon={<IconPaperclip size="0.8rem" />}>
-              Resources
-            </Tabs.Tab>
-            <Tabs.Tab value="Projects" icon={<IconFiles size="0.8rem" />}>
-              Projects
-            </Tabs.Tab>
-            <Tabs.Tab value="Resume" icon={<IconReportAnalytics size="0.8rem" />}>
-              Resume
-            </Tabs.Tab>
-          </Tabs.List>
-
-          <Tabs.Panel mih={200} value="TrainingProgram" pt="md">
-            <Stack spacing="md">
-              <Title order={2} size="h3">
-                {props.trainingProgram.title}
-              </Title>
-              <Text color="gray">{props.trainingProgram.description}</Text>
-            </Stack>
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Resources" pt="md">
-            <Resources
-              permissions={rabc.permissions}
-              resourceFiles={props.trainingProgram.resourceFiles}
-            />
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Projects" pt="md">
-            <ProjectFiles
-              permissions={rabc.permissions}
-              projectFiles={props.trainingProgram.projectFiles}
-            />
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Resume" pt="md">
-            <Alert icon={<IconGift />}>Coming soon!</Alert>
-          </Tabs.Panel>
-
-          <Tabs.Panel mih={200} value="Ask AI" pt="md">
-            <AskAI />
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </RootLayout>
+                    <span className={css.lessonIcon} aria-hidden>
+                      <Play size={11} fill="currentColor" />
+                    </span>
+                    <span className={css.lessonName}>{topic.title}</span>
+                  </button>
+                  <LessonResources files={topic.attachments || []} lesson={topic.title} />
+                </li>
+              );
+            })}
+            {module.topics.length === 0 && <li className={css.empty}>No lessons yet</li>}
+          </ul>
+        </details>
+      ))}
+      {recordingTopics.length > 0 && (
+        <details open className={css.module}>
+          <summary>
+            <span className={css.moduleText}>
+              <strong>Live class recordings</strong>
+              <small>
+                {recordingTopics.length} {recordingTopics.length === 1 ? 'class' : 'classes'} from your batch
+              </small>
+            </span>
+            <ChevronDown size={18} className={css.chevron} aria-hidden />
+          </summary>
+          <ul>
+            {recordingTopics.map((recording) => {
+              const current = selectedTopic?.id === recording.id;
+              return (
+                <li key={recording.id} className={current ? css.lessonItemActive : css.lessonItem}>
+                  <button
+                    type="button"
+                    onClick={() => selectTopic(recording as unknown as Topic)}
+                    aria-pressed={current}
+                    className={current ? css.lessonActive : css.lesson}
+                  >
+                    <span className={css.lessonIcon} aria-hidden>
+                      <Play size={11} fill="currentColor" />
+                    </span>
+                    <span className={css.lessonName}>
+                      {recording.title}
+                      {recording.duration ? ` · ${recording.duration} min` : ''}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+    </nav>
+  );
+  const crumbs = [
+    { title: 'My Training', href: '/my-training' },
+    {
+      title: program.title,
+      href: rabc.check('read:my-training')
+        ? `/training-program/progress/${program.id}`
+        : `/training-program/${program.id}`,
+    },
+    ...(selectedTopic
+      ? [{ title: selectedTopic.title, href: `/training-program/${program.id}` }]
+      : []),
+  ];
+  return (
+    <FionaLayout>
+      <LearnerPageNav back={{ href: '/my-training', label: 'My Training' }} breadcrumbs={crumbs} />
+      <div className={css.layout}>
+        <aside className={css.sidebar} aria-label="Syllabus">
+          <div className={css.sidebarHead}>
+            <h2>Syllabus</h2>
+            <p>{program.title}</p>
+          </div>
+          <div className={css.sidebarScroll}>{syllabus}</div>
+        </aside>
+        <section id="course-content" tabIndex={-1} className={css.stage} aria-label="Lesson content">
+          <button
+            ref={syllabusButton}
+            type="button"
+            className={css.mobileToggle}
+            onClick={() => setOpened(true)}
+            aria-haspopup="dialog"
+            aria-expanded={opened}
+          >
+            <Menu size={18} /> Open syllabus
+          </button>
+          <Tabs
+            value={mediaTab}
+            onTabChange={(tab) => { setMediaTab(tab); if (tab !== 'video') setPlaying(false); }}
+            className={css.mediaSection}
+            classNames={{ tab: css.mediaTab }}
+          >
+            <div className={css.stageHead}>
+              <div>
+                <div className={css.crumb}>
+                  {program.title}
+                  {moduleIndex >= 0 && <> · Module {moduleIndex + 1}</>}
+                  {selectedTopic && selectedTopic.id < 0 && <> · Live class recording</>}
+                </div>
+                <h1 className={css.lessonTitle}>{selectedTopic?.title || program.title}</h1>
+              </div>
+              <Tabs.List aria-label="Lesson content">
+                <Tabs.Tab value="video">Video</Tabs.Tab>
+                <Tabs.Tab value="notes">Notes</Tabs.Tab>
+              </Tabs.List>
+            </div>
+            <Tabs.Panel value="video" className={css.videoPanel} hidden={mediaTab !== 'video'} style={{ display: mediaTab === 'video' ? 'flex' : 'none' }}>
+              {videoFailed && (
+                <Alert color="orange" role="alert" mb="sm">
+                  This video could not load. Check your connection or contact your trainer.
+                </Alert>
+              )}
+              <div data-testid="course-video-frame" className={css.videoFrame}>
+                {selectedTopic?.videoLink && ready && rabc.isSuccess ? (
+                  <TrackedLessonPlayer key={selectedTopic.id} topicId={selectedTopic.id}
+                    url={selectedTopic.videoLink} playing={playing} tracking={rabc.check('read:my-training') && selectedTopic.id > 0}
+                    onPlaying={setPlaying} onError={() => setVideoFailed(true)} />
+                ) : (
+                  <div className={css.playerEmpty}>
+                    <div className={css.playerEmptyCover} aria-hidden>
+                      <CourseCover title={program.title} picture={program.picture} />
+                    </div>
+                    <p role="status">
+                      {!ready || !rabc.isSuccess ? 'Loading lesson…' : selectedTopic ? 'This lesson does not have a video yet.' : 'No lessons available yet.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel value="notes" className={css.lessonPanel} hidden={mediaTab !== 'notes'} style={{ display: mediaTab === 'notes' ? 'block' : 'none' }}>
+              <h2>Lesson notes</h2>
+              <p>Lesson notes are not available yet.</p>
+            </Tabs.Panel>
+          </Tabs>
+        </section>
+      </div>
+      <dialog
+        ref={drawer}
+        className={css.drawer}
+        aria-label="Course syllabus"
+        onCancel={(event) => {
+          event.preventDefault();
+          setOpened(false);
+        }}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (
+            event.target === event.currentTarget &&
+            (event.clientX < rect.left ||
+              event.clientX > rect.right ||
+              event.clientY < rect.top ||
+              event.clientY > rect.bottom)
+          )
+            setOpened(false);
+        }}
+      >
+        <div className={css.drawerHeading}>
+          <h2>Syllabus</h2>
+          <button type="button" onClick={() => setOpened(false)} aria-label="Close syllabus">
+            <X size={20} />
+          </button>
+        </div>
+        {syllabus}
+      </dialog>
+    </FionaLayout>
   );
 }
 
@@ -249,7 +273,8 @@ export const getServerSideProps = withPageAuthRequired({
     const trainingProgramId = idSchema.parse(context.params?.id);
 
     const trainingProgram = await backendForPage<TrainingProgram | null>(
-      context, `/api/lms/training-programs/${trainingProgramId}/content`
+      context,
+      `/api/lms/training-programs/${trainingProgramId}/content`
     );
 
     if (!trainingProgram) {

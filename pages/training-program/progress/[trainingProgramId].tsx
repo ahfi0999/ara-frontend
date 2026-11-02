@@ -1,38 +1,19 @@
+import { watchTime } from '../../../lib/watch-time';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
 import { getSession } from '@auth0/nextjs-auth0';
+import { Button } from '@mantine/core';
 import { withPageAuthRequired } from '../../../lib/page-auth';
 import { hasPermission } from '../../../lib/auth-utils';
-import {
-  Box,
-  Grid,
-  Title,
-  Text,
-  Paper,
-  Group,
-  Stack,
-  Button,
-  Progress,
-  Badge,
-  SimpleGrid,
-  Timeline,
-} from '@mantine/core';
-import {
-  IconArrowLeft,
-  IconCheck,
-  IconClock,
-  IconAward,
-  IconBook,
-  IconPlayerPlay,
-  IconCircleDashed,
-} from '@tabler/icons-react';
+import { ArrowRight, Award, Check } from 'lucide-react';
 import FionaLayout from '../../../components/FionaLayout';
+import PageHeader from '../../../components/ui/PageHeader';
 import type { TrainingProgress as Detail } from '../../../types/backend';
 import { backendForPage } from '../../../lib/backend';
-
+import ui from '../../../styles/learner-ui.module.css';
+import css from '../../../styles/training-progress.module.css';
 
 type Props = { detail: Detail; userName: string };
-
 export default function TrainingProgramProgressPage({ detail, userName }: Props) {
   const {
     title,
@@ -40,209 +21,200 @@ export default function TrainingProgramProgressPage({ detail, userName }: Props)
     topicCount,
     topicsCompleted,
     topicsRemaining,
-    hoursWatched,
     modules,
     trainingCertificateSerial,
     trainingProgramId,
   } = detail;
-
-  // The timeline's active index is the first module that is not fully complete.
-  const activeIndex = modules.findIndex((m) => !m.allComplete);
-
+  const watched = watchTime(
+    modules.reduce(
+      (sum, module) =>
+        sum + module.topics.reduce((total, topic) => total + topic.secondsWatched, 0),
+      0
+    )
+  );
+  const percent = Math.max(0, Math.min(100, Number.isFinite(progressPct) ? progressPct : 0));
+  const complete = topicCount > 0 && topicsRemaining === 0;
   return (
-    <FionaLayout title="Training Progress & Syllabus" subtitle={title}>
-      <Stack spacing="xl">
-        <Group position="apart">
-          <Button
-            component={Link}
-            href="/my-training"
-            variant="subtle"
-            color="gray"
-            leftIcon={<IconArrowLeft size={16} />}
-            size="xs"
-          >
-            Back to My Training
-          </Button>
-
+    <FionaLayout>
+      <PageHeader
+        back={{ href: '/my-training', label: 'My Training' }}
+        breadcrumbs={[
+          { title: 'My Training', href: '/my-training' },
+          { title, href: `/training-program/progress/${trainingProgramId}` },
+        ]}
+        eyebrow="Curriculum"
+        title={title}
+        actions={
           <Button
             component={Link}
             href={`/training-program/${trainingProgramId}`}
-            color="indigo"
-            size="sm"
-            radius="md"
-            leftIcon={<IconPlayerPlay size={16} />}
+            size="md"
+            rightIcon={<ArrowRight size={15} aria-hidden />}
+            className={css.resume}
           >
-            {topicsCompleted === 0 ? 'Start Training Program' : 'Resume Training Program'}
+            {complete
+              ? 'Review Training Program'
+              : topicsCompleted
+              ? 'Resume Training Program'
+              : 'Start Training Program'}
           </Button>
-        </Group>
+        }
+      />
 
-        {/* Overall Completion Card */}
-        <Paper
-          p="xl"
-          radius="md"
-          withBorder
-          className="fiona-card"
-          sx={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #EDF8FE 100%)' }}
+      <section className={`${ui.card} ${css.overview}`} aria-label="Training progress">
+        <div
+          className={css.ring}
+          style={{ '--p': percent } as React.CSSProperties}
+          role="progressbar"
+          aria-label="Overall completion"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
         >
-          <Grid align="center" gutter="xl">
-            <Grid.Col span={12} md={8}>
-              <Stack spacing="sm">
-                <Badge color="indigo" size="lg" radius="sm">
-                  {progressPct}% OVERALL COMPLETION
-                </Badge>
-                <Title order={2} color="slate.9" sx={{ fontFamily: "'Instrument Serif', serif" }}>
-                  {topicsCompleted === 0
-                    ? `Ready when you are${userName ? `, ${userName}` : ''}`
-                    : `Keep going${userName ? `, ${userName}` : ''}`}
-                </Title>
-                <Text size="sm" color="dimmed" sx={{ maxWidth: 500 }}>
-                  {topicCount === 0
-                    ? 'This training program has no lessons published yet.'
-                    : `You have completed ${topicsCompleted} of ${topicCount} lessons.`}
-                </Text>
-
-                <Box mt="xs">
-                  <Progress value={progressPct} color="indigo" size="md" radius="xl" />
-                </Box>
-              </Stack>
-            </Grid.Col>
-
-            <Grid.Col span={12} md={4}>
-              <Paper
-                p="md"
-                radius="md"
-                withBorder
-                sx={{ backgroundColor: '#FFFFFF', textAlign: 'center' }}
-              >
-                <Stack spacing="xs" align="center">
-                  <Box
-                    sx={{
-                      width: 54,
-                      height: 54,
-                      borderRadius: '50%',
-                      backgroundColor: trainingCertificateSerial ? '#ECFDF5' : '#FEF3C7',
-                      color: trainingCertificateSerial ? '#059669' : '#D97706',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <IconAward size={30} />
-                  </Box>
-                  <Text size="sm" weight={700} color="slate.9">
-                    {trainingCertificateSerial
-                      ? 'Training Certificate Issued'
-                      : 'Training Certificate Pending'}
-                  </Text>
-                  <Text size="xs" color="dimmed">
-                    {trainingCertificateSerial
-                      ? `Serial: ${trainingCertificateSerial}`
-                      : topicsRemaining > 0
-                      ? `${topicsRemaining} lesson${topicsRemaining === 1 ? '' : 's'} remaining`
-                      : 'Awaiting issuance'}
-                  </Text>
-                </Stack>
-              </Paper>
-            </Grid.Col>
-          </Grid>
-        </Paper>
-
-        {/* Metrics Grid */}
-        <SimpleGrid cols={3} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  LESSONS COMPLETED
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {topicsCompleted} / {topicCount}
-                </Text>
-              </Stack>
-              <IconBook size={28} color="#007CB5" />
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  LESSONS REMAINING
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {topicsRemaining}
-                </Text>
-              </Stack>
-              <IconCircleDashed size={28} color="#059669" />
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  TIME WATCHED
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {hoursWatched} Hrs
-                </Text>
-              </Stack>
-              <IconClock size={28} color="#D97706" />
-            </Group>
-          </Paper>
-        </SimpleGrid>
-
-        {/* Detailed Timeline Breakdown */}
-        <Paper p="xl" radius="md" withBorder className="fiona-card">
-          <Title order={3} color="slate.9" mb="lg" sx={{ fontFamily: "'Instrument Serif', serif" }}>
-            Detailed Module Timeline
-          </Title>
-
-          {modules.length === 0 ? (
-            <Text size="sm" color="dimmed">
-              No modules have been published for this training program yet.
-            </Text>
+          <div>
+            <strong>{Math.round(percent)}%</strong>
+            <span>Overall completion</span>
+          </div>
+        </div>
+        <dl className={css.metrics}>
+          <div>
+            <dt>Lessons completed</dt>
+            <dd>
+              {topicsCompleted} / {topicCount}
+            </dd>
+          </div>
+          <div>
+            <dt>Lessons remaining</dt>
+            <dd>{topicsRemaining}</dd>
+          </div>
+          <div>
+            <dt>Time watched</dt>
+            <dd>
+              {watched.value}{' '}
+              <span>
+                {watched.unit.startsWith('second')
+                  ? 'sec'
+                  : watched.unit.startsWith('minute')
+                  ? 'min'
+                  : 'hrs'}
+              </span>
+            </dd>
+          </div>
+        </dl>
+        <aside
+          className={css.certificate}
+          data-issued={Boolean(trainingCertificateSerial)}
+          aria-label="Certificate status"
+        >
+          <span
+            className={ui.iconCircle}
+            data-tone={trainingCertificateSerial ? 'green' : 'red'}
+            aria-hidden
+          >
+            <Award size={22} strokeWidth={1.8} />
+          </span>
+          <strong>
+            {trainingCertificateSerial
+              ? 'Training Certificate Issued'
+              : 'Training Certificate Pending'}
+          </strong>
+          {trainingCertificateSerial ? (
+            <span>Serial: {trainingCertificateSerial}</span>
           ) : (
-            <Timeline
-              active={activeIndex === -1 ? modules.length : activeIndex}
-              bulletSize={28}
-              color="indigo"
-            >
-              {modules.map((m) => (
-                <Timeline.Item
-                  key={m.id}
-                  bullet={
-                    m.allComplete ? (
-                      <IconCheck size={16} />
-                    ) : m.inProgress ? (
-                      <IconPlayerPlay size={16} />
-                    ) : (
-                      <IconCircleDashed size={16} />
-                    )
-                  }
-                  title={m.title}
-                >
-                  {m.allComplete ? (
-                    <Text color="dimmed" size="xs">
-                      {m.completedCount} of {m.topicCount} lessons • 100%
-                    </Text>
-                  ) : m.inProgress ? (
-                    <Text color="indigo" size="xs" weight={600}>
-                      In Progress • {m.completedCount} of {m.topicCount} lessons done
-                    </Text>
-                  ) : (
-                    <Text color="dimmed" size="xs">
-                      {m.topicCount === 0
-                        ? 'No lessons yet'
-                        : `Not started • ${m.topicCount} lesson${m.topicCount === 1 ? '' : 's'}`}
-                    </Text>
-                  )}
-                </Timeline.Item>
-              ))}
-            </Timeline>
+            <span>
+              {topicsRemaining
+                ? `${topicsRemaining} ${topicsRemaining === 1 ? 'lesson' : 'lessons'} remaining`
+                : 'Awaiting issuance'}
+            </span>
           )}
-        </Paper>
-      </Stack>
+        </aside>
+      </section>
+
+      <section aria-labelledby="timeline-title">
+        <h2 id="timeline-title" className={css.sectionTitle}>
+          Detailed Module Timeline
+        </h2>
+        {modules.length === 0 ? (
+          <p className={`${ui.card} ${css.empty}`}>
+            No modules have been published for this training program yet.
+          </p>
+        ) : (
+          <ol className={css.timeline}>
+            {modules.map((module, index) => {
+              const started = module.inProgress || module.topics.some((topic) => topic.started);
+              const state = module.allComplete ? 'complete' : started ? 'progress' : 'pending';
+              const pct = module.topicCount
+                ? Math.min(100, Math.max(0, (module.completedCount / module.topicCount) * 100))
+                : 0;
+              const lessons = `${module.topicCount} ${
+                module.topicCount === 1 ? 'lesson' : 'lessons'
+              }`;
+              return (
+                <li key={module.id} data-state={state} className={css.item}>
+                  <span className={css.marker} aria-hidden>
+                    {module.allComplete ? <Check size={14} strokeWidth={3} /> : index + 1}
+                  </span>
+                  <div className={`${ui.card} ${css.moduleCard}`}>
+                    <div className={css.moduleHead}>
+                      <div>
+                        <h3>
+                          Module {index + 1}: {module.title}
+                        </h3>
+                        <span className={css.moduleMeta}>
+                          {module.topicCount
+                            ? `${lessons}${started ? ` · ${module.completedCount} completed` : ''}`
+                            : 'No lessons yet'}
+                        </span>
+                      </div>
+                      <span
+                        className={ui.pill}
+                        data-tone={module.allComplete ? 'green' : started ? 'navy' : undefined}
+                      >
+                        {module.allComplete ? 'Completed' : started ? 'In progress' : 'Not started'}
+                      </span>
+                    </div>
+                    {started && !module.allComplete && (
+                      <span
+                        className={`${ui.track} ${css.moduleTrack}`}
+                        role="progressbar"
+                        aria-label={`${module.title} completion`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(pct)}
+                      >
+                        <span style={{ width: `${pct}%` }} />
+                      </span>
+                    )}
+                    {module.topics.length > 0 && (
+                      <ul className={css.lessons}>
+                        {module.topics.map((topic) => {
+                          const time = watchTime(topic.secondsWatched);
+                          return (
+                            <li key={topic.id}>
+                              <span>{topic.title}</span>
+                              {topic.completed ? (
+                                <span className={ui.pill} data-tone="green">
+                                  Completed
+                                </span>
+                              ) : topic.started ? (
+                                <span className={css.lessonNote}>
+                                  {time.value} {time.unit} watched
+                                </span>
+                              ) : (
+                                <span className={css.lessonNote}>Not started yet</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
     </FionaLayout>
   );
 }
@@ -256,8 +228,10 @@ export const getServerSideProps = withPageAuthRequired({
 
     if (!userId || !Number.isInteger(trainingProgramId)) return { notFound: true };
 
-    const detail = await backendForPage<Detail | null>(context,
-      `/api/lms/trainee/training-programs/${trainingProgramId}/progress`);
+    const detail = await backendForPage<Detail | null>(
+      context,
+      `/api/lms/trainee/training-programs/${trainingProgramId}/progress`
+    );
     // Not enrolled (or no such course) - do not render someone else's syllabus.
     if (!detail) return { notFound: true };
 

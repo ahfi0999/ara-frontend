@@ -81,7 +81,7 @@ function buildFields(rows: Enrollment[]): FilterField[] {
   const cities   = unique(rows.map((r) => r.city));
   const batches  = unique(rows.map((r) => r.batchCode));
   return [
-    { key: "name",          label: "Learner",          type: "text",   get: (e: Enrollment) => e.name },
+    { key: "name",          label: "Trainee",          type: "text",   get: (e: Enrollment) => e.name },
     { key: "number",        label: "ENR #",            type: "text",   get: (e: Enrollment) => e.number },
     { key: "email",         label: "Email",            type: "text",   get: (e: Enrollment) => e.email },
     { key: "phone",         label: "Phone",            type: "text",   get: (e: Enrollment) => e.phone },

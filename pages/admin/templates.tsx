@@ -11,15 +11,13 @@ import {
   Group,
   Modal,
   rem,
-  ScrollArea,
+  SimpleGrid,
   Stack,
   Tabs,
   Text,
   Textarea,
   TextInput,
-  Title,
   Tooltip,
-  CloseButton,
 } from '@mantine/core';
 import {
   IconCheck,
@@ -30,10 +28,11 @@ import {
   IconMail,
   IconSend,
   IconUserPlus,
-  IconVariable,
   IconX,
 } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
+import ui from '../../components/admin/comms/workspace.module.css';
+import useUnsavedChangesGuard from '../../lib/use-unsaved-changes';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
@@ -212,113 +211,111 @@ The {{platformName}} Support Team`,
 
 const CATEGORY_META: Record<
   TemplateCategory,
-  { color: string; label: string; icon: React.FC<any> }
+  { color: string; tone: string; label: string; icon: React.FC<any> }
 > = {
-  onboarding: { color: 'cyan', label: 'Onboarding', icon: IconUserPlus },
-  enrollment: { color: 'blue', label: 'Enrollment', icon: IconMail },
-  support: { color: 'red', label: 'Support', icon: IconHeadset },
+  onboarding: { color: 'blue', tone: 'navy', label: 'Onboarding', icon: IconUserPlus },
+  enrollment: { color: 'green', tone: 'green', label: 'Enrollment', icon: IconMail },
+  support: { color: 'orange', tone: 'amber', label: 'Support', icon: IconHeadset },
 };
 
-const useStyles = createStyles((theme) => ({
+// Two panes as in the design: template list on the left, editor card on the right.
+const useStyles = createStyles(() => ({
   root: {
-    display: 'flex',
-    height: '100%',
-    gap: 0,
-    overflow: 'hidden',
+    display: 'grid',
+    gridTemplateColumns: `${rem(258)} minmax(0, 1fr)`,
+    gap: rem(24),
+    alignItems: 'start',
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
   },
 
   sidebar: {
-    width: 280,
-    minWidth: 280,
-    borderRight: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    backgroundColor: 'white',
-  },
-
-  sidebarHeader: {
-    padding: `${rem(16)} ${rem(16)} ${rem(12)}`,
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    flexShrink: 0,
+    padding: rem(10),
+    position: 'sticky' as const,
+    top: rem(96),
+    '@media (max-width: 900px)': { position: 'static' as const },
   },
 
   templateCard: {
-    padding: `${rem(14)} ${rem(16)}`,
+    display: 'block',
+    width: '100%',
+    padding: `${rem(16)} ${rem(18)}`,
+    border: '1px solid transparent',
+    borderRadius: rem(14),
+    background: 'none',
+    font: 'inherit',
+    textAlign: 'left' as const,
+    color: 'var(--ui-text)',
     cursor: 'pointer',
-    borderLeft: `3px solid transparent`,
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[1]}`,
-    '&:hover': { backgroundColor: theme.colors.gray[0] },
+    transition: 'background-color 150ms ease, border-color 150ms ease',
+    '&:hover': { backgroundColor: 'var(--ui-canvas)' },
+    '&:focus-visible': { outline: '2px solid var(--ui-focus)', outlineOffset: 2 },
   },
 
   templateCardActive: {
-    borderLeft: `3px solid ${theme.colors.blue[6]}`,
-    backgroundColor: theme.colors.blue[0],
-    '&:hover': { backgroundColor: theme.colors.blue[0] },
+    backgroundColor: 'var(--ui-primary-soft)',
+    borderColor: 'var(--ui-navy-line)',
+    '&:hover': { backgroundColor: 'var(--ui-primary-soft)' },
   },
 
   editorPane: {
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    backgroundColor: '#F5FAFD',
+    padding: rem(28),
   },
 
-  editorHeader: {
-    padding: `${rem(16)} ${rem(24)}`,
-    backgroundColor: 'white',
-    borderBottom: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    flexShrink: 0,
-  },
-
-  editorBody: {
-    flex: 1,
-    overflowY: 'auto' as const,
-    padding: rem(24),
+  fieldLabel: {
+    display: 'block',
+    marginBottom: rem(8),
+    fontSize: 12,
+    fontWeight: 700,
+    letterSpacing: '0.07em',
+    textTransform: 'uppercase' as const,
+    color: 'var(--ui-muted)',
   },
 
   card: {
-    backgroundColor: 'white',
-    border: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    borderRadius: theme.radius.md,
-    padding: rem(20),
-    marginBottom: rem(16),
+    marginBottom: rem(20),
   },
 
   variableChip: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: 4,
-    padding: `${rem(3)} ${rem(10)}`,
-    borderRadius: rem(20),
-    backgroundColor: theme.colors.blue[0],
-    border: `1px solid ${theme.colors.blue[2]}`,
+    gap: 2,
+    padding: `${rem(6)} ${rem(12)}`,
+    border: 0,
+    borderRadius: 999,
+    backgroundColor: 'var(--ui-primary-soft)',
     cursor: 'pointer',
-    fontSize: rem(12),
-    fontFamily: 'monospace',
-    color: theme.colors.blue[7],
+    fontSize: 13,
+    fontFamily: "'Cascadia Code', Consolas, monospace",
+    color: 'var(--ui-primary)',
     fontWeight: 600,
-    '&:hover': { backgroundColor: theme.colors.blue[1] },
+    transition: 'background-color 150ms ease',
+    '&:hover': { backgroundColor: 'var(--ui-navy-line)' },
+    '&:focus-visible': { outline: '2px solid var(--ui-focus)', outlineOffset: 2 },
+  },
+
+  code: {
+    fontFamily: "'Cascadia Code', Consolas, monospace",
+    fontSize: 13,
+    color: 'var(--ui-primary)',
   },
 
   previewBox: {
-    backgroundColor: 'white',
-    border: `${rem(1)} solid ${theme.colors.gray[2]}`,
-    borderRadius: theme.radius.md,
-    padding: rem(24),
-    fontFamily: 'Arial, sans-serif',
-    fontSize: rem(14),
-    lineHeight: 1.7,
-    color: '#202124',
+    border: '1px solid var(--ui-border)',
+    borderRadius: rem(18),
+    overflow: 'hidden',
   },
 
-  previewVar: {
-    backgroundColor: '#fff3cd',
-    borderRadius: 4,
-    padding: `0 ${rem(4)}`,
-    fontWeight: 600,
-    color: '#856404',
+  previewHead: {
+    padding: `${rem(16)} ${rem(20)}`,
+    backgroundColor: 'var(--ui-canvas)',
+    borderBottom: '1px solid var(--ui-border)',
+  },
+
+  previewBody: {
+    padding: `${rem(22)} ${rem(20)}`,
+    fontSize: 15,
+    lineHeight: 1.55,
+    color: 'var(--ui-text-2)',
   },
 }));
 
@@ -338,10 +335,10 @@ function highlightVarsForPreview(text: string, vars: Record<string, string>): Re
         <span
           key={i}
           style={{
-            backgroundColor: '#d4edda',
-            borderRadius: 3,
-            padding: '0 4px',
-            color: '#155724',
+            backgroundColor: '#e3f6ee',
+            borderRadius: 6,
+            padding: '0 5px',
+            color: '#0e9f6e',
             fontWeight: 600,
           }}
         >
@@ -351,10 +348,10 @@ function highlightVarsForPreview(text: string, vars: Record<string, string>): Re
         <span
           key={i}
           style={{
-            backgroundColor: '#fff3cd',
-            borderRadius: 3,
-            padding: '0 4px',
-            color: '#856404',
+            backgroundColor: '#fff3dc',
+            borderRadius: 6,
+            padding: '0 5px',
+            color: '#b26a00',
             fontWeight: 600,
           }}
         >
@@ -434,8 +431,8 @@ function SendModal({
       onClose={onClose}
       title={
         <Group spacing="xs">
-          <IconSend size={18} color="#1a73e8" />
-          <Text weight={600}>Use Template: {template.name}</Text>
+          <IconSend size={18} color="var(--ui-primary)" />
+          <span>Use Template: {template.name}</span>
         </Group>
       }
       size="xl"
@@ -497,7 +494,7 @@ function SendModal({
                 TO
               </Text>
               <Text size="sm">
-                {recipientEmail || <em style={{ color: '#9aa0a6' }}>Not filled</em>}
+                {recipientEmail || <em style={{ color: 'var(--ui-muted)' }}>Not filled</em>}
               </Text>
             </Box>
             <Box>
@@ -511,14 +508,13 @@ function SendModal({
             <Divider />
             <Box
               sx={{
-                backgroundColor: '#F5FAFD',
-                border: '1px solid #e0e0e0',
-                borderRadius: 8,
-                padding: 16,
-                fontSize: 14,
+                backgroundColor: 'var(--ui-canvas)',
+                border: '1px solid var(--ui-border)',
+                borderRadius: 18,
+                padding: '18px 20px',
+                fontSize: 14.5,
                 lineHeight: 1.7,
-                fontFamily: 'Arial, sans-serif',
-                color: '#202124',
+                color: 'var(--ui-text-2)',
               }}
             >
               {highlightVarsForPreview(template.body, varValues)}
@@ -528,14 +524,13 @@ function SendModal({
       </Tabs>
 
       <Group position="right" mt="xl">
-        <Button variant="subtle" color="gray" onClick={onClose}>
+        <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
         <Button
           leftIcon={<IconSend size={14} />}
           loading={sendMutation.isPending}
           onClick={handleSend}
-          sx={{ backgroundColor: '#1a73e8', '&:hover': { backgroundColor: '#1557b0' } }}
         >
           Send Email
         </Button>
@@ -595,25 +590,23 @@ export default function TemplatesPage() {
   }, [selected]);
 
   const meta = CATEGORY_META[selected.category];
+  // Warn before leaving while any template has edits that were not saved.
+  const anyDirty = templates.some((t) => {
+    const e = editMap[t.id];
+    return !!e && (e.subject !== t.subject || e.body !== t.body);
+  });
+  useUnsavedChangesGuard(anyDirty);
 
   return (
-    <AdminLayout noPadding>
+    <AdminLayout
+      eyebrow="Communication"
+      title="Email Templates"
+      subtitle={`${templates.length} templates`}
+    >
       <Box className={classes.root}>
         {/* ── Sidebar ─────────────────────────────────────────────────── */}
-        <Box className={classes.sidebar}>
-          <Box className={classes.sidebarHeader}>
-            <Group spacing="xs" mb={4}>
-              <IconMail size={18} color="#1a73e8" />
-              <Title order={5} weight={700}>
-                Email Templates
-              </Title>
-            </Group>
-            <Text size="xs" color="dimmed">
-              {templates.length} templates
-            </Text>
-          </Box>
-
-          <ScrollArea sx={{ flex: 1 }} type="hover">
+        <Box component="aside" aria-label="Templates" className={cx(ui.card, classes.sidebar)}>
+          <Stack spacing={2}>
             {templates.map((t) => {
               const m = CATEGORY_META[t.category];
               const hasEdits =
@@ -621,328 +614,242 @@ export default function TemplatesPage() {
                 (editMap[t.id].subject !== t.subject || editMap[t.id].body !== t.body);
               return (
                 <Box
+                  component="button"
+                  type="button"
                   key={t.id}
+                  aria-current={selectedId === t.id ? 'true' : undefined}
                   className={cx(classes.templateCard, {
                     [classes.templateCardActive]: selectedId === t.id,
                   })}
                   onClick={() => setSelectedId(t.id)}
                 >
-                  <Group position="apart" mb={4} noWrap>
-                    <Group spacing={6} noWrap>
-                      <m.icon size={14} />
-                      <Text size="sm" weight={600} lineClamp={1}>
-                        {t.name}
-                      </Text>
-                    </Group>
+                  <Group position="apart" mb={6} noWrap>
+                    <Text component="strong" size={15} weight={700} lineClamp={2}>
+                      {t.name}
+                    </Text>
                     {hasEdits && (
-                      <Box
-                        sx={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          backgroundColor: '#1a73e8',
-                          flexShrink: 0,
-                        }}
-                      />
+                      <Tooltip label="Unsaved changes">
+                        <Box
+                          aria-label="Unsaved changes"
+                          sx={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            backgroundColor: 'var(--ui-signal)',
+                            flexShrink: 0,
+                          }}
+                        />
+                      </Tooltip>
                     )}
                   </Group>
-                  <Badge size="xs" color={m.color} variant="light">
+                  <span className={ui.pill} data-tone={m.tone}>
                     {m.label}
-                  </Badge>
-                  <Text size="xs" color="dimmed" mt={4} lineClamp={2}>
+                  </span>
+                  <Text size={13} color="dimmed" mt={8} lineClamp={2}>
                     {t.description}
                   </Text>
                 </Box>
               );
             })}
-          </ScrollArea>
+          </Stack>
         </Box>
 
         {/* ── Editor Pane ──────────────────────────────────────────────── */}
-        <Box className={classes.editorPane}>
-          {/* Header */}
-          <Box className={classes.editorHeader}>
-            <Group position="apart" align="flex-start">
-              <Box>
-                <Group spacing="xs" mb={4}>
-                  <meta.icon size={18} />
-                  <Title order={4} weight={700}>
-                    {selected.name}
-                  </Title>
-                  <Badge color={meta.color} variant="light" size="sm">
-                    {meta.label}
-                  </Badge>
-                </Group>
-                <Text size="xs" color="dimmed">
+        <Box
+          component="section"
+          aria-labelledby="template-title"
+          className={cx(ui.card, classes.editorPane)}
+        >
+          <div className={ui.cardHead}>
+            <Box sx={{ minWidth: 0 }}>
+              <h2 id="template-title" className={ui.cardTitle}>
+                {selected.name}
+              </h2>
+              <Group spacing={8} mt={6}>
+                <span className={ui.pill} data-tone={meta.tone}>
+                  {meta.label}
+                </span>
+                <Text size={14.5} color="dimmed">
                   {selected.description}
                 </Text>
-              </Box>
-              <Group spacing="xs">
-                {isDirty && (
-                  <Button
-                    size="sm"
-                    variant="light"
-                    leftIcon={
-                      savedId === selectedId ? (
-                        <IconCheck size={14} />
-                      ) : (
-                        <IconDeviceFloppy size={14} />
-                      )
-                    }
-                    onClick={handleSave}
-                    color={savedId === selectedId ? 'green' : 'blue'}
-                  >
-                    {savedId === selectedId ? 'Saved!' : 'Save Changes'}
-                  </Button>
-                )}
+              </Group>
+            </Box>
+            <Group spacing="xs">
+              {isDirty && (
                 <Button
                   size="sm"
-                  leftIcon={<IconSend size={14} />}
-                  onClick={() => setSendModalOpen(true)}
-                  sx={{ backgroundColor: '#1a73e8', '&:hover': { backgroundColor: '#1557b0' } }}
+                  variant="default"
+                  leftIcon={
+                    savedId === selectedId ? (
+                      <IconCheck size={14} />
+                    ) : (
+                      <IconDeviceFloppy size={14} />
+                    )
+                  }
+                  onClick={handleSave}
+                  color={savedId === selectedId ? 'green' : 'blue'}
                 >
-                  Use Template
+                  {savedId === selectedId ? 'Saved!' : 'Save Changes'}
                 </Button>
-              </Group>
+              )}
+              <Button size="sm" onClick={() => setSendModalOpen(true)}>
+                Use Template
+              </Button>
             </Group>
-          </Box>
+          </div>
 
           {/* Tabs */}
-          <Box className={classes.editorBody}>
-            <Tabs value={activeTab} onTabChange={setActiveTab} variant="outline">
-              <Tabs.List mb="md">
-                <Tabs.Tab value="edit" icon={<IconEdit size={14} />}>
-                  Edit
-                </Tabs.Tab>
-                <Tabs.Tab value="preview" icon={<IconEye size={14} />}>
-                  Preview
-                </Tabs.Tab>
-              </Tabs.List>
+          <Tabs value={activeTab} onTabChange={setActiveTab}>
+            <Tabs.List mb={20}>
+              <Tabs.Tab value="edit">Edit</Tabs.Tab>
+              <Tabs.Tab value="preview">Preview</Tabs.Tab>
+            </Tabs.List>
 
-              {/* ── Edit Tab ────────────────────────────────────────── */}
-              <Tabs.Panel value="edit">
-                {/* Subject */}
-                <Box className={classes.card}>
-                  <Text
-                    size="xs"
-                    weight={700}
-                    color="dimmed"
-                    mb="xs"
-                    sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
+            {/* ── Edit Tab ────────────────────────────────────────── */}
+            <Tabs.Panel value="edit">
+              <Box className={classes.card}>
+                <label htmlFor="template-subject" className={classes.fieldLabel}>
+                  Subject line
+                </label>
+                <TextInput
+                  id="template-subject"
+                  value={edits.subject}
+                  onChange={(e) => setEdits({ subject: e.currentTarget.value })}
+                  placeholder="Email subject..."
+                  size="md"
+                  styles={{ input: { paddingLeft: 20, fontSize: 15 } }}
+                />
+              </Box>
+
+              <Box className={classes.card}>
+                <Group position="apart" mb={8}>
+                  <label
+                    htmlFor="template-body"
+                    className={classes.fieldLabel}
+                    style={{ margin: 0 }}
                   >
-                    Subject Line
+                    Email body
+                  </label>
+                  <Text size="xs" color="dimmed">
+                    {edits.body.length} chars
                   </Text>
-                  <TextInput
-                    value={edits.subject}
-                    onChange={(e) => setEdits({ subject: e.currentTarget.value })}
-                    placeholder="Email subject..."
-                    styles={{
-                      input: {
-                        fontSize: 15,
-                        fontWeight: 500,
-                        border: '1px solid #e0e0e0',
-                        borderRadius: 8,
-                      },
-                    }}
-                  />
-                </Box>
+                </Group>
+                <Textarea
+                  id="template-body"
+                  value={edits.body}
+                  onChange={(e) => setEdits({ body: e.currentTarget.value })}
+                  styles={{
+                    input: {
+                      height: 232,
+                      padding: '16px 18px',
+                      fontSize: 15,
+                      lineHeight: 1.5,
+                      resize: 'vertical',
+                    },
+                  }}
+                />
+              </Box>
 
-                {/* Body */}
-                <Box className={classes.card}>
-                  <Group position="apart" mb="xs">
-                    <Text
-                      size="xs"
-                      weight={700}
-                      color="dimmed"
-                      sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
-                    >
-                      Email Body
-                    </Text>
-                    <Text size="xs" color="dimmed">
-                      {edits.body.length} chars
-                    </Text>
-                  </Group>
-                  <Textarea
-                    value={edits.body}
-                    onChange={(e) => setEdits({ body: e.currentTarget.value })}
-                    minRows={16}
-                    styles={{
-                      input: {
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        lineHeight: 1.7,
-                        border: '1px solid #e0e0e0',
-                        borderRadius: 8,
-                        resize: 'vertical',
-                      },
-                    }}
-                  />
-                </Box>
-
-                {/* Variables panel */}
-                <Box className={classes.card}>
-                  <Group spacing="xs" mb="sm">
-                    <IconVariable size={16} color="#5f6368" />
-                    <Text
-                      size="xs"
-                      weight={700}
-                      color="dimmed"
-                      sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
-                    >
-                      Available Variables
-                    </Text>
-                  </Group>
-                  <Text size="xs" color="dimmed" mb="sm">
-                    Click a variable to insert it at the end of the email body.
-                  </Text>
-                  <Group spacing="xs">
-                    {selected.variables.map((v) => (
-                      <Tooltip key={v.key} label={v.label} withArrow position="top">
-                        <Box
-                          className={classes.variableChip}
-                          onClick={() => handleInsertVariable(v.key)}
-                        >
-                          {`{{${v.key}}}`}
-                          {v.required && (
-                            <Text color="red" size="xs" sx={{ lineHeight: 1 }}>
-                              *
-                            </Text>
-                          )}
-                        </Box>
-                      </Tooltip>
-                    ))}
-                  </Group>
-                  <Divider my="sm" />
-                  <Group spacing="xl">
-                    {selected.variables.map((v) => (
-                      <Box key={v.key}>
-                        <Text
-                          size="xs"
-                          weight={600}
-                          sx={{ fontFamily: 'monospace', color: '#1a73e8' }}
-                        >
-                          {`{{${v.key}}}`}
-                        </Text>
-                        <Text size="xs" color="dimmed">
-                          {v.label}
-                          {v.required ? ' (required)' : ''}
-                        </Text>
+              <Box>
+                <span className={classes.fieldLabel}>Available variables</span>
+                <Text size={13} color="dimmed" mb="sm">
+                  Click a variable to insert it at the end of the email body.
+                </Text>
+                <Group spacing="xs">
+                  {selected.variables.map((v) => (
+                    <Tooltip key={v.key} label={v.label} withArrow position="top">
+                      <Box
+                        component="button"
+                        type="button"
+                        className={classes.variableChip}
+                        onClick={() => handleInsertVariable(v.key)}
+                      >
+                        {`{{${v.key}}}`}
+                        {v.required && (
+                          <Text component="span" color="red" size="xs" sx={{ lineHeight: 1 }}>
+                            *
+                          </Text>
+                        )}
                       </Box>
-                    ))}
-                  </Group>
-                </Box>
-              </Tabs.Panel>
+                    </Tooltip>
+                  ))}
+                </Group>
+                <SimpleGrid
+                  cols={2}
+                  spacing={6}
+                  verticalSpacing={6}
+                  mt="sm"
+                  breakpoints={[{ maxWidth: 'sm', cols: 1 }]}
+                >
+                  {selected.variables.map((v) => (
+                    <Text key={v.key} size={13} color="dimmed">
+                      <span className={classes.code}>{`{{${v.key}}}`}</span> {v.label}
+                      {v.required ? ' (required)' : ''}
+                    </Text>
+                  ))}
+                </SimpleGrid>
+              </Box>
+            </Tabs.Panel>
 
-              {/* ── Preview Tab ─────────────────────────────────────── */}
-              <Tabs.Panel value="preview">
-                <Box className={classes.card} mb="md">
-                  <Text
-                    size="xs"
-                    weight={700}
-                    color="dimmed"
-                    mb={6}
-                    sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
-                  >
+            {/* ── Preview Tab ─────────────────────────────────────── */}
+            <Tabs.Panel value="preview">
+              <Group spacing={6} mb="sm" position="right">
+                <Box
+                  sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#0e9f6e' }}
+                />
+                <Text size="xs" color="dimmed">
+                  Filled
+                </Text>
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    backgroundColor: '#b26a00',
+                    marginLeft: 8,
+                  }}
+                />
+                <Text size="xs" color="dimmed">
+                  Unfilled
+                </Text>
+              </Group>
+              <Box className={classes.previewBox}>
+                <Box className={classes.previewHead}>
+                  <Text size={13} color="dimmed">
                     Subject
                   </Text>
-                  <Text size="sm" weight={600}>
-                    {highlightVarsForPreview(edits.subject, previewVars)}
-                  </Text>
+                  <Text weight={700}>{highlightVarsForPreview(edits.subject, previewVars)}</Text>
                 </Box>
-
-                <Box className={classes.card}>
-                  <Group position="apart" mb="md">
-                    <Text
-                      size="xs"
-                      weight={700}
-                      color="dimmed"
-                      sx={{ textTransform: 'uppercase', letterSpacing: '0.5px' }}
-                    >
-                      Email Body Preview
-                    </Text>
-                    <Group spacing={4}>
-                      <Box
-                        sx={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          backgroundColor: '#d4edda',
-                        }}
-                      />
-                      <Text size="xs" color="green">
-                        Filled
-                      </Text>
-                      <Box
-                        sx={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          backgroundColor: '#fff3cd',
-                          marginLeft: 8,
-                        }}
-                      />
-                      <Text size="xs" color="dimmed">
-                        Unfilled
-                      </Text>
-                    </Group>
-                  </Group>
-
+                <Box className={classes.previewBody}>
+                  <Text size="lg" weight={700} mb="md" sx={{ color: 'var(--ui-primary)' }}>
+                    {selected.name === 'Welcome / Account Created'
+                      ? 'Welcome!'
+                      : selected.name === 'Enrollment Confirmation'
+                      ? "You're Enrolled!"
+                      : selected.name === 'Issue Acknowledged'
+                      ? 'We Received Your Message'
+                      : 'Announcement'}
+                  </Text>
+                  <div style={{ whiteSpace: 'pre-wrap' }}>
+                    {highlightVarsForPreview(edits.body, previewVars)}
+                  </div>
                   <Box
                     sx={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e0e0e0',
-                      borderRadius: 8,
-                      padding: '24px 28px',
-                      fontFamily: 'Arial, sans-serif',
-                      fontSize: 14,
-                      lineHeight: 1.8,
-                      color: '#202124',
-                      boxShadow: '0 1px 3px rgba(0,0,0,.05)',
+                      borderTop: '1px solid var(--ui-border)',
+                      marginTop: 24,
+                      paddingTop: 16,
+                      color: 'var(--ui-muted)',
+                      fontSize: 12.5,
                     }}
                   >
-                    {/* Mock email header */}
-                    <Box
-                      sx={{
-                        borderBottom: '2px solid #1a73e8',
-                        paddingBottom: 12,
-                        marginBottom: 20,
-                      }}
-                    >
-                      <Text size="lg" weight={700} color="#1a73e8">
-                        {selected.name === 'Welcome / Account Created'
-                          ? 'Welcome!'
-                          : selected.name === 'Enrollment Confirmation'
-                          ? "You're Enrolled!"
-                          : selected.name === 'Issue Acknowledged'
-                          ? 'We Received Your Message'
-                          : 'Announcement'}
-                      </Text>
-                    </Box>
-
-                    <div style={{ whiteSpace: 'pre-wrap' }}>
-                      {highlightVarsForPreview(edits.body, previewVars)}
-                    </div>
-
-                    {/* Mock footer */}
-                    <Box
-                      sx={{
-                        borderTop: '1px solid #e0e0e0',
-                        marginTop: 24,
-                        paddingTop: 16,
-                        color: '#9aa0a6',
-                        fontSize: 12,
-                      }}
-                    >
-                      This email was sent from the LMS Platform. Please do not reply to this email.
-                    </Box>
+                    This email was sent from the LMS Platform. Please do not reply to this email.
                   </Box>
                 </Box>
-              </Tabs.Panel>
-            </Tabs>
-          </Box>
+              </Box>
+            </Tabs.Panel>
+          </Tabs>
         </Box>
       </Box>
-
       {/* ── Send Modal ──────────────────────────────────────────────────── */}
       <SendModal
         template={{ ...selected, subject: edits.subject, body: edits.body }}

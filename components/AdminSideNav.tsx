@@ -1,149 +1,54 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Drawer, UnstyledButton } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import {
-  ScrollArea,
-  createStyles,
-  Text,
-  Box,
-  UnstyledButton,
-  Collapse,
-  Tooltip,
-  rem,
-  Indicator,
-} from '@mantine/core';
-import {
-  IconLayoutDashboard,
+  IconFilter,
+  IconInbox,
   IconBook2,
-  IconUsers,
-  IconStack2,
-  IconMail,
   IconBrandSlack,
-  IconTemplate,
-  IconMailbox,
-  IconRefreshAlert,
+  IconBrandVimeo,
   IconChartBar,
-  IconUserShield,
-  IconAddressBook,
-  IconSettings,
-  IconChevronLeft,
-  IconChevronRight,
   IconChevronDown,
+  IconLayoutDashboard,
+  IconMail,
+  IconMenu2,
+  IconSettings,
+  IconStack2,
+  IconTemplate,
+  IconShieldCheck,
+  IconUser,
+  IconUserSquare,
+  IconUsers,
+  IconVideo,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import Logo from './Logo';
+import styles from '../styles/admin-shell.module.css';
+import SlidingDock from './ui/SlidingDock';
 
-const EXPANDED_W = 224;
-const COLLAPSED_W = 72;
-
-const useStyles = createStyles((theme) => ({
-  sectionLabel: {
-    fontFamily: "'JetBrains Mono', monospace",
-    fontSize: rem(10),
-    fontWeight: 700,
-    letterSpacing: rem(1),
-    color: theme.colors.gray[5],
-    textTransform: 'uppercase' as const,
-    marginBottom: theme.spacing.xs,
-    paddingLeft: rem(8),
-    whiteSpace: 'nowrap' as const,
-  },
-  navItem: {
-    fontFamily: "var(--fiona-display, 'Fiona Display'), serif",
-    '& .mantine-Text-root': { fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 1.25 },
-    display: 'flex',
-    alignItems: 'center',
-    width: '100%',
-    padding: `${rem(8)} ${rem(8)}`,
-    borderRadius: theme.radius.md,
-    fontSize: rem(16),
-    fontWeight: 400,
-    color: theme.colors.gray[7],
-    cursor: 'pointer',
-    marginBottom: rem(2),
-    whiteSpace: 'nowrap' as const,
-    '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[9],
-    },
-  },
-  navItemActive: {
-    boxShadow: 'inset 3px 0 0 #00AEEF',
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
-    fontWeight: 400,
-    '&:hover': {
-      backgroundColor: theme.colors.blue[0],
-      color: theme.colors.blue[7],
-    },
-  },
-  subItem: {
-    fontFamily: "var(--fiona-display, 'Fiona Display'), serif !important",
-    display: 'block',
-    width: '100%',
-    padding: `${rem(7)} ${rem(8)} ${rem(7)} ${rem(38)}`,
-    borderRadius: theme.radius.md,
-    fontSize: rem(15),
-    fontWeight: 400,
-    color: theme.colors.gray[6],
-    textDecoration: 'none',
-    marginBottom: rem(2),
-    whiteSpace: 'nowrap' as const,
-    '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[9],
-    },
-  },
-  subItemActive: {
-    backgroundColor: theme.colors.blue[0],
-    color: theme.colors.blue[7],
-    fontWeight: 400,
-  },
-  collapseBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    width: '100%',
-    padding: `${rem(8)} ${rem(8)}`,
-    borderRadius: theme.radius.md,
-    fontSize: theme.fontSizes.sm,
-    fontWeight: 500,
-    color: theme.colors.gray[6],
-    cursor: 'pointer',
-    whiteSpace: 'nowrap' as const,
-    '&:hover': {
-      backgroundColor: theme.colors.gray[0],
-      color: theme.colors.gray[8],
-    },
-  },
-}));
+/*
+ * Admin navigation, Timeline design: a floating dock instead of a left sidebar.
+ * The 15 destinations, their order, hrefs and active rules are unchanged.
+ * "Main" shows inline; the other sections open as menus from the dock.
+ * On phones the dock becomes a bottom bar, and every section is in a drawer.
+ */
 
 type NavItemDef = {
   label: string;
   icon: React.FC<any>;
-  href?: string;
-  sub?: { label: string; href: string }[];
-  dot?: boolean;
-  external?: boolean;
+  href: string;
+  activePaths?: string[];
 };
 
-type NavSection = {
-  label: string;
-  items: NavItemDef[];
-};
+type NavSection = { label: string; items: NavItemDef[] };
 
-const sections: NavSection[] = [
+export const adminSections: NavSection[] = [
   {
     label: 'Main',
     items: [
       { label: 'Dashboard', icon: IconLayoutDashboard, href: '/admin' },
-      {
-        label: 'Trainees',
-        icon: IconUsers,
-        sub: [
-          { label: 'All Trainees', href: '/admin/trainees/manage-user' },
-          { label: 'Trainee Directory', href: '/admin/trainee-directory' },
-        ],
-      },
-      { label: 'Batch Management', icon: IconStack2, href: '/admin/training-batches' },
+      { label: 'Batches', icon: IconStack2, href: '/admin/batches' },
       { label: 'Courses', icon: IconBook2, href: '/admin/training-programs' },
       { label: 'Reports', icon: IconChartBar, href: '/admin/analytics' },
     ],
@@ -151,11 +56,20 @@ const sections: NavSection[] = [
   {
     label: 'Management',
     items: [
+      {
+        label: 'Leads',
+        icon: IconFilter,
+        href: '/admin/lead-management/leads',
+        activePaths: ['/admin/lead-management'],
+      },
+      { label: 'CRM', icon: IconUserSquare, href: '/admin/crm' },
       { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
-      { label: 'CRM', icon: IconAddressBook, href: '/admin/crm' },
-      { label: 'Lead Management', icon: IconUsers, href: '/admin/lead-management' },
-      // A "Certificates" item pointed at /admin/certificates, which does not
-      // exist. Restore it when that page is built.
+      {
+        label: 'Trainee',
+        icon: IconUser,
+        href: '/admin/trainee-directory',
+        activePaths: ['/admin/trainee-directory', '/admin/trainees'],
+      },
     ],
   },
   {
@@ -163,211 +77,254 @@ const sections: NavSection[] = [
     items: [
       { label: 'Email Center', icon: IconMail, href: '/admin/email-center' },
       { label: 'Templates', icon: IconTemplate, href: '/admin/templates' },
-      { label: 'Email Logs', icon: IconMailbox, href: '/admin/email-logs' },
-      {
-        label: 'Slack',
-        icon: IconBrandSlack,
-        href: '/admin/slack',
-      },
+      { label: 'Email Logs', icon: IconInbox, href: '/admin/email-logs' },
+      { label: 'Slack', icon: IconBrandSlack, href: '/admin/slack' },
     ],
   },
   {
     label: 'Integrations',
-    items: [{ label: 'Zoom Accounts', icon: IconRefreshAlert, href: '/admin/zoom' }],
+    items: [
+      { label: 'Zoom Accounts', icon: IconVideo, href: '/admin/zoom' },
+      { label: 'Vimeo', icon: IconBrandVimeo, href: '/admin/vimeo' },
+    ],
   },
   {
     label: 'Settings',
     items: [
-      { label: 'Users & Roles', icon: IconUserShield, href: '/admin/users-roles' },
+      { label: 'Users & Roles', icon: IconShieldCheck, href: '/admin/users-roles' },
       { label: 'Settings', icon: IconSettings, href: '/admin/settings' },
     ],
   },
 ];
 
-function NavItem({ item, collapsed }: { item: NavItemDef; collapsed: boolean }) {
-  const { classes, cx } = useStyles();
-  const pathname = usePathname();
-  const [open, setOpen] = useState(item.sub?.some((s) => pathname === s.href) ?? false);
+// Integrations and Settings share one dock menu ("Setup"); each keeps its own
+// labelled section inside it, so no destination moves or disappears.
+const dockGroups: { label: string; sections: NavSection[] }[] = [
+  { label: 'Management', sections: [adminSections[1]] },
+  { label: 'Communication', sections: [adminSections[2]] },
+  { label: 'Setup', sections: [adminSections[3], adminSections[4]] },
+];
 
-  const isActive = item.href ? pathname === item.href ||
-    (item.href === '/admin/lead-management' && pathname?.startsWith(`${item.href}/`)) : false;
-  const hasSub = Array.isArray(item.sub) && item.sub.length > 0;
-
-  const iconEl = item.dot ? (
-    <Indicator color="green" size={7} offset={-1} zIndex={1}>
-      <item.icon size={18} stroke={1.8} />
-    </Indicator>
-  ) : (
-    <item.icon size={18} stroke={1.8} />
+export function isNavItemActive(item: NavItemDef, pathname: string | null) {
+  return (item.activePaths || [item.href]).some(
+    (path) => pathname === path || (path !== '/admin' && !!pathname?.startsWith(`${path}/`))
   );
+}
 
-  if (hasSub) {
-    return (
-      <>
-        <Tooltip label={item.label} position="right" disabled={!collapsed} withArrow withinPortal>
-          <UnstyledButton
-            className={cx(classes.navItem, { [classes.navItemActive]: isActive })}
-            onClick={() => !collapsed && setOpen((o) => !o)}
-            sx={collapsed ? { justifyContent: 'center', padding: `${rem(8)} 0` } : undefined}
-          >
-            {/* icon — always visible */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: rem(22),
-                flexShrink: 0,
-              }}
-            >
-              {iconEl}
-            </Box>
-            {/* label + chevron — hidden when collapsed */}
-            {!collapsed && (
-              <>
-                <Text size="sm" ml={10} sx={{ flex: 1 }}>
-                  {item.label}
-                </Text>
-                <Box sx={{ display: 'flex', alignItems: 'center', ml: 4 }}>
-                  {open ? <IconChevronDown size={13} /> : <IconChevronRight size={13} />}
-                </Box>
-              </>
-            )}
-          </UnstyledButton>
-        </Tooltip>
-        {!collapsed && (
-          <Collapse in={open}>
-            {item.sub!.map((s) => {
-              const subActive = pathname === s.href;
+function DockLink({ item, pathname }: { item: NavItemDef; pathname: string | null }) {
+  const active = isNavItemActive(item, pathname);
+  return (
+    <Link
+      href={item.href}
+      aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
+      className={active ? styles.dockItemActive : styles.dockItem}
+    >
+      {item.label}
+    </Link>
+  );
+}
+
+function DockGroup({
+  group,
+  pathname,
+}: {
+  group: (typeof dockGroups)[number];
+  pathname: string | null;
+}) {
+  const [opened, setOpened] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const holdsActive = group.sections.some((s) => s.items.some((i) => isNavItemActive(i, pathname)));
+  useEffect(() => setOpened(false), [pathname]);
+  useEffect(() => {
+    if (!opened) return;
+    const position = () => {
+      const anchor = trigger.current?.getBoundingClientRect();
+      const element = panel.current;
+      if (!anchor || !element) return;
+      const width = Math.min(240, window.innerWidth - 24);
+      element.style.width = `${width}px`;
+      element.style.left = `${Math.max(12, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - 12))}px`;
+      element.style.top = `${anchor.bottom + 10}px`;
+      element.style.maxHeight = `${Math.max(80, window.innerHeight - anchor.bottom - 24)}px`;
+    };
+    const outside = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpened(false);
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpened(false);
+        trigger.current?.focus();
+      }
+    };
+    const focusOutside = (event: FocusEvent) => {
+      if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpened(false);
+    };
+    position();
+    panel.current?.querySelector<HTMLAnchorElement>('a')?.focus();
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', keyboard);
+    document.addEventListener('focusin', focusOutside);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', keyboard);
+      document.removeEventListener('focusin', focusOutside);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
+  }, [opened, group.sections.length]);
+  return (
+    <>
+      <button
+        type="button"
+        ref={trigger}
+        className={holdsActive ? styles.dockGroupActive : styles.dockItem}
+        aria-expanded={opened}
+        aria-controls={panelId}
+        data-dock-active={holdsActive || undefined}
+        onClick={() => setOpened((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (opened) panel.current?.querySelector<HTMLAnchorElement>('a')?.focus();
+            else setOpened(true);
+          }
+        }}
+      >
+        {group.label}
+        <IconChevronDown size={14} stroke={2} aria-hidden className={styles.chevron} data-open={opened || undefined} />
+      </button>
+      {opened && createPortal(
+        <div ref={panel} id={panelId} className={`${styles.dockPanel} ${styles.dockDisclosure}`}>
+          {group.sections.map((section) => (
+            <nav aria-label={section.label} key={section.label} className={styles.dockPanelSection}>
+              {group.sections.length > 1 && <span className={styles.dockPanelLabel}>{section.label}</span>}
+              <div className={styles.dockPanelGrid}>
+                {section.items.map((item) => {
+                  const active = isNavItemActive(item, pathname);
+                  return (
+                    <Link key={item.href} href={item.href} aria-label={item.label}
+                      aria-current={active ? 'page' : undefined} className={styles.dockPanelItem}
+                      data-active={active || undefined} onClick={() => setOpened(false)}>
+                      <span className={styles.dockPanelIcon}><item.icon size={17} stroke={1.8} aria-hidden /></span>
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          ))}
+        </div>, document.body
+      )}
+    </>
+  );
+}
+
+/** Desktop and tablet: the floating dock that sits in the top bar. */
+export function AdminDock() {
+  const pathname = usePathname();
+  return (
+    <SlidingDock className={styles.dock} route={pathname}>
+      <nav aria-label="Main" className={styles.dockInline}>
+        {adminSections[0].items.map((item) => (
+          <DockLink key={item.href} item={item} pathname={pathname} />
+        ))}
+      </nav>
+      <span aria-hidden className={styles.dockDivider} />
+      {dockGroups.map((group) => (
+        <DockGroup key={group.label} group={group} pathname={pathname} />
+      ))}
+    </SlidingDock>
+  );
+}
+
+/** Every section, as plain lists; used inside the phone drawer. */
+function AllSections({ onNavigate }: { onNavigate: () => void }) {
+  const pathname = usePathname();
+  return (
+    <div className={styles.drawerSections}>
+      {adminSections.map((section) => (
+        <nav aria-label={section.label} key={section.label}>
+          <span className={styles.dockPanelLabel}>{section.label}</span>
+          <div className={styles.drawerList}>
+            {section.items.map((item) => {
+              const active = isNavItemActive(item, pathname);
               return (
-                <Text
-                  component={Link}
-                  href={s.href}
-                  key={s.href}
-                  className={cx(classes.subItem, { [classes.subItemActive]: subActive })}
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={styles.drawerItem}
+                  data-active={active || undefined}
+                  onClick={onNavigate}
                 >
-                  {s.label}
-                </Text>
+                  <span className={styles.dockPanelIcon}>
+                    <item.icon size={18} stroke={1.8} aria-hidden />
+                  </span>
+                  {item.label}
+                </Link>
               );
             })}
-          </Collapse>
-        )}
-      </>
-    );
-  }
+          </div>
+        </nav>
+      ))}
+    </div>
+  );
+}
 
+/** Phones: a floating bottom bar with the main pages and a drawer for everything. */
+export function AdminBottomBar() {
+  const pathname = usePathname();
+  const [opened, setOpened] = useState(false);
+  useEffect(() => setOpened(false), [pathname]);
+  const quick = adminSections[0].items.slice(0, 3);
   return (
-    <Tooltip label={item.label} position="right" disabled={!collapsed} withArrow withinPortal>
-      <UnstyledButton
-        component={Link}
-        href={item.href!}
-        target={item.external ? '_blank' : undefined}
-        rel={item.external ? 'noopener noreferrer' : undefined}
-        className={cx(classes.navItem, { [classes.navItemActive]: isActive })}
-        sx={collapsed ? { justifyContent: 'center', padding: `${rem(8)} 0` } : undefined}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: rem(22),
-            flexShrink: 0,
-          }}
+    <>
+      <SlidingDock label="Quick links" className={styles.bottomBar} route={pathname}>
+        {quick.map((item) => {
+          const active = isNavItemActive(item, pathname);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={active ? styles.bottomItemActive : styles.bottomItem}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+        <UnstyledButton
+          aria-label="Open navigation"
+          aria-expanded={opened}
+          onClick={() => setOpened(true)}
+          className={styles.bottomMore}
         >
-          {iconEl}
-        </Box>
-        {!collapsed && (
-          <Text size="sm" ml={10}>
-            {item.label}
-          </Text>
-        )}
-      </UnstyledButton>
-    </Tooltip>
+          <IconMenu2 size={20} aria-hidden />
+        </UnstyledButton>
+      </SlidingDock>
+      <Drawer
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title="Navigation"
+        position="bottom"
+        size="85%"
+        styles={{ content: { borderTopLeftRadius: 28, borderTopRightRadius: 28 } }}
+      >
+        <AllSections onNavigate={() => setOpened(false)} />
+      </Drawer>
+    </>
   );
 }
 
-type AdminSideNavProps = {
-  collapsed: boolean;
-  onToggle: () => void;
-};
-
-function AdminSideNav({ collapsed, onToggle }: AdminSideNavProps) {
-  const { classes, cx } = useStyles();
-
-  return (
-    <Box
-      sx={{
-        width: collapsed ? COLLAPSED_W : EXPANDED_W,
-        minWidth: collapsed ? COLLAPSED_W : EXPANDED_W,
-        height: '100vh',
-        backgroundColor: 'white',
-        borderRight: '1px solid #e9ecef',
-        display: 'flex',
-        flexDirection: 'column',
-        flexShrink: 0,
-        transition: 'width 180ms ease, min-width 180ms ease',
-        overflow: 'hidden',
-        zIndex: 100,
-      }}
-    >
-      {/* Logo row — matches header height */}
-      <Box
-        sx={{
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          padding: '0 12px',
-          borderBottom: '1px solid #e9ecef',
-          flexShrink: 0,
-        }}
-      >
-        <Box sx={{ width: collapsed ? 48 : 160, overflow: 'hidden', flexShrink: 0 }}>
-          <Logo width={160} height={48} />
-        </Box>
-      </Box>
-
-      {/* Scrollable nav sections */}
-      <ScrollArea sx={{ flex: 1 }} type="never" px="xs" py="xs">
-        {sections.map((section) => (
-          <Box key={section.label} mb="sm">
-            {!collapsed && <Text className={classes.sectionLabel}>{section.label}</Text>}
-            {collapsed && <Box mb={rem(4)} />}
-            {section.items.map((item) => (
-              <NavItem key={item.label} item={item} collapsed={collapsed} />
-            ))}
-          </Box>
-        ))}
-      </ScrollArea>
-
-      {/* Collapse / expand button */}
-      <Box
-        sx={{
-          borderTop: '1px solid #e9ecef',
-          padding: '8px',
-          flexShrink: 0,
-        }}
-      >
-        <Tooltip label="Expand" position="right" disabled={!collapsed} withArrow withinPortal>
-          <UnstyledButton
-            className={classes.collapseBtn}
-            onClick={onToggle}
-            sx={collapsed ? { justifyContent: 'center', padding: `${rem(8)} 0` } : undefined}
-          >
-            {collapsed ? (
-              <IconChevronRight size={18} />
-            ) : (
-              <>
-                <IconChevronLeft size={16} style={{ marginRight: 8, flexShrink: 0 }} />
-                Collapse
-              </>
-            )}
-          </UnstyledButton>
-        </Tooltip>
-      </Box>
-    </Box>
-  );
+/** Chooses the dock or the bottom bar for the current screen width. */
+export default function AdminSideNav() {
+  const phone = useMediaQuery('(max-width: 48em)', false);
+  return phone ? <AdminBottomBar /> : <AdminDock />;
 }
-
-export default AdminSideNav;

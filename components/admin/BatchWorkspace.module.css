@@ -1,0 +1,750 @@
+/* Batches, timeline design: each row draws its batch's dates against one term axis,
+ * with a red line for today, all inside one white card. Detail: a summary card beside
+ * pill tabs, each tab a white card. */
+
+/* ---------- Toolbar: pill status tabs + pill search ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.statusGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+}
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-text-2);
+  font: 600 14px var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease;
+}
+.statusChip:hover {
+  color: var(--ui-primary);
+}
+.statusChip:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.statusChip[aria-pressed='true'] {
+  background: var(--ui-primary);
+  color: #ffffff;
+}
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ui-canvas);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.statusChip[aria-pressed='true'] .count {
+  background: rgb(255 255 255 / 18%);
+  color: #ffffff;
+}
+.search {
+  flex: 0 1 380px;
+  min-width: 240px;
+}
+
+/* ---------- Timeline card ---------- */
+.board {
+  padding: 22px 0;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-card);
+}
+.scroller {
+  overflow-x: auto;
+}
+.grid {
+  min-width: 1040px;
+}
+.row,
+.head {
+  display: grid;
+  grid-template-columns:
+    minmax(230px, 1.3fr) minmax(150px, 0.8fr) 110px minmax(320px, 2fr)
+    130px;
+  align-items: center;
+  gap: 16px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.head {
+  padding-bottom: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  border-bottom: 1px solid var(--ui-border);
+}
+.months {
+  display: grid;
+}
+.months span {
+  padding-left: 8px;
+  border-left: 1px dashed var(--ui-border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rows {
+  position: relative;
+}
+.row {
+  padding-top: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ui-border);
+  transition: background-color var(--ui-dur-base) ease;
+  animation: rowIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row:hover {
+  background: #fcfbf8;
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.nameButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 700 15.5px/1.55 var(--ui-font);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.nameButton:hover {
+  color: var(--ui-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nameButton:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.course,
+.textDates {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-muted);
+}
+/* The status is drawn on the bar; plain text keeps it for screen readers and phones. */
+.textStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.trainer {
+  min-width: 0;
+  font-size: 14px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+.personName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.unassigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-warning);
+  font-weight: 600;
+}
+.seats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.seats svg {
+  flex-shrink: 0;
+}
+.track {
+  position: relative;
+  height: 44px;
+}
+.trackGrid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.trackGrid span {
+  border-left: 1px dashed var(--ui-border);
+}
+.bar {
+  position: absolute;
+  top: 7px;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: left center;
+  animation: growX 800ms var(--ui-ease-out) backwards;
+  transition: transform var(--ui-dur-base) var(--ui-ease-out), box-shadow var(--ui-dur-base);
+}
+.row:hover .bar {
+  box-shadow: 0 6px 16px rgb(17 19 34 / 8%);
+  transform: translateY(-2px);
+}
+.bar:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.bar[data-status='RUNNING'],
+.swatch[data-status='RUNNING'] {
+  background: #e3f6ee;
+  color: #0b7a4b;
+  border: 1px solid #bfe8d6;
+}
+.bar[data-status='UPCOMING'],
+.swatch[data-status='UPCOMING'] {
+  background: #fff8ea;
+  color: #8a5300;
+  border: 1px dashed #b26a00;
+}
+.bar[data-status='COMPLETED'],
+.swatch[data-status='COMPLETED'] {
+  background: var(--ui-navy-line);
+  color: var(--ui-primary);
+  border: 1px solid var(--ui-navy-line);
+}
+.bar[data-status='CANCELLED'],
+.swatch[data-status='CANCELLED'] {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--ui-border) 0 3px,
+    transparent 3px 6px
+  );
+  color: var(--ui-muted);
+  border: 1px solid var(--ui-border);
+}
+.unscheduled {
+  position: absolute;
+  top: 13px;
+  left: 8px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.today {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ui-signal);
+  pointer-events: none;
+  transform-origin: top center;
+  animation: dropY 500ms var(--ui-ease-out) 900ms backwards;
+}
+.today::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-signal);
+}
+/* The today dot keeps a soft red pulse, as in the design. */
+.today::before {
+  animation: todayPulse 2.4s ease-in-out 1.4s infinite;
+}
+@keyframes todayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 51 71 / 45%); }
+  50% { box-shadow: 0 0 0 6px rgb(255 51 71 / 0%); }
+}
+.open {
+  text-align: right;
+}
+/* Small outline button (design .btn-sm: 38px, 13.5px). */
+.btnSm.btnSm {
+  min-height: 38px;
+  height: 38px;
+  padding-left: 16px;
+  padding-right: 16px;
+  font-size: 13.5px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 16px 24px 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.legendToday {
+  color: #c2132a;
+  font-weight: 700;
+}
+.swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 10px;
+  border-radius: 999px;
+}
+.swatchToday {
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--ui-signal);
+}
+.pager {
+  padding: 0 24px;
+}
+.pager:empty {
+  display: none;
+}
+.board :global(.ui-empty-state) {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+/* Seat rings fill in once on arrival. */
+.seatRing {
+  animation: fillSeats 850ms ease-out backwards;
+}
+@keyframes fillSeats {
+  from {
+    stroke-dasharray: 0 var(--ring-length);
+  }
+}
+
+/* ---------- Detail: summary card + tabbed cards ---------- */
+.detail {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.summary {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28px;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-card);
+}
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 22px 0;
+}
+.dial svg {
+  flex-shrink: 0;
+}
+.dialFigure {
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.55;
+  color: var(--ui-primary);
+}
+.dialLabel {
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.span {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.spanDates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.spanTrack {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-subtle);
+}
+.spanFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ui-primary), #1b3a9e);
+}
+.facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.facts dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.sheet {
+  min-width: 0;
+  animation: sheetIn var(--ui-dur-slow) var(--ui-ease-out) backwards;
+}
+.stack {
+  display: grid;
+  gap: 20px;
+}
+.card {
+  padding: 28px;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-card);
+}
+/* Tables sit straight on the card: no second frame, caption kept for screen readers. */
+.card :global(.ui-table-region) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.card :global(.ui-table-region caption) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* Design table rhythm inside cards: headers 0 16px 14px, cells 18px 16px. */
+.card :global(.ui-table-region th) {
+  padding: 0 16px 14px;
+}
+.card :global(.ui-table-region td) {
+  padding: 18px 16px;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.cardTitle {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 21px;
+  line-height: 1.55;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.card > .cardTitle {
+  margin-bottom: 16px;
+}
+.card > .cardTitle + .cardSub {
+  margin-top: -12px;
+}
+.cardSub {
+  margin: 4px 0 16px;
+  font-size: 14.5px;
+  color: var(--ui-muted);
+}
+.cardIntro {
+  margin: -8px 0 14px;
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.detailGrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.55;
+}
+.detailGrid strong {
+  font-weight: 600;
+}
+.label {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.courseLink {
+  color: var(--ui-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.courseLink:hover {
+  text-decoration: underline;
+}
+.steps {
+  display: grid;
+  gap: 10px;
+}
+.stepDone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--ui-canvas);
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+.stepCheck {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #0e9f6e;
+  color: #ffffff;
+}
+.stepButton {
+  height: 48px;
+}
+.stepButton :global(.mantine-Button-inner) {
+  justify-content: flex-start;
+}
+.note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.panelSearch {
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+.cellTitle {
+  font-weight: 700;
+  font-size: 15.5px;
+}
+.cellSub {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.actionCell {
+  text-align: right;
+}
+.sessionSelect {
+  width: 280px;
+  max-width: 100%;
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-text-2);
+}
+.progressTrack {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-subtle);
+}
+.progressTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ui-primary), #1b3a9e);
+}
+.notStarted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+.modalFoot {
+  margin-top: 16px;
+}
+
+/* The one orchestrated entrance: bars grow out of their start dates, then today drops in. */
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes dropY {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .bar,
+  .today,
+  .today::before,
+  .sheet,
+  .seatRing {
+    animation: none;
+  }
+  .row:hover .bar {
+    transform: none;
+  }
+}
+
+/* Tablets and phones: the date axis gives way to plain dates. */
+@media (max-width: 62em) {
+  .grid {
+    min-width: 0;
+  }
+  .head {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+  }
+  .trainer,
+  .seats {
+    grid-column: 1;
+  }
+  .track {
+    display: none;
+  }
+  .textStatus {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+  }
+  .open {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
+  }
+  .search {
+    flex: 1 1 100%;
+  }
+  .statusGroup {
+    border-radius: 24px;
+  }
+  .card {
+    padding: 20px;
+  }
+}
+@media (max-width: 36em) {
+  .detailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

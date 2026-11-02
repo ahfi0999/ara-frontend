@@ -1,25 +1,16 @@
 import React from 'react';
 import { GetServerSidePropsContext } from 'next';
+import { IconAward, IconClock, IconFlag, IconUsers } from '@tabler/icons-react';
 import { withPageAuthRequired } from '../../lib/page-auth';
-import {
-  Text,
-  Paper,
-  Group,
-  Stack,
-  SimpleGrid,
-  Badge,
-  Table,
-  Title,
-  Progress,
-  Box,
-} from '@mantine/core';
-import { IconTrendingUp, IconClock, IconAward } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
 import FionaLayout from '../../components/FionaLayout';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
 import type { Analytics, TopTrainingProgram } from '../../types/backend';
 import { backendForPage } from '../../lib/backend';
-
+import { DataTable, EmptyState, SearchField } from '../../components/ui/Patterns';
+import ListPager, { pageSlice } from '../../components/ui/ListPager';
+import usePersistentState from '../../lib/use-persistent-state';
+import styles from '../../components/admin/People.module.css';
 
 type Props = {
   reporterView?: boolean;
@@ -27,135 +18,166 @@ type Props = {
   topTrainingPrograms: TopTrainingProgram[];
 };
 
+const PAGE_SIZE = 10;
+
 export default function AnalyticsPage({
   analytics,
   topTrainingPrograms,
   reporterView = false,
 }: Props) {
   const Layout = reporterView ? FionaLayout : AdminLayout;
+  const [search, setSearch] = usePersistentState('reports:search', '');
+  const [page, setPage] = usePersistentState('reports:page', 1);
+  const rankedPrograms = topTrainingPrograms.map((program, index) => ({
+    ...program,
+    rank: index + 1,
+  }));
+  const visiblePrograms = rankedPrograms.filter((program) =>
+    program.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
+  const pagePrograms = pageSlice(visiblePrograms, page, PAGE_SIZE);
+  const stats = [
+    {
+      label: 'Total watch time',
+      value: `${analytics.totalWatchHours.toLocaleString()} Hours`,
+      note: 'Recorded across all lesson progress',
+      icon: <IconClock size={22} stroke={1.8} />,
+      tone: styles.iconNavy,
+    },
+    {
+      label: 'Training certificates issued',
+      value: `${analytics.trainingCertificatesIssued.toLocaleString()} Issued`,
+      note: 'Excludes revoked training certificates',
+      icon: <IconAward size={22} stroke={1.8} />,
+      tone: styles.iconRed,
+    },
+    {
+      label: 'Active trainees (30 days)',
+      value: analytics.activeLast30.toLocaleString(),
+      note: 'Opened at least one training program',
+      icon: <IconUsers size={22} stroke={1.8} />,
+      tone: '',
+    },
+  ];
   return (
     <Layout
-      title="Analytics & Platform Reports"
-      subtitle="Track learning engagement, completion velocity, and top training program performance."
+      title="Reports"
+      eyebrow="Insights"
+      subtitle="Learning engagement and completion, based on recorded platform activity."
     >
-      <Stack spacing="xl">
-        <SimpleGrid cols={3} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  TOTAL WATCH TIME
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {analytics.totalWatchHours.toLocaleString()} Hours
-                </Text>
-                <Text size="xs" color="dimmed">
-                  Recorded across all lesson progress
-                </Text>
-              </Stack>
-              <IconClock size={28} color="#007CB5" />
-            </Group>
-          </Paper>
+      <div className={styles.stats}>
+        {stats.map((stat) => (
+          <div key={stat.label} className={styles.stat}>
+            <span className={`${styles.iconCircle} ${stat.tone}`} aria-hidden="true">
+              {stat.icon}
+            </span>
+            <div>
+              <span className={styles.statLabel}>{stat.label}</span>
+              <strong className={styles.statValue}>{stat.value}</strong>
+              <span className={styles.statNote}>{stat.note}</span>
+            </div>
+          </div>
+        ))}
+      </div>
 
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  TRAINING CERTIFICATES ISSUED
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {analytics.trainingCertificatesIssued.toLocaleString()} Issued
-                </Text>
-                <Text size="xs" color="dimmed">
-                  Excludes revoked training certificates
-                </Text>
-              </Stack>
-              <IconAward size={28} color="#059669" />
-            </Group>
-          </Paper>
-
-          <Paper p="lg" radius="md" withBorder className="fiona-card">
-            <Group position="apart">
-              <Stack spacing={2}>
-                <Text size="xs" color="dimmed" weight={600}>
-                  ACTIVE TRAINEES (30 DAYS)
-                </Text>
-                <Text size="xl" weight={800} color="slate.9">
-                  {analytics.activeLast30.toLocaleString()}
-                </Text>
-                <Text size="xs" color="dimmed">
-                  Opened at least one training program
-                </Text>
-              </Stack>
-              <IconTrendingUp size={28} color="#D97706" />
-            </Group>
-          </Paper>
-        </SimpleGrid>
-
-        {/* Top Performing Courses Table */}
-        <Paper p="xl" radius="md" withBorder className="fiona-card">
-          <Title order={3} color="slate.9" mb="xs" sx={{ fontFamily: "'Instrument Serif', serif" }}>
-            Top Performing Training Programs
-          </Title>
-          <Text size="xs" color="dimmed" mb="lg">
-            Ranked by completed enrollments.
-          </Text>
-
-          {topTrainingPrograms.length === 0 ? (
-            <Text size="sm" color="dimmed" py="lg" align="center">
-              No training programs with enrollments yet.
-            </Text>
-          ) : (
-            <Table highlightOnHover verticalSpacing="md">
+      <section className={styles.card} aria-labelledby="top-programs-title">
+        <div className={styles.cardHead}>
+          <div>
+            <h2 id="top-programs-title" className={styles.cardTitle}>
+              Top Performing Training Programs
+            </h2>
+            <p className={styles.cardSub}>
+              Ranked by completed enrollments. Watch time and certificates are cumulative; active
+              trainees covers the last 30 days.
+            </p>
+          </div>
+          <div
+            className={`${styles.toolbarSearch} ${styles.toolbarSearchNarrow}`}
+            role="group"
+            aria-label="Report filters"
+          >
+            <SearchField
+              aria-label="Search report courses"
+              placeholder="Search training programs"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+                setPage(1);
+              }}
+            />
+          </div>
+        </div>
+        {visiblePrograms.length === 0 ? (
+          <EmptyState
+            title="No training programs to display"
+            description={
+              search
+                ? 'Try another training program title.'
+                : 'Performance will appear as enrollments are recorded.'
+            }
+          />
+        ) : (
+          <>
+            <DataTable label="Training program performance" verticalSpacing="md">
               <thead>
                 <tr>
                   <th>Rank</th>
                   <th>Training Program Name</th>
                   <th>Enrolled</th>
                   <th>Completions</th>
-                  <th>Completion Rate</th>
+                  <th style={{ minWidth: 200 }}>Completion Rate</th>
                 </tr>
               </thead>
               <tbody>
-                {topTrainingPrograms.map((c, idx) => (
+                {pagePrograms.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      <Badge color="indigo" variant="filled" size="sm">
-                        #{idx + 1}
-                      </Badge>
+                      <span className={`${styles.rank} ${c.rank === 1 ? styles.rankTop : ''}`}>
+                        #{c.rank}
+                      </span>
                     </td>
+                    <td className={styles.cellTitle}>{c.title}</td>
+                    <td>{c.enrolled.toLocaleString()}</td>
+                    <td>{c.completions.toLocaleString()}</td>
                     <td>
-                      <Text size="sm" weight={700} color="slate.9">
-                        {c.title}
-                      </Text>
-                    </td>
-                    <td>
-                      <Text size="sm" color="slate.8">
-                        {c.enrolled.toLocaleString()}
-                      </Text>
-                    </td>
-                    <td>
-                      <Text size="sm" weight={600} color="slate.8">
-                        {c.completions.toLocaleString()}
-                      </Text>
-                    </td>
-                    <td>
-                      <Box sx={{ minWidth: 120 }}>
-                        <Group position="apart" mb={4}>
-                          <Text size="xs" weight={600}>
-                            {c.completionPct}%
-                          </Text>
-                        </Group>
-                        <Progress value={c.completionPct} color="green" size="sm" radius="xl" />
-                      </Box>
+                      {c.completions > 0 ? (
+                        <div className={styles.rate}>
+                          <span className={styles.rateValue}>{c.completionPct}%</span>
+                          <div
+                            className={styles.track}
+                            role="progressbar"
+                            aria-label={`${c.title} completion rate`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={c.completionPct}
+                          >
+                            <span
+                              style={{ width: `${Math.min(100, Math.max(0, c.completionPct))}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className={styles.stateNote}>
+                          <IconFlag size={15} stroke={2} aria-hidden="true" />
+                          No completions yet
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </Table>
-          )}
-        </Paper>
-      </Stack>
+            </DataTable>
+            <ListPager
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={visiblePrograms.length}
+              onChange={setPage}
+              label="ranked programs"
+              labelOne="ranked program"
+            />
+          </>
+        )}
+      </section>
     </Layout>
   );
 }
@@ -165,7 +187,8 @@ export const getServerSideProps = withPageAuthRequired({
     await checkAuthorizationForPage(context, 'admin:dashboards');
 
     const { analytics, trainingPrograms: topTrainingPrograms } = await backendForPage<{
-      analytics: Analytics; trainingPrograms: TopTrainingProgram[];
+      analytics: Analytics;
+      trainingPrograms: TopTrainingProgram[];
     }>(context, '/api/lms/reports');
 
     return { props: { analytics, topTrainingPrograms } };

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint pages app components lib features --ext .ts,.tsx",
     "jest": "jest",
+    "test:admin": "jest --config scripts/jest-admin.config.cjs --runInBand",
     "jest:watch": "jest --watch",
     "prettier:check": "prettier --check \"**/*.{ts,tsx}\"",
     "prettier:write": "prettier --write \"**/*.{ts,tsx}\"",

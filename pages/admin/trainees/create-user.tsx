@@ -1,54 +1,54 @@
 import { useState } from 'react';
-import {
-  TextInput,
-  PasswordInput,
-  Button,
-  Select,
-  Container,
-  Title,
-  Paper,
-  Alert,
-  Group,
-  Text,
-  ActionIcon,
-  ThemeIcon,
-  Grid,
-  Box,
-} from '@mantine/core';
+import Link from 'next/link';
+import { TextInput, Textarea, PasswordInput, Button, Alert } from '@mantine/core';
 import AdminLayout from '../../../layouts/admin-layout';
 import { withPageAuthRequired } from '../../../lib/page-auth';
-import { checkAuthorizationForPage } from '../../../lib/auth-utils';
-import { backendForPage } from '../../../lib/backend';
+import { getCreateUserProps } from '../../../lib/create-user-page';
 import { notify } from '../../../lib/notify';
 import { useRouter } from 'next/router';
 import http from '../../../lib/http-client';
-import {
-  IconAlertCircle,
-  IconUser,
-  IconMail,
-  IconLock,
-  IconShieldCheck,
-  IconUserPlus,
-  IconInfoCircle,
-} from '@tabler/icons-react';
+import { IconAlertCircle } from '@tabler/icons-react';
+import { fieldsClass } from '../../../components/admin/admin-dialog';
 import { GetServerSidePropsContext } from 'next';
-import { normalizeRoleName } from '../../../lib/auth0/terminology';
+import TraineeProfileFields, { emptyProfile } from '../../../components/admin/TraineeProfileFields';
+import useUnsavedChangesGuard from '../../../lib/use-unsaved-changes';
+import styles from '../../../components/admin/People.module.css';
 
 interface Props {
   roles: { id: string; name: string }[];
+  creationRole: 'trainer' | 'trainee';
 }
 
-export default function CreateUserPage({ roles }: Props) {
+export default function CreateUserPage({ roles, creationRole }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [profile, setProfile] = useState({ ...emptyProfile });
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const isTrainee = creationRole === 'trainee';
+  const roleLabel = isTrainee ? 'Trainee' : 'Trainer';
+  const returnPath = isTrainee ? '/admin/trainee-directory' : '/admin/trainers';
+  const roleId = roles.find((role) => role.name === creationRole)?.id || '';
 
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
-    roleId: roles.find((role) => role.name === 'trainee')?.id || '',
   });
+
+  // Warn before leaving with typed details (not while the account is being created).
+  const dirty =
+    !loading &&
+    Boolean(
+      form.name ||
+        form.email ||
+        form.password ||
+        phone ||
+        address ||
+        Object.values(profile).some((value) => Boolean(value))
+    );
+  useUnsavedChangesGuard(dirty);
 
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -56,25 +56,42 @@ export default function CreateUserPage({ roles }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!roleId) {
+      setError(`The ${roleLabel} role is not configured. Configure it before creating an account.`);
+      return;
+    }
     setLoading(true);
     setError('');
 
     try {
-      const response = await http.post('/api/users/create', form);
+      const response = await http.post('/api/users/create', {
+        ...form,
+        roleId,
+        ...(isTrainee
+          ? { name: `${profile.firstName} ${profile.lastName}`, profile }
+          : { phone, address }),
+      });
       notify({
         title: 'Success',
         message: response.data.traineeId
           ? `Trainee created: ${response.data.traineeId}`
-          : 'User created successfully',
+          : `${roleLabel} created successfully`,
         type: 'success',
       });
-      // Reset form
-      setForm({
-        name: '',
-        email: '',
-        password: '',
-        roleId: roles.find((role) => role.name === 'trainee')?.id || '',
-      });
+      if (isTrainee) {
+        const returnBatch = router.query.returnBatch;
+        if (typeof returnBatch === 'string' && /^[1-9]\d*$/.test(returnBatch)) {
+          await router.push(
+            `/admin/batches?batchId=${returnBatch}&tab=trainees&enrollEmail=${encodeURIComponent(
+              form.email
+            )}`
+          );
+          return;
+        }
+        await router.push(`/admin/trainees/manage-user?email=${encodeURIComponent(form.email)}`);
+        return;
+      }
+      await router.push('/admin/trainers');
     } catch (err: any) {
       setError(err.response?.data?.message || err.response?.data?.error || 'Failed to create user');
     } finally {
@@ -82,180 +99,111 @@ export default function CreateUserPage({ roles }: Props) {
     }
   };
 
+  const listLabel = isTrainee ? 'Trainees' : 'Trainers';
   return (
     <AdminLayout
-      title="Create User"
+      title={`Create ${roleLabel}`}
+      subtitle={`Fill in the details below to create a new ${creationRole} account.`}
+      back={{ href: returnPath, label: listLabel }}
       breadcrumbs={[
-        { title: 'Admin', href: '/admin' },
-        { title: 'Create User', href: '/admin/trainees/create-user' },
+        { title: listLabel, href: returnPath },
+        {
+          title: `Create ${roleLabel}`,
+          href: isTrainee ? '/admin/trainees/create-user' : '/admin/trainers/create',
+        },
       ]}
     >
-      <Container size="sm" py="xl">
-        <Paper
-          withBorder
-          p={30}
-          radius="lg"
-          shadow="sm"
-          sx={{ borderColor: '#f1f3f5', backgroundColor: '#ffffff' }}
-        >
-          {/* Header Section */}
-          <Group mb={50}>
-            <ThemeIcon
-              size={64}
-              radius="lg"
-              variant="light"
-              color="blue"
-              sx={{ backgroundColor: '#f0f4f8' }}
-            >
-              <IconUserPlus size={24} color="#339af0" stroke={1.5} />
-            </ThemeIcon>
-            <div>
-              <Title order={3} sx={{ fontWeight: 700, color: '#1c2e46' }} mb={2}>
-                Create New User
-              </Title>
-              <Text color="dimmed" size="xs" weight={500}>
-                Fill in the details below to create a new user account.
-              </Text>
+      <form onSubmit={handleSubmit} className={`${styles.card} ${fieldsClass}`}>
+        {error && (
+          <Alert icon={<IconAlertCircle size="1rem" />} color="red" mb="xl" radius="md">
+            {error}
+          </Alert>
+        )}
+        {!roleId && (
+          <Alert color="orange" mb="lg">
+            The {roleLabel} role is not configured. Configure it before creating an account.
+          </Alert>
+        )}
+
+        {isTrainee && (
+          <div className={styles.formSection}>
+            <TraineeProfileFields value={profile} onChange={setProfile} />
+          </div>
+        )}
+        {!isTrainee && (
+          <div className={styles.formSection}>
+            <h3>Trainer details</h3>
+            <div className={styles.formGrid}>
+              <TextInput
+                required
+                id="create-user-name"
+                label="Full Name"
+                placeholder="John Doe"
+                value={form.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+              />
+              <TextInput
+                label="Phone number"
+                type="tel"
+                maxLength={40}
+                value={phone}
+                onChange={(e) => setPhone(e.currentTarget.value)}
+              />
+              <Textarea
+                className={styles.fullRow}
+                label="Address"
+                maxLength={1000}
+                autosize
+                minRows={1}
+                value={address}
+                onChange={(e) => setAddress(e.currentTarget.value)}
+              />
             </div>
-          </Group>
+          </div>
+        )}
+        <div className={styles.formSection}>
+          <h3>Sign-in</h3>
+          <div className={styles.formGrid}>
+            <TextInput
+              required
+              id="create-user-email"
+              label="Email Address"
+              placeholder="user@example.com"
+              type="email"
+              value={form.email}
+              onChange={(e) => handleChange('email', e.target.value)}
+            />
+            <div>
+              <PasswordInput
+                required
+                id="create-user-password"
+                label="Temporary Password"
+                placeholder="Must be at least 8 characters"
+                value={form.password}
+                onChange={(e) => handleChange('password', e.target.value)}
+              />
+              <p className={styles.hint}>
+                Share credentials securely. The user can reset the password from the sign-in page.
+              </p>
+            </div>
+            <TextInput label="Account Type" aria-label="Account type" readOnly value={roleLabel} />
+          </div>
+        </div>
 
-          {error && (
-            <Alert
-              icon={<IconAlertCircle size="1rem" />}
-              color="red"
-              mb="xl"
-              variant="light"
-              radius="md"
-            >
-              {error}
-            </Alert>
-          )}
-
-          {/* Form Section */}
-          <form onSubmit={handleSubmit}>
-            <Grid align="center" mb={20}>
-              <Grid.Col span={12} sm={4}>
-                <Text weight={600} size="sm" color="#1c2e46">
-                  Full Name <span style={{ color: 'red' }}>*</span>
-                </Text>
-              </Grid.Col>
-              <Grid.Col span={12} sm={8}>
-                <TextInput
-                  required
-                  placeholder="John Doe"
-                  icon={<IconUser size="1rem" stroke={1.5} color="#adb5bd" />}
-                  value={form.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  radius="md"
-                  styles={{
-                    input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
-                  }}
-                />
-              </Grid.Col>
-            </Grid>
-
-            <Grid align="center" mb={20}>
-              <Grid.Col span={12} sm={4}>
-                <Text weight={600} size="sm" color="#1c2e46">
-                  Email Address <span style={{ color: 'red' }}>*</span>
-                </Text>
-              </Grid.Col>
-              <Grid.Col span={12} sm={8}>
-                <TextInput
-                  required
-                  placeholder="user@example.com"
-                  type="email"
-                  icon={<IconMail size="1rem" stroke={1.5} color="#adb5bd" />}
-                  value={form.email}
-                  onChange={(e) => handleChange('email', e.target.value)}
-                  radius="md"
-                  styles={{
-                    input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
-                  }}
-                />
-              </Grid.Col>
-            </Grid>
-
-            <Grid align="flex-start" mb={20}>
-              <Grid.Col span={12} sm={4} pt="sm">
-                <Text weight={600} size="sm" color="#1c2e46">
-                  Temporary Password
-                </Text>
-              </Grid.Col>
-              <Grid.Col span={12} sm={8}>
-                <PasswordInput
-                  required
-                  placeholder="Must be at least 8 characters"
-                  icon={<IconLock size="1rem" stroke={1.5} color="#adb5bd" />}
-                  value={form.password}
-                  onChange={(e) => handleChange('password', e.target.value)}
-                  radius="md"
-                  styles={{
-                    input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
-                    innerInput: { borderColor: 'transparent' },
-                  }}
-                />
-                <Group spacing={6} mt={6}>
-                  <IconInfoCircle size="0.9rem" color="#339af0" stroke={1.5} />
-                  <Text size="xs" color="dimmed" weight={500}>
-                    The user will be required to change this password on first login.
-                  </Text>
-                </Group>
-              </Grid.Col>
-            </Grid>
-
-            <Grid align="center" mb={30}>
-              <Grid.Col span={12} sm={4}>
-                <Text weight={600} size="sm" color="#1c2e46">
-                  Assign Role <span style={{ color: 'red' }}>*</span>
-                </Text>
-              </Grid.Col>
-              <Grid.Col span={12} sm={8}>
-                <Select
-                  required
-                  placeholder="Select a role"
-                  icon={<IconShieldCheck size="1rem" stroke={1.5} color="#adb5bd" />}
-                  data={roles.map((r) => ({ value: r.id, label: r.name }))}
-                  value={form.roleId}
-                  onChange={(val) => handleChange('roleId', val || '')}
-                  radius="md"
-                  styles={{
-                    input: { borderColor: '#e9ecef', '&:focus': { borderColor: '#339af0' } },
-                  }}
-                />
-              </Grid.Col>
-            </Grid>
-
-            <Button
-              type="submit"
-              loading={loading}
-              size="md"
-              radius="md"
-              fullWidth
-              leftIcon={<IconUserPlus size="1.2rem" stroke={1.5} />}
-              variant="gradient"
-              gradient={{ from: '#0095d0', to: '#007cb5', deg: 90 }}
-              sx={{
-                fontWeight: 600,
-                fontSize: 15,
-                boxShadow: '0 4px 14px 0 rgba(0, 124, 181, 0.18)',
-              }}
-            >
-              Create User
-            </Button>
-          </form>
-        </Paper>
-      </Container>
+        <div className={styles.formActions}>
+          <Button component={Link} href={returnPath} variant="default">
+            Back to {isTrainee ? 'Trainee' : 'Trainers'}
+          </Button>
+          <Button type="submit" loading={loading} disabled={!roleId}>
+            Create {roleLabel}
+          </Button>
+        </div>
+      </form>
     </AdminLayout>
   );
 }
 
 export const getServerSideProps = withPageAuthRequired({
-  getServerSideProps: async (context: GetServerSidePropsContext) => {
-    // You can secure this page using the same permission as import users
-    await checkAuthorizationForPage(context, 'create:users');
-
-    const roles = await backendForPage<{ id: string; name: string }[]>(context, '/api/lms/users/role-options');
-    return { props: { roles } };
-  },
+  getServerSideProps: (context: GetServerSidePropsContext) =>
+    getCreateUserProps(context, 'trainee'),
 });

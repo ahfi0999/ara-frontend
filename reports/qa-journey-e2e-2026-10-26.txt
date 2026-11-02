@@ -1,0 +1,66 @@
+QA JOURNEY END-TO-END REPORT ? 26 October 2026
+
+Environment: local Codex frontend :3000 / Codex backend :8001, development identity/database/storage.
+No commits, pushes or deployments performed. Existing records preserved.
+
+CREATED
+Trainer: qa.journey.trainer.20261025@example.com
+Trainee: qa.journey.learner.20261025@example.com (FSI1018)
+
+QA Journey - Web Foundations ? course 7, batch 3
+  http://localhost:3000/training-program/7
+  2 modules, 4 Vimeo lessons, sample cover image, real downloadable lesson worksheet.
+  QA Journey Trainer assigned; QA Journey Learner enrolled.
+QA Journey - Data Analytics ? course 8, batch 4
+  http://localhost:3000/training-program/8
+  2 modules, 4 Vimeo lessons, sample cover image, real downloadable lesson worksheet.
+  QA Journey Trainer assigned; QA Journey Learner enrolled.
+QA Journey - Applied AI ? course 9, batch 5
+  http://localhost:3000/training-program/9
+  2 modules, 4 Vimeo lessons, sample cover image, real downloadable lesson worksheet.
+  QA Journey Trainer assigned; QA Journey Learner enrolled.
+
+VERIFIED IN VISIBLE CHROME
+- Admin login; trainer and trainee account creation through forms.
+- Three course creations with actual image uploads.
+- Six modules and twelve lessons saved through the course editor.
+- Three worksheet uploads and authenticated signed-link downloads; file contents checked.
+- Three running batches, trainer assignments and trainee enrollments through visible forms.
+- Independent Trainer and Learner sign-ins.
+- Trainer sees all three assigned courses and correct trainee/batch rows.
+- All trainer course players, modules and lesson resource links load.
+- Learner sees all three courses, each with four lessons and two modules.
+- Actual playback in each course, saving watch time and restoring position after reload.
+- 16 seconds watched saved per course, 48 seconds total at test completion.
+- Video/Notes visibility, lesson switching, desktop/mobile resource dropdown.
+- All three curriculum pages load with the expected modules and lesson counts.
+- Learner profile and notification empty state load.
+- Learner denied admin API and unenrolled lesson with HTTP 403.
+- Trainer denied admin API with HTTP 403.
+- Admin batch rosters and course-progress panels match the learner enrollment state.
+- Account form label associations verified after correction.
+
+FIXES MADE DURING THIS TEST
+- Local development image/attachment uploads use the authenticated multipart route; browser-to-S3 requests were blocked by CORS. Hosted deployments retain direct uploads.
+- S3 client uses its configured regional endpoint.
+- Linked Full Name, Email Address and Temporary Password labels to their inputs.
+- Learner enrollment count no longer appears misleadingly on trainer profiles.
+- Trainer dashboard heading now follows the same compact portal typography as learner pages.
+
+VALIDATION
+- TypeScript: passed.
+- Existing direct-upload tests: 3 passed.
+- git diff --check: no errors; existing CRLF warning only.
+
+LIMITS / NOT CLAIMED
+- No full 83-minute lesson was watched to completion. Completion remains 0% correctly.
+- Certificate issuance, external email delivery, Zoom sessions/attendance and payment flows were not exercised by this course/batch test.
+- Bucket CORS inspection was denied. This run validates the local upload path, not production browser-to-S3 CORS.
+- Test data remains available; no cleanup deletion was performed.
+
+BROWSER SESSIONS LEFT OPEN
+Admin: persistent Chrome profile on CDP 9334
+Trainer: persistent Chrome profile on CDP 9335
+Learner: persistent Chrome profile on CDP 9336
+
+Credentials: .runtime/qa-test-accounts.txt (private local file, Git-ignored).

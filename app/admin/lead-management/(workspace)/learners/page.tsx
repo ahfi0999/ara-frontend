@@ -21,7 +21,7 @@ export default async function LearnersPage() {
   return (
     <>
       <Topbar
-        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Learners</b></>}
+        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Trainees</b></>}
         status={`${learners.length} total`}
         centerSlot={
           // Search rides in the Topbar (it navigates to a record), but the list
@@ -52,11 +52,11 @@ function EnrollLearnerButton() {
   return (
     <Link
       href="/enrollments"
-      title="Learners are created by converting a verified enrollment — open Enrollments to start."
+      title="Trainees are created by converting a verified enrollment — open Enrollments to start."
       className="btn-grad inline-flex items-center gap-1.5 whitespace-nowrap"
     >
       <Icon name="user-plus" size={14} strokeWidth={2} />
-      Enroll a learner
+      Enroll a trainee
     </Link>
   );
 }

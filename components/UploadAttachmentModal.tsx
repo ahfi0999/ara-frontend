@@ -11,13 +11,14 @@ import {
   useMantineTheme,
   rem,
   Button,
-  FileInput,
 } from '@mantine/core';
 import { Controller, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 import { useRouter } from 'next/router';
+import drop from './admin/PictureDrop.module.css';
+import FileField from './FileField';
 
 type UploadAttachmentModalProps = {
   attachmentType: z.infer<typeof attachmentSchema>['type'];
@@ -91,7 +92,6 @@ const UploadAttachmentModal = ({
       <Stack>
         <TextInput
           label="Name"
-          description="Name of the attachment"
           {...register('title')}
           error={errors.title?.message}
           withAsterisk
@@ -99,18 +99,19 @@ const UploadAttachmentModal = ({
 
         <TextInput
           label="Description"
-          description="Description of the attachment (optional)"
           {...register('description')}
         />
         <Controller
           name="attachment"
           control={control}
           render={({ field }) => (
-            <FileInput
+            <FileField
               withAsterisk
               // value={field.value}
               // onChange={(value) => field.onChange(value)}
               label="Attachment File"
+              placeholder="Choose a file"
+              classNames={{ input: `${drop.drop} ${drop.plain}` }}
               {...field}
               error={
                 typeof errors.attachment?.message === 'string'
@@ -120,12 +121,12 @@ const UploadAttachmentModal = ({
             />
           )}
         />
-        <Group position="right">
+        <Group position="right" spacing={10} mt={16}>
+          <Button variant="default" onClick={closeModal}>
+            Cancel
+          </Button>
           <Button type="submit" loading={mutation.isPending}>
             {mutation.isPending ? 'Uploading...' : 'Upload'}
-          </Button>
-          <Button variant="light" onClick={closeModal}>
-            Cancel
           </Button>
         </Group>
       </Stack>

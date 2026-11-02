@@ -1,8 +1,11 @@
-import { Icon } from "@crm/components/ui/Icon";
-import { NotificationBell } from "./NotificationBell";
+import { Icon } from '@crm/components/ui/Icon';
+import { NotificationBell } from './NotificationBell';
 
 export function Topbar({
-  crumb, search, status, centerSlot,
+  crumb,
+  search,
+  status,
+  centerSlot,
 }: {
   crumb: React.ReactNode;
   search?: string;
@@ -13,8 +16,8 @@ export function Topbar({
   centerSlot?: React.ReactNode;
 }) {
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-[18px] border-b border-rule bg-canvas/[.82] px-9 py-3 backdrop-blur">
-      <div className="mono-cap flex items-center gap-2 text-[11px] text-mute">{crumb}</div>
+    <div className="sticky top-0 z-20 -mx-1 mb-2 flex flex-wrap items-center gap-3 rounded-full bg-canvas/[.86] px-1 py-2 backdrop-blur">
+      <div className="flex items-center gap-2 text-[14px] font-semibold text-mute">{crumb}</div>
       <div className="flex-1" />
       {centerSlot && <div className="flex-shrink-0">{centerSlot}</div>}
       <div className="flex-1" />
@@ -22,7 +25,9 @@ export function Topbar({
         <div className="flex w-[280px] items-center gap-[9px] rounded-full border border-rule bg-paper px-[14px] py-2 text-[13px] text-mute">
           <Icon name="search" size={14} strokeWidth={2} />
           <span>{search}</span>
-          <span className="ml-auto rounded-md border border-rule bg-warm2 px-1.5 py-0.5 font-mono text-[9px] tracking-[.06em]">⌘K</span>
+          <span className="ml-auto rounded-md border border-rule bg-warm2 px-1.5 py-0.5 font-mono text-[9px] tracking-[.06em]">
+            ⌘K
+          </span>
         </div>
       )}
       {status && (

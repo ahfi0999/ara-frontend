@@ -49,7 +49,7 @@ export function buildNavItems(summary: SummaryResponse): NavItem[] {
     { href: "/inbox",                     icon: "message-square",  label: "Inbox",                          requires: "messaging.read" },
     { href: "/leads",                     icon: "user-plus",       label: "Leads",       badge: leadBadge, requires: "leads.read" },
     { href: "/enrollments",               icon: "stamp",           label: "Enrollments",                    requires: "learners.read" },
-    { href: "/learners",                  icon: "graduation-cap",  label: "Learners",                       requires: "learners.read" },
+    { href: "/learners",                  icon: "graduation-cap",  label: "Trainees",                       requires: "learners.read" },
     { href: "/cases",                     icon: "life-ring",       label: "Cases",       badge: caseBadge, requires: "cases.read" },
     // Pipeline was dropped from the nav 2026-07-12: /leads now carries the
     // same List / Kanban / Chart modes and group-by axes, so the two screens

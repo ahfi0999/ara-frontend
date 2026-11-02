@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Stack, Text } from '@mantine/core';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
+import { StatusBadge } from './ui/Patterns';
 
 export default function CRMOnboarding({
   record,
@@ -34,16 +35,19 @@ export default function CRMOnboarding({
       setBusy(false);
     }
   }
+  // Already enrolled: show the status as a green dot pill, as in the design.
+  if (record.enrollmentId || enrolled) return <StatusBadge status="Enrolled" />;
   return (
-    <Stack spacing={4}>
+    <Stack spacing={4} align="flex-end">
       <Button
         size="xs"
-        variant="light"
+        radius="xl"
+        variant="default"
         loading={busy}
-        disabled={record.status === 'DROPPED' || !!record.enrollmentId || enrolled}
+        disabled={record.status === 'DROPPED'}
         onClick={onboard}
       >
-        {record.enrollmentId || enrolled ? 'Enrolled' : 'Enroll'}
+        Enroll
       </Button>
       {error && (
         <Text size="xs" color="red" role="alert">

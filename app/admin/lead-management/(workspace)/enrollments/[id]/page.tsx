@@ -34,7 +34,7 @@ export default async function EnrollmentRecordPage({ params }: { params: Promise
             <b className="font-semibold text-ink">{party.name}</b>
           </>
         }
-        status={isLearner ? "Learner" : "Enrolled"}
+        status={isLearner ? "Trainee" : "Enrolled"}
       />
 
       <div className="grid" style={{ gridTemplateColumns: "1.7fr 1fr", minHeight: "calc(100vh - 49px)" }}>
@@ -48,7 +48,7 @@ export default async function EnrollmentRecordPage({ params }: { params: Promise
               <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px] tracking-[.06em] text-mute">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-grad-soft px-2.5 py-1 font-sans text-[11.5px] font-semibold normal-case tracking-normal text-brand-violet">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-violet" />
-                  {isLearner ? "Learner" : "Enrolled"}
+                  {isLearner ? "Trainee" : "Enrolled"}
                 </span>
                 {enrolment.number && <span>{enrolment.number}</span>}
                 {party.city && <span>{party.city}</span>}

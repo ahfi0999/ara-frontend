@@ -118,7 +118,7 @@ function Dialog({
               Assign batch in {courseName}
             </h2>
             <p className="mt-1 text-[13px] leading-[1.5] text-mute">
-              Pick the live or upcoming batch this learner will join for {courseName}.
+              Pick the live or upcoming batch this trainee will join for {courseName}.
             </p>
           </div>
           <button onClick={onClose} className="text-mute hover:text-ink"><Icon name="plus" size={18} strokeWidth={2} className="rotate-45" /></button>

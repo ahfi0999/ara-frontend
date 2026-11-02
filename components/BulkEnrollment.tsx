@@ -20,11 +20,14 @@ import { IconMoodHappyFilled } from '@tabler/icons-react';
 
 type BulkEnrollmentProps = {
   trainingProgramId: number;
+  /** "card": the course editor's look (hint under the field, Reset then Enroll on the right). */
+  layout?: 'default' | 'card';
 };
 
 function BulkEnrollment(props: BulkEnrollmentProps) {
   const queryClient = useQueryClient();
   const [emails, setEmails] = useState('');
+  const card = props.layout === 'card';
   const mutation = useMutation({
     mutationKey: ['trainingPrograms', 'bulk-enroll', props.trainingProgramId],
     mutationFn: async (data: string[]) => {
@@ -76,6 +79,9 @@ function BulkEnrollment(props: BulkEnrollmentProps) {
       <form onSubmit={handleSubmit}>
         <Stack>
           <Textarea
+            inputWrapperOrder={
+              card ? ['label', 'input', 'description', 'error'] : undefined
+            }
             placeholder="learner1@example.com, learner2@example.com"
             label="Emails"
             withAsterisk
@@ -85,20 +91,35 @@ function BulkEnrollment(props: BulkEnrollmentProps) {
             onChange={(event) => setEmails(event.currentTarget.value)}
             id="emails"
             autosize
-            styles={{
-              input: { fontFamily: 'monospace' },
-            }}
-            minRows={10}
+            styles={
+              card
+                ? { description: { marginTop: 8 } }
+                : {
+                    input: { fontFamily: 'monospace' },
+                  }
+            }
+            minRows={card ? 4 : 10}
             description="Enter emails of trainees to enroll in this training program (comma separated)"
           />
-          <Group>
-            <Button type="submit" loading={mutation.isPending} disabled={mutation.isPending}>
-              Enroll
-            </Button>
-            <Button type="button" variant="outline" onClick={handleReset}>
-              Reset
-            </Button>
-          </Group>
+          {card ? (
+            <Group position="right" spacing={10} mt={8}>
+              <Button type="button" variant="default" onClick={handleReset}>
+                Reset
+              </Button>
+              <Button type="submit" loading={mutation.isPending} disabled={mutation.isPending}>
+                Enroll
+              </Button>
+            </Group>
+          ) : (
+            <Group>
+              <Button type="submit" loading={mutation.isPending} disabled={mutation.isPending}>
+                Enroll
+              </Button>
+              <Button type="button" variant="outline" onClick={handleReset}>
+                Reset
+              </Button>
+            </Group>
+          )}
           {mutation.status === 'success' && mutation.data.length > 0 ? (
             <Stack mt="xl">
               <Title order={5}>Last enrollment results</Title>

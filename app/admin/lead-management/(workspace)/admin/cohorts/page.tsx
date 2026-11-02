@@ -28,7 +28,7 @@ export default async function AdminCohortsPage() {
           <div>
             <h1 className="font-serif text-[40px] font-normal leading-none tracking-[-.01em]">Batches</h1>
             <p className="mt-2 max-w-[640px] text-[13.5px] text-mute">
-              A batch is a time-fenced run of one course. Learners can be assigned to multiple batches
+              A batch is a time-fenced run of one course. Trainees can be assigned to multiple batches
               (one per course they take). Inactive batches are hidden from new assignments.
             </p>
           </div>

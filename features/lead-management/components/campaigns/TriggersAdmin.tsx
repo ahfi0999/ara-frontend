@@ -1,4 +1,5 @@
-"use client";
+'use client';
+import { confirmAction } from '../../../../lib/confirm-action';
 
 // Event-driven trigger management.
 //
@@ -7,18 +8,22 @@
 // + variable bindings + cooldown) so the UI stays tiny — anything more
 // complex belongs in a manual campaign.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from 'react';
 import {
-  listCampaignTriggers, createCampaignTrigger, updateCampaignTrigger, deleteCampaignTrigger,
+  listCampaignTriggers,
+  createCampaignTrigger,
+  updateCampaignTrigger,
+  deleteCampaignTrigger,
   listWaTemplates,
-  type CampaignTrigger, type WaTemplate,
-} from "@crm/lib/api";
-import { Icon } from "@crm/components/ui/Icon";
+  type CampaignTrigger,
+  type WaTemplate,
+} from '@crm/lib/api';
+import { Icon } from '@crm/components/ui/Icon';
 
 const EVENT_TYPES: Array<{ key: string; label: string; fields: string[] }> = [
-  { key: "lead.stage_changed",  label: "Lead stage changed",  fields: ["to", "from"] },
-  { key: "lead.created",        label: "Lead created",        fields: ["source"]     },
-  { key: "lead.rating_changed", label: "Lead rating changed", fields: ["to", "from"] },
+  { key: 'lead.stage_changed', label: 'Lead stage changed', fields: ['to', 'from'] },
+  { key: 'lead.created', label: 'Lead created', fields: ['source'] },
+  { key: 'lead.rating_changed', label: 'Lead rating changed', fields: ['to', 'from'] },
 ];
 
 export function TriggersAdmin() {
@@ -35,27 +40,51 @@ export function TriggersAdmin() {
       ]);
       setRows(t);
       setTemplates(tpl);
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   async function toggle(id: string, enabled: boolean) {
-    try { await updateCampaignTrigger(id, { enabled }); await load(); }
-    catch (e) { setErr((e as Error).message); }
+    try {
+      await updateCampaignTrigger(id, { enabled });
+      await load();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
   async function remove(id: string) {
-    if (!confirm("Delete this trigger? It will stop firing immediately.")) return;
-    try { await deleteCampaignTrigger(id); await load(); }
-    catch (e) { setErr((e as Error).message); }
+    if (
+      !(await confirmAction(
+        'Delete this trigger? It will stop firing immediately.',
+        'Delete trigger'
+      ))
+    )
+      return;
+    try {
+      await deleteCampaignTrigger(id);
+      await load();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }
 
   return (
     <>
       <div className="mb-4 flex items-center justify-end gap-2">
-        <button onClick={() => setShowNew(true)} className="btn-grad">New trigger</button>
+        <button onClick={() => setShowNew(true)} className="btn-grad">
+          New trigger
+        </button>
       </div>
 
-      {err && <div className="mb-3 rounded-md border border-state-warn/30 bg-state-warn/10 p-3 text-[13px] text-state-warn">{err}</div>}
+      {err && (
+        <div className="mb-3 rounded-md border border-state-warn/30 bg-state-warn/10 p-3 text-[13px] text-state-warn">
+          {err}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-[14px] border border-rule bg-paper">
         {rows == null ? (
@@ -85,9 +114,13 @@ export function TriggersAdmin() {
                   <td className="px-4 py-2 text-ink2 mono-cap text-[11px]">{t.eventType}</td>
                   <td className="px-4 py-2 text-ink2">{t.templateName ?? t.contentSid}</td>
                   <td className="px-4 py-2 text-[12px] text-mute mono-cap">
-                    {Object.entries(t.condition ?? {}).map(([k, v]) => `${k}=${String(v)}`).join(", ") || "—"}
+                    {Object.entries(t.condition ?? {})
+                      .map(([k, v]) => `${k}=${String(v)}`)
+                      .join(', ') || '—'}
                   </td>
-                  <td className="px-4 py-2 text-center tabular-nums text-ink2">{t.cooldownHours}</td>
+                  <td className="px-4 py-2 text-center tabular-nums text-ink2">
+                    {t.cooldownHours}
+                  </td>
                   <td className="px-4 py-2 text-center tabular-nums text-ink2">{t.totalFires}</td>
                   <td className="px-4 py-2 text-center">
                     <input
@@ -117,7 +150,10 @@ export function TriggersAdmin() {
         <NewTriggerDialog
           templates={templates}
           onClose={() => setShowNew(false)}
-          onCreated={async () => { setShowNew(false); await load(); }}
+          onCreated={async () => {
+            setShowNew(false);
+            await load();
+          }}
         />
       )}
     </>
@@ -125,37 +161,43 @@ export function TriggersAdmin() {
 }
 
 function NewTriggerDialog({
-  templates, onClose, onCreated,
+  templates,
+  onClose,
+  onCreated,
 }: {
   templates: WaTemplate[];
   onClose: () => void;
   onCreated: () => void;
 }) {
-  const [name, setName]           = useState("");
+  const [name, setName] = useState('');
   const [eventType, setEventType] = useState<string>(EVENT_TYPES[0].key);
   const [condition, setCondition] = useState<Record<string, string>>({});
-  const [contentSid, setContentSid] = useState("");
+  const [contentSid, setContentSid] = useState('');
   const [cooldownHours, setCooldownHours] = useState(24);
   const [busy, setBusy] = useState(false);
-  const [err,  setErr]  = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
-  const tpl = useMemo(() => templates.find((t) => t.contentSid === contentSid) ?? null, [contentSid, templates]);
+  const tpl = useMemo(
+    () => templates.find((t) => t.contentSid === contentSid) ?? null,
+    [contentSid, templates]
+  );
   const [bindings, setBindings] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!tpl) return;
     const seed: Record<string, string> = {};
-    for (const n of tpl.variables.names) seed[n] = tpl.variables.samples?.[n] ?? "";
+    for (const n of tpl.variables.names) seed[n] = tpl.variables.samples?.[n] ?? '';
     setBindings(seed);
   }, [tpl]);
 
   const activeFields = EVENT_TYPES.find((e) => e.key === eventType)?.fields ?? [];
 
   async function submit() {
-    setBusy(true); setErr(null);
+    setBusy(true);
+    setErr(null);
     try {
       const cleanCondition: Record<string, string> = {};
       for (const k of activeFields) {
-        const v = (condition[k] ?? "").trim();
+        const v = (condition[k] ?? '').trim();
         if (v) cleanCondition[k] = v;
       }
       await createCampaignTrigger({
@@ -168,13 +210,20 @@ function NewTriggerDialog({
         enabled: true,
       });
       onCreated();
-    } catch (e) { setErr((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-6 backdrop-blur-sm"
-         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-6 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="my-12 w-full max-w-[600px] rounded-2xl border border-rule bg-paper p-6 shadow-card">
         <div className="mb-4 flex items-start justify-between">
           <h2 className="font-serif text-[22px] leading-tight tracking-[-.01em]">New trigger</h2>
@@ -187,7 +236,8 @@ function NewTriggerDialog({
           <div>
             <label className="mono-cap block text-[10px] text-hint">Name</label>
             <input
-              value={name} onChange={(e) => setName(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Send welcome on Demo Attended"
               className="mt-1 w-full rounded-md border border-rule bg-warm/40 px-2 py-1.5 text-[12.5px]"
             />
@@ -196,22 +246,32 @@ function NewTriggerDialog({
           <div>
             <label className="mono-cap block text-[10px] text-hint">Event</label>
             <select
-              value={eventType} onChange={(e) => { setEventType(e.target.value); setCondition({}); }}
+              value={eventType}
+              onChange={(e) => {
+                setEventType(e.target.value);
+                setCondition({});
+              }}
               className="mt-1 w-full rounded-md border border-rule bg-paper px-2 py-1.5 text-[12.5px]"
             >
-              {EVENT_TYPES.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+              {EVENT_TYPES.map((e) => (
+                <option key={e.key} value={e.key}>
+                  {e.label}
+                </option>
+              ))}
             </select>
           </div>
 
           {activeFields.length > 0 && (
             <div>
-              <label className="mono-cap block text-[10px] text-hint">Condition (all must match; leave blank to match anything)</label>
+              <label className="mono-cap block text-[10px] text-hint">
+                Condition (all must match; leave blank to match anything)
+              </label>
               <div className="mt-1 space-y-1.5">
                 {activeFields.map((f) => (
                   <div key={f} className="flex items-center gap-2">
                     <span className="mono-cap w-16 shrink-0 text-[11px] text-mute">{f}</span>
                     <input
-                      value={condition[f] ?? ""}
+                      value={condition[f] ?? ''}
                       onChange={(e) => setCondition((prev) => ({ ...prev, [f]: e.target.value }))}
                       placeholder="e.g. Demo Attended"
                       className="flex-1 rounded-md border border-rule bg-warm/40 px-2 py-1.5 text-[12.5px]"
@@ -230,13 +290,14 @@ function NewTriggerDialog({
               </div>
             ) : (
               <select
-                value={contentSid} onChange={(e) => setContentSid(e.target.value)}
+                value={contentSid}
+                onChange={(e) => setContentSid(e.target.value)}
                 className="mt-1 w-full rounded-md border border-rule bg-paper px-2 py-1.5 text-[12.5px]"
               >
                 <option value="">Pick a template…</option>
                 {templates.map((t) => (
                   <option key={t.contentSid} value={t.contentSid}>
-                    {t.friendlyName} {t.language ? `· ${t.language}` : ""}
+                    {t.friendlyName} {t.language ? `· ${t.language}` : ''}
                   </option>
                 ))}
               </select>
@@ -245,13 +306,17 @@ function NewTriggerDialog({
 
           {tpl && tpl.variables.names.length > 0 && (
             <div>
-              <label className="mono-cap block text-[10px] text-hint">Variables (literal or {"{{party.name}}"} style)</label>
+              <label className="mono-cap block text-[10px] text-hint">
+                Variables (literal or {'{{party.name}}'} style)
+              </label>
               <div className="mt-1 space-y-1.5">
                 {tpl.variables.names.map((n) => (
                   <div key={n} className="flex items-center gap-2">
-                    <span className="mono-cap w-24 shrink-0 truncate text-[11px] text-mute">{n}</span>
+                    <span className="mono-cap w-24 shrink-0 truncate text-[11px] text-mute">
+                      {n}
+                    </span>
                     <input
-                      value={bindings[n] ?? ""}
+                      value={bindings[n] ?? ''}
                       onChange={(e) => setBindings((prev) => ({ ...prev, [n]: e.target.value }))}
                       className="flex-1 rounded-md border border-rule bg-warm/40 px-2 py-1.5 text-[12.5px]"
                     />
@@ -262,26 +327,38 @@ function NewTriggerDialog({
           )}
 
           <div>
-            <label className="mono-cap block text-[10px] text-hint">Cooldown (hours) — 0 disables the guard</label>
+            <label className="mono-cap block text-[10px] text-hint">
+              Cooldown (hours) — 0 disables the guard
+            </label>
             <input
-              type="number" min={0} max={720}
+              type="number"
+              min={0}
+              max={720}
               value={cooldownHours}
-              onChange={(e) => setCooldownHours(Math.max(0, Math.min(720, Number(e.target.value) || 0)))}
+              onChange={(e) =>
+                setCooldownHours(Math.max(0, Math.min(720, Number(e.target.value) || 0)))
+              }
               className="mt-1 w-32 rounded-md border border-rule bg-warm/40 px-2 py-1.5 text-[12.5px]"
             />
           </div>
         </div>
 
-        {err && <div className="mt-3 rounded-md border border-state-warn/30 bg-state-warn/10 p-2 text-[12.5px] text-state-warn">{err}</div>}
+        {err && (
+          <div className="mt-3 rounded-md border border-state-warn/30 bg-state-warn/10 p-2 text-[12.5px] text-state-warn">
+            {err}
+          </div>
+        )}
 
         <div className="mt-5 flex items-center justify-end gap-3 border-t border-rule pt-4">
-          <button onClick={onClose} disabled={busy} className="btn">Cancel</button>
+          <button onClick={onClose} disabled={busy} className="btn">
+            Cancel
+          </button>
           <button
             onClick={submit}
             disabled={busy || !name.trim() || !contentSid}
             className="btn-grad disabled:opacity-60"
           >
-            {busy ? "Creating…" : "Create + enable"}
+            {busy ? 'Creating…' : 'Create + enable'}
           </button>
         </div>
       </div>

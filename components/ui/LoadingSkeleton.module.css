@@ -1,0 +1,65 @@
+/* In-page loading placeholder (lists and detail views) with a warm shimmer. */
+.root {
+  width: 100%;
+  padding: 16px 0;
+}
+.list,
+.summary,
+.rows {
+  display: grid;
+  gap: 14px;
+}
+.summary {
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr);
+  margin-bottom: 20px;
+}
+.summary > div,
+.rows > div {
+  height: 72px;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #ebe7dd 20%, #f6f3ec 45%, #ebe7dd 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+.summary > div {
+  height: 100px;
+  border-radius: var(--ui-radius-card);
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 2fr;
+  gap: 24px;
+}
+.detail .summary {
+  grid-template-columns: 1fr;
+  align-content: start;
+}
+.detail .summary > div:first-child {
+  height: 180px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (max-width: 62em) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary > div,
+  .rows > div {
+    animation: none;
+  }
+}

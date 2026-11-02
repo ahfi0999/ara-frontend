@@ -48,7 +48,7 @@ export function UnassignBatchButton({
         title={`Unassign ${cohortName}?`}
         body={
           <>
-            <p className="mb-1.5">The learner will be removed from this batch.</p>
+            <p className="mb-1.5">The trainee will be removed from this batch.</p>
             <p className="text-mute">The course assignment stays in place — only this cohort enrolment is dropped.</p>
             {error && (
               <p className="mt-2 rounded-md border border-state-warn/30 bg-state-warn/10 px-2 py-1 text-[12px] text-state-warn">

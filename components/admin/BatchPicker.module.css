@@ -1,0 +1,80 @@
+/* The picker reads as one field: selected chips sit inside the box, before the search text. */
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.label span {
+  color: var(--ui-signal);
+}
+.box {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  transition: border-color var(--ui-dur-base) ease, box-shadow var(--ui-dur-base) ease;
+}
+.box:hover {
+  border-color: var(--ui-navy-line);
+}
+.box:focus-within {
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 4px var(--ui-primary-soft);
+}
+.box[data-single] {
+  padding-right: 44px;
+}
+.box[data-disabled] {
+  background: var(--ui-canvas);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font: 600 13px/1.2 var(--ui-font);
+  cursor: pointer;
+}
+.chip:disabled {
+  cursor: default;
+}
+.chip:not(:disabled):hover {
+  background: var(--ui-navy-line);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.search {
+  flex: 1;
+  min-width: 140px;
+}
+.box.box .search :global(.mantine-Input-input) {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  box-shadow: none;
+}
+.search input::placeholder {
+  color: var(--ui-muted);
+}
+.chevron {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ui-muted);
+  pointer-events: none;
+}

@@ -1,27 +1,751 @@
-/* One presentation layer for Pages Router, App Router, and portal dialogs. */
-@font-face { font-family:'Fiona Sans'; src:url('/fonts/inter-tight.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
-@font-face { font-family:'Fiona Display'; src:url('/fonts/instrument-serif.ttf') format('truetype'); font-weight:400; font-display:swap; }
-@font-face { font-family:'Fiona Mono'; src:url('/fonts/jetbrains-mono.ttf') format('truetype'); font-weight:100 800; font-display:swap; }
-:root { --fiona-body:'Fiona Sans',sans-serif; --fiona-display:'Fiona Display',Georgia,serif; --fiona-label:'Fiona Mono',monospace; --fiona-blue:#007cb5; --fiona-cyan:#00aeef; --fiona-ink:#101c30; --fiona-muted:#526174; --fiona-border:#dceaf2; --fiona-canvas:#f5fafd; }
-body { font-family:var(--fiona-body)!important; color:var(--fiona-ink); }
-.fiona-workspace-nav a { font-family:var(--fiona-display); font-size:16px; font-weight:400; }
-.mantine-NavLink-label { font-family:var(--fiona-display); font-size:16px; font-weight:400; }
-input,select,textarea,button { font-family:var(--fiona-body); }
-h1,h2,h3,h4,h5,h6,.mantine-Title-root,.mantine-Modal-title,.mantine-Drawer-title { font-family:var(--fiona-display)!important; font-weight:400!important; font-synthesis:none; letter-spacing:-.025em; color:var(--fiona-ink); }
-h1,.mantine-Title-root:is(h1) { font-size:clamp(28px,2vw,32px); line-height:1.1; }
-h2,.mantine-Title-root:is(h2) { font-size:clamp(26px,2vw,30px); line-height:1.15; }
-h3,h4,.mantine-Modal-title,.mantine-Drawer-title { font-size:22px; line-height:1.2; }
-h5,h6 { font-size:20px; line-height:1.25; }
-.mantine-Text-root,.mantine-Input-input,.mantine-Button-root,.mantine-Tabs-tab,.mantine-Menu-item { font-family:var(--fiona-body); }
-.mantine-InputWrapper-label,table th,.mono-cap { font-family:var(--fiona-label)!important; font-size:11px; font-weight:400; letter-spacing:.07em; }
-.mantine-Input-input { border-color:var(--fiona-border); border-radius:11px; }
-.mantine-Input-input:focus { border-color:var(--fiona-cyan); box-shadow:0 0 0 3px #00aeef14; }
-.mantine-Paper-root,.mantine-Modal-content,.mantine-Menu-dropdown { border-color:var(--fiona-border); border-radius:16px; }
-.mantine-Modal-content,.mantine-Drawer-content { color:var(--fiona-ink); }
-.mantine-Button-root,.btn,.btn-primary,.btn-grad { border-radius:11px; transition:transform .16s ease,box-shadow .16s ease; }
-.btn-primary,.btn-grad { background:linear-gradient(180deg,#0095d0,#007cb5)!important; color:white; border:1px solid #007cb5; box-shadow:0 1px 0 #07577d,0 3px 7px #007cb51a; }
-.mantine-Button-root:not(:disabled):hover,.btn:not(:disabled):hover,.btn-primary:not(:disabled):hover,.btn-grad:not(:disabled):hover { transform:translateY(-1px); box-shadow:0 2px 0 #07577d24,0 4px 8px #007cb51a; }
-.mantine-Button-root:not(:disabled):active,.btn:not(:disabled):active,.btn-primary:not(:disabled):active,.btn-grad:not(:disabled):active { transform:translateY(1px); box-shadow:0 1px 0 #07577d; }
-button:focus-visible,a:focus-visible { outline:2px solid #00aeef; outline-offset:3px; }
-table th { color:var(--fiona-muted); background:#f2f9fd; }
-@media(prefers-reduced-motion:reduce) { .mantine-Button-root,.btn,.btn-primary,.btn-grad { transition:none!important; transform:none!important; } }
+/* Shared by both routers. Legacy names are aliases, not a second palette.
+ *
+ * Timeline design language (October 2026 redesign):
+ *   light neutral ground, white panels, near-black ink,
+ *   logo navy only for actions and the active item,
+ *   logo red only for "today" and "live".
+ * Display face: Unbounded. Text face: Instrument Sans. */
+@font-face {
+  font-family: 'Fiona Sans';
+  src: url('/fonts/instrument-sans.ttf') format('truetype');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fiona Display';
+  src: url('/fonts/unbounded.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fiona Mono';
+  src: url('/fonts/jetbrains-mono.ttf') format('truetype');
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  /* Colour (RGB triplets so Tailwind can apply opacity) */
+  --ui-rgb-text: 17 19 34;
+  --ui-rgb-muted: 82 87 108;
+  --ui-rgb-surface: 255 255 255;
+  /* Warm canvas (new design, November 2026) */
+  --ui-rgb-canvas: 248 246 241;
+  --ui-rgb-subtle: 241 238 230;
+  --ui-rgb-border: 235 231 221;
+  --ui-rgb-input-border: 125 130 148;
+  --ui-rgb-primary: 1 26 110;
+  --ui-rgb-success: 11 122 75;
+  --ui-rgb-warning: 138 83 0;
+  --ui-rgb-danger: 176 0 28;
+  --ui-font: 'Fiona Sans', 'Instrument Sans', system-ui, sans-serif;
+  --ui-display: 'Fiona Display', 'Unbounded', 'Fiona Sans', system-ui, sans-serif;
+  --ui-mono: 'Fiona Mono', monospace;
+  --ui-text: rgb(var(--ui-rgb-text));
+  --ui-text-2: #3d4257;
+  --ui-muted: rgb(var(--ui-rgb-muted));
+  --ui-surface: rgb(var(--ui-rgb-surface));
+  --ui-canvas: rgb(var(--ui-rgb-canvas));
+  --ui-subtle: rgb(var(--ui-rgb-subtle));
+  --ui-border: rgb(var(--ui-rgb-border));
+  --ui-input-border: rgb(var(--ui-rgb-input-border));
+  --ui-primary: rgb(var(--ui-rgb-primary));
+  --ui-primary-hover: #0b2c9e;
+  --ui-primary-soft: #e8ecf8;
+  --ui-success: rgb(var(--ui-rgb-success));
+  --ui-warning: rgb(var(--ui-rgb-warning));
+  --ui-danger: rgb(var(--ui-rgb-danger));
+  --ui-signal: #ff3347;
+  --ui-signal-soft: #ffe9ec;
+  --ui-focus: #2f5cff;
+  --ui-navy-line: #dfe4f6;
+  /* Timeline status fills: told apart by pattern as well as hue */
+  --tl-running: #44e3b5;
+  --tl-running-ink: #062a22;
+  --tl-upcoming: #a86400;
+  --tl-upcoming-fill: rgb(255 194 102 / 20%);
+  --tl-completed: #a3afff;
+  --tl-completed-ink: #101a4f;
+  --tl-cancelled: #6e78a8;
+  /* Space, shape, depth */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-space-12: 48px;
+  --ui-radius-control: 12px;
+  --ui-radius-card: 24px;
+  --ui-radius-dialog: 28px;
+  --ui-radius-pill: 999px;
+  --ui-shadow-card: 0 1px 2px rgb(17 19 34 / 4%), 0 12px 32px rgb(17 19 34 / 5%);
+  --ui-shadow-raised: 0 10px 30px rgb(17 19 34 / 7%);
+  --ui-shadow-overlay: 0 24px 60px rgb(17 19 34 / 14%);
+  /* Motion */
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ui-dur-fast: 120ms;
+  --ui-dur-base: 220ms;
+  --ui-dur-slow: 480ms;
+  /* Legacy aliases */
+  --fiona-body: var(--ui-font);
+  --fiona-display: var(--ui-display);
+  --fiona-label: var(--ui-font);
+  --fiona-blue: var(--ui-primary);
+  --fiona-cyan: #2f5cff;
+  --fiona-ink: var(--ui-text);
+  --fiona-muted: var(--ui-muted);
+  --fiona-border: var(--ui-border);
+  --fiona-canvas: var(--ui-canvas);
+  --font-primary: var(--ui-font);
+  --font-heading: var(--ui-display);
+  --text-primary: var(--ui-text);
+  --text-secondary: var(--ui-muted);
+  --ink: var(--ui-text);
+  --ink2: var(--ui-text-2);
+  --mute: var(--ui-muted);
+  --hint: var(--ui-muted);
+  --paper: var(--ui-surface);
+  --canvas: var(--ui-canvas);
+  --warm: var(--ui-surface);
+  --warm2: var(--ui-subtle);
+  --rule: var(--ui-border);
+  --rule2: var(--ui-input-border);
+  --blue: var(--ui-primary);
+  --ok: var(--ui-success);
+  --warn: var(--ui-danger);
+  --amber: var(--ui-warning);
+}
+body {
+  font-family: var(--ui-font);
+  color: var(--ui-text);
+  background: var(--ui-canvas);
+}
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--ui-font);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+h1,
+h2 {
+  font-family: var(--ui-display);
+  letter-spacing: -0.03em;
+}
+h1 {
+  font-size: 32px;
+  font-weight: 600;
+}
+h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+h3 {
+  font-size: 18px;
+}
+/* Section and card titles read in the text face; the display face is for page titles. */
+.mantine-Title-root:where(h3, h4, h5, h6) {
+  font-family: var(--ui-font);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.fiona-workspace-nav a,
+.mantine-NavLink-label {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  font-weight: 500;
+}
+.mono-cap {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+:where(a, button, input, textarea, select, summary, [tabindex], [role='button']):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+:where(input, select, textarea)::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+
+/* ---------- Display type ---------- */
+.ui-display {
+  font-family: var(--ui-display);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.ui-figure {
+  font-family: var(--ui-display);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-grad {
+  min-height: 44px;
+  border-radius: var(--ui-radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform var(--ui-dur-fast) var(--ui-ease-spring),
+    background-color var(--ui-dur-base) ease;
+}
+.btn-primary,
+.btn-grad {
+  background: var(--ui-primary);
+  color: white;
+  border: 1px solid var(--ui-primary);
+  box-shadow: none;
+}
+.btn-primary:hover,
+.btn-grad:hover {
+  background: var(--ui-primary-hover);
+}
+.btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.btn-grad:active,
+.mantine-Button-root:active {
+  transform: scale(0.96);
+}
+button:disabled {
+  cursor: not-allowed;
+}
+.mantine-InputWrapper-error {
+  color: var(--ui-danger);
+}
+.mantine-Input-input[data-invalid] {
+  border-color: var(--ui-danger);
+}
+
+/* ---------- Page header ---------- */
+.ui-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px 24px;
+  margin-bottom: 32px;
+}
+.ui-page-header > div {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.ui-page-header h1 {
+  margin: 0;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ui-page-header p {
+  margin: 14px 0 0;
+  color: var(--ui-muted);
+  font-size: 17px;
+  max-width: 62ch;
+}
+.ui-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* The title block grows; the actions keep their size at the right edge. */
+.ui-page-header > .ui-page-header-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+/* Back button and breadcrumb share one row above inner-page titles. */
+.ui-page-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.ui-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--ui-radius-pill);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease, gap var(--ui-dur-base) ease;
+}
+.ui-back-link:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+  gap: 10px;
+}
+.ui-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.ui-page-nav:not(:has(.ui-back-link)) .ui-breadcrumbs {
+  margin-bottom: 0;
+}
+.ui-breadcrumbs a {
+  color: var(--ui-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+.ui-breadcrumbs a:hover {
+  color: var(--ui-primary);
+  text-decoration: underline;
+}
+.ui-breadcrumbs [aria-current='page'] {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.ui-breadcrumbs li + li::before {
+  content: '›';
+  margin-right: 6px;
+  opacity: 0.6;
+}
+
+/* Small uppercase label above a title, with the red mark. */
+.ui-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-primary);
+}
+.ui-eyebrow svg {
+  color: var(--ui-signal);
+}
+.ui-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Soft light following the pointer across cards (position set by lib/pointer-light.ts). */
+.mantine-Paper-root,
+.mantine-Card-root,
+.ui-panel,
+.ui-metric {
+  background-image: radial-gradient(
+    260px circle at var(--mx, -500px) var(--my, -500px),
+    rgb(47 92 255 / 8%),
+    transparent 70%
+  );
+}
+
+/* Status pill dot, empty states and list pager. */
+.ui-status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ui-empty-state {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.ui-empty-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-primary);
+}
+.ui-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+.ui-pager-info {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+
+/* Previous / Next read as text pills, as in the design. */
+.ui-pager .mantine-Pagination-control {
+  height: 40px;
+  min-width: 40px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.ui-pager .mantine-Pagination-control[aria-label='Previous page'],
+.ui-pager .mantine-Pagination-control[aria-label='Next page'] {
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.ui-pager .mantine-Pagination-control[aria-label='Previous page']::after {
+  content: 'Previous';
+}
+.ui-pager .mantine-Pagination-control[aria-label='Next page']::before {
+  content: 'Next';
+}
+
+/* ---------- Toolbars, tables, sections ---------- */
+.ui-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ui-filter-toolbar > :first-child {
+  flex: 1 1 260px;
+}
+.ui-table-region {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card);
+}
+/* The caption names the table for screen readers; cards show their own visible title. */
+.ui-table-region caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-panel {
+  background: var(--ui-surface);
+  border: 1px solid rgb(17 19 34 / 7%);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.ui-form-section {
+  min-width: 0;
+  margin: 0;
+  padding: 20px 24px 24px;
+  border: 1px solid rgb(17 19 34 / 7%);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+}
+.ui-form-section legend {
+  padding: 0 8px;
+  font-family: var(--ui-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Metrics: a soft tile with a navy figure ---------- */
+.ui-metric {
+  padding: 18px 20px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background-color: var(--ui-canvas);
+  transition: border-color var(--ui-dur-base) ease, background-color var(--ui-dur-base) ease;
+}
+.ui-metric:hover {
+  border-color: var(--ui-navy-line);
+  background-color: var(--ui-surface);
+}
+.ui-metric h3 {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+}
+.ui-metric-value {
+  margin: 6px 0 4px;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ui-primary);
+  font-variant-numeric: tabular-nums;
+}
+.ui-metric-value[data-unavailable] {
+  font-family: var(--ui-font);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ui-muted);
+}
+.ui-metric-icon {
+  display: none;
+}
+.ui-metric-detail {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- Dialogs ---------- */
+.ui-confirm-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 0;
+  border-radius: var(--ui-radius-dialog);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-overlay);
+}
+.ui-confirm-dialog[open] {
+  animation: ui-dialog-in var(--ui-dur-base) var(--ui-ease-spring) both;
+}
+.ui-confirm-dialog::backdrop {
+  background: rgb(17 19 34 / 40%);
+}
+.ui-confirm-dialog button {
+  min-height: 44px;
+  border-radius: var(--ui-radius-pill);
+}
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ui-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 12px 16px;
+  border-radius: var(--ui-radius-pill);
+  background: white;
+  color: var(--ui-primary);
+  transform: translateY(-200%);
+}
+.ui-skip-link:focus {
+  transform: none;
+}
+
+/* ---------- Live marker: the red ping, only for things happening now ---------- */
+.ui-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ui-signal);
+}
+.ui-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ui-ping 1.8s ease-out infinite;
+}
+@keyframes ui-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- One orchestrated entrance: timeline bars grow from their start ---------- */
+@keyframes ui-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ui-drop-y {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes ui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ui-page-enter {
+  animation: ui-fade-up var(--ui-dur-base) var(--ui-ease-out) both;
+}
+
+@media (max-width: 48em) {
+  .ui-page-header {
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .ui-filter-toolbar > * {
+    flex: 1 1 100%;
+  }
+}
+@media (pointer: coarse) {
+  .mantine-Button-root,
+  .mantine-ActionIcon-root,
+  .mantine-Input-input,
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-grad,
+  .ui-confirm-dialog button {
+    min-height: 44px;
+  }
+}
+/* Skeletons share one inexpensive paint-only shimmer; geometry stays stable. */
+.mantine-Skeleton-root::after {
+  background: linear-gradient(100deg, #ebe7dd 20%, #f6f3ec 50%, #ebe7dd 80%);
+  background-size: 220% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mantine-Skeleton-root::after {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fiona-card:hover,
+  .fiona-card-interactive:hover,
+  .mantine-Button-root:hover,
+  .btn:hover,
+  .btn-primary:hover,
+  .btn-grad:hover {
+    transform: none !important;
+  }
+}
+
+/* ---------- Page motion (see lib/motion.ts) ---------- */
+/* Cards, tiles and rows rise in one after another as they come into view. */
+.ui-motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s,
+    background-color 0.2s;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.ui-motion [data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+}
+/* Page head: eyebrow, title, subtitle and actions rise in turn. */
+.ui-motion .ui-page-header .ui-eyebrow,
+.ui-motion .ui-page-header h1,
+.ui-motion .ui-page-header p,
+.ui-motion .ui-page-header-actions {
+  animation: ui-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ui-motion .ui-page-header h1 {
+  animation-delay: 0.08s;
+}
+.ui-motion .ui-page-header p {
+  animation-delay: 0.16s;
+}
+.ui-motion .ui-page-header-actions {
+  animation-delay: 0.24s;
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Switching tabs: the new panel fades up. */
+.ui-motion .mantine-Tabs-panel {
+  animation: ui-panel-fade 0.35s ease both;
+}
+@keyframes ui-panel-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-motion [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

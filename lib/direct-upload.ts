@@ -19,6 +19,9 @@ export async function prepareDirectUpload(url: string, method: string, data: For
     if (target.field === 'picture' && typeof file === 'string') data.delete(target.field);
     return data;
   }
+  // Local servers, including production-mode demos, use the authenticated multipart proxy.
+  // Hosted deployments keep direct uploads to avoid serverless request-size limits.
+  if (typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return data;
   const response = await fetch('/api/utils/upload-request', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ purpose: target.purpose, filename: file.name, size: file.size,
