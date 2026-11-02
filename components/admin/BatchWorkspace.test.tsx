@@ -122,10 +122,11 @@ test('keeps schedule context and shows unavailable attendance honestly', async (
   show();
   await screen.findByRole('heading', { name: 'Python morning' });
   fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
-  expect(screen.getByRole('link', { name: 'Schedule / link Zoom class' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Link existing meeting' })).toHaveAttribute(
     'href',
     '/admin/zoom?batchId=1'
   );
+  expect(screen.getByRole('button', { name: 'Schedule live classes' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Attendance' }));
   expect(screen.getByText(/Attendance recording needs a database update/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save attendance' })).not.toBeInTheDocument();

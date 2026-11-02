@@ -31,15 +31,15 @@ const overview: DashboardOverview = {
 
 afterEach(cleanup);
 
-test('keeps a compact heading and CRM without the hero or attention panel', () => {
+test('keeps a compact heading without the hero, attention panel or CRM (CRM has its own page)', () => {
   render(<AdminPage overview={overview} />);
   expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   expect(screen.getByText('October 2026 / UTC')).toBeInTheDocument();
   expect(screen.queryByText('LEARNING INTELLIGENCE')).not.toBeInTheDocument();
   expect(screen.queryByText(/Learning overview/)).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'CRM dashboard' })).toBeInTheDocument();
-  expect(screen.getByText(/CRM refreshes independently/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'CRM dashboard' })).not.toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Platform overview' })).toBeInTheDocument();
 });
 
 test('preserves four summary groups, all sixteen metrics and their management links', () => {

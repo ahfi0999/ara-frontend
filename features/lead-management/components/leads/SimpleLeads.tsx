@@ -162,8 +162,9 @@ export function SimpleLeads() {
         getLeads(),
         getLeadTasks({ kind: 'follow_up' }),
       ]);
-      setPipeline(leads);
-      setTasks(followUps);
+      // Never let an unexpected response shape crash the leads list.
+      setPipeline(Array.isArray(leads) ? leads : []);
+      setTasks(Array.isArray(followUps) ? followUps : []);
       setPipelineError('');
     } catch {
       setPipelineError('Pipeline and follow-ups could not load. Retry before making changes.');

@@ -2,6 +2,9 @@ import { configure, fireEvent, render, screen, waitFor } from '@testing-library/
 import { MantineProvider } from '@mantine/core';
 import { SimpleLeads } from './SimpleLeads';
 
+// The leads screen never uploads files; keep the Blob upload client out of the test.
+jest.mock('@vercel/blob/client', () => ({ upload: jest.fn() }));
+
 const lead = {
   id: 'lead-1',
   number: 'LEAD-1',

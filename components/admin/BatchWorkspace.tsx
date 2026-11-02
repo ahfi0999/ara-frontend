@@ -954,6 +954,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     every recording reaches this batch automatically. Times use your browser’s
                     timezone.
                   </p>
+                  {scheduleOpen && (
                   <ScheduleClassesDialog
                     opened={scheduleOpen}
                     onClose={() => setScheduleOpen(false)}
@@ -964,6 +965,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     batch={batch}
                     trainers={detail.trainers}
                   />
+                  )}
                   <DataTable label="Batch sessions">
                     <thead>
                       <tr>
