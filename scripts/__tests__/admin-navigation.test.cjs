@@ -77,6 +77,7 @@ const ALL_DESTINATIONS = [
   ['Email Logs', '/admin/email-logs'],
   ['Slack', '/admin/slack'],
   ['Zoom Accounts', '/admin/zoom'],
+  ['Vimeo', '/admin/vimeo'],
   ['Users & Roles', '/admin/users-roles'],
   ['Settings', '/admin/settings'],
 ];
@@ -90,7 +91,7 @@ function usePhone(phone) {
   }));
 }
 
-test('dock shows the main pages inline, in order, with the current page marked', () => {
+test('sidebar shows the main pages first, in order, with the current page marked', () => {
   usePathname.mockReturnValue('/admin');
   usePhone(false);
   mount(React.createElement(AdminSideNav));
@@ -103,23 +104,38 @@ test('dock shows the main pages inline, in order, with the current page marked',
   expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
 });
 
-test('dock menus open their sections with every destination', async () => {
-  usePathname.mockReturnValue('/admin');
+test('sidebar lists every destination in order under the dock headings', () => {
+  usePathname.mockReturnValue('/admin/email-logs');
   usePhone(false);
   mount(React.createElement(AdminSideNav));
-  fireEvent.click(screen.getByRole('button', { name: 'Management' }));
-  const management = await screen.findByRole('navigation', { name: 'Management' });
-  expect(
-    within(management)
-      .getAllByRole('menuitem')
-      .map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])
-  ).toEqual(ALL_DESTINATIONS.slice(4, 8));
-  fireEvent.click(screen.getByRole('button', { name: 'Setup' }));
-  expect(await screen.findByRole('navigation', { name: 'Integrations' })).toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Settings' })).toBeInTheDocument();
+  const links = ['Main', 'Management', 'Communication', 'Setup'].flatMap((name) =>
+    within(screen.getByRole('navigation', { name })).getAllByRole('link')
+  );
+  expect(links.map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])).toEqual(
+    ALL_DESTINATIONS
+  );
+  expect(screen.getByRole('link', { name: 'Email Logs' })).toHaveAttribute('aria-current', 'page');
+  expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
 });
 
-test('phone navigation opens a named drawer with all fifteen destinations in order', async () => {
+test('the button at the foot of the sidebar collapses it to icons and remembers it', () => {
+  usePathname.mockReturnValue('/admin');
+  usePhone(false);
+  localStorage.clear();
+  const { container } = mount(React.createElement(AdminSideNav));
+  const sidebar = () => container.querySelector('[data-collapsed]');
+  expect(sidebar()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse the menu' }));
+  expect(sidebar()).not.toBeNull();
+  expect(localStorage.getItem('fiona.sidebar.collapsed')).toBe('1');
+  // Every page stays reachable by name while only icons show.
+  expect(screen.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', '/admin/training-programs');
+  fireEvent.click(screen.getByRole('button', { name: 'Expand the menu' }));
+  expect(sidebar()).toBeNull();
+  localStorage.clear();
+});
+
+test('phone navigation opens a named drawer with every destination in order', async () => {
   usePathname.mockReturnValue('/admin');
   usePhone(true);
   mount(React.createElement(AdminSideNav));

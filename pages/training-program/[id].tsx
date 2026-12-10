@@ -215,7 +215,8 @@ function TrainingProgramPage(props: TrainingProgramPageProps) {
                 {selectedTopic?.videoLink && ready && rabc.isSuccess ? (
                   <TrackedLessonPlayer key={selectedTopic.id} topicId={selectedTopic.id}
                     url={selectedTopic.videoLink} playing={playing} tracking={rabc.check('read:my-training') && selectedTopic.id > 0}
-                    onPlaying={setPlaying} onError={() => setVideoFailed(true)} />
+                    onPlaying={(value) => { setPlaying(value); if (value) setVideoFailed(false); }}
+                    onError={() => setVideoFailed(true)} />
                 ) : (
                   <div className={css.playerEmpty}>
                     <div className={css.playerEmptyCover} aria-hidden>

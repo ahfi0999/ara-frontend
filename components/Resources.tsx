@@ -3,7 +3,7 @@ import styles from './admin/courses/Courses.module.css';
 import DownloadFileLink from './DownloadFileLink';
 import { Attachment } from '../types/utils';
 import useDeleteAttachment from '../hooks/useDeleteAttachment';
-import { Permission } from '../types/auth0';
+import { Permission } from '../types/access';
 
 type ResourcesProps = {
   resourceFiles: Attachment[];

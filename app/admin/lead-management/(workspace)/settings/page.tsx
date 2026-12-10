@@ -23,23 +23,21 @@ interface SettingsCard {
   requires: string;
   /** Section the card belongs to in the page layout. */
   section: "Workspace" | "Operations" | "Channels" | "Data";
-  /** When true, render as an external link (opens new tab). Used for the
-   *  Auth0 dashboard card. */
-  external?: boolean;
+  /** A page of the main LMS, outside this workspace: a plain link, same tab. */
+  lmsPage?: boolean;
 }
 
 const ALL_CARDS: SettingsCard[] = [
   // Workspace — who has access, who they belong to. User + role management
-  // lives in Auth0 now; this card just hands the operator off to the
-  // dashboard. The legacy /admin/users and /admin/groups routes were
-  // deleted; their permissions (users.manage, groups.manage) are still
-  // honored as the gate so non-admins don't see this card.
+  // is the LMS Users & Roles page; this card hands the operator off to it.
+  // The legacy /admin/users and /admin/groups routes were deleted; their
+  // permission (users.manage) is still the gate so non-admins don't see it.
   { section: "Workspace",
-    href: "https://manage.auth0.com",
-    external: true,
+    href: "/admin/users-roles",
+    lmsPage: true,
     icon: "users",
-    title: "Users & roles (Auth0)",
-    blurb: "Manage users, groups, and permissions in the Auth0 dashboard.",
+    title: "Users & roles",
+    blurb: "Change people's roles, names, emails and passwords, or remove accounts.",
     requires: "users.manage" },
   { section: "Workspace",
     href: "/admin/advisors",
@@ -145,8 +143,8 @@ export default async function SettingsPage() {
                         </div>
                       </>
                     );
-                    return c.external ? (
-                      <a key={c.href} href={c.href} target="_blank" rel="noreferrer" className={cardClass}>
+                    return c.lmsPage ? (
+                      <a key={c.href} href={c.href} className={cardClass}>
                         {body}
                       </a>
                     ) : (

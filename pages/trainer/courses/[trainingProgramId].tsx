@@ -27,7 +27,7 @@ import { idSchema } from '../../../lib/schemas/zod-schemas';
 import { useWindowReady } from '../../../hooks/useWindowReady';
 import useRABC from '../../../hooks/useRABC';
 import type { AdminProgramContent } from '../../../types/backend';
-import type { Permission } from '../../../types/auth0';
+import type { Permission } from '../../../types/access';
 
 /**
  * Trainer course editor: the same module, lesson and file tools admins use, limited to a

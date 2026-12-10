@@ -142,7 +142,7 @@ export function FionaCommandBox() {
             <Link
               href="/agents/fiona"
               className="rounded-full border border-rule bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink2 hover:border-brand-violet hover:text-brand-violet"
-              title="Open full Fiona chat"
+              title="Open the full assistant chat"
             >
               All chats →
             </Link>
@@ -181,7 +181,7 @@ export function FionaCommandBox() {
             )}
             <div className="flex-1" />
             <div className="flex items-center gap-2 text-[13px] font-medium text-mute">
-              Fiona Assistant
+              ARA Assistant
             </div>
             {busy ? (
               <button
@@ -340,7 +340,7 @@ function PendingTurn({ question }: { question: string }) {
         <div className="flex-1 space-y-2 pt-0.5">
           <div className="flex items-center gap-2 text-[12.5px] text-mute">
             <Spinner />
-            <span>Fiona is thinking…</span>
+            <span>Thinking…</span>
           </div>
           <div className="h-2.5 w-[78%] animate-pulse rounded bg-warm2" />
           <div className="h-2.5 w-[64%] animate-pulse rounded bg-warm2" />

@@ -52,7 +52,7 @@ export default function NavigationLoading({ children, scrollId }: { children: Re
       Could not open {moduleName(failed)}. Your current page is still available.{' '}
       <button type="button" onClick={() => { void router.push(failed); }}>Retry</button>
     </div>}
-    {pending && <div style={{ maxWidth: 1440, margin: '0 auto', padding: '28px clamp(16px, 3vw, 40px)' }}>
+    {pending && <div style={{ maxWidth: 1920, margin: '0 auto', padding: '28px clamp(16px, 2.5vw, 48px)' }}>
       <ModuleLoading name={moduleName(pending.url)} updating={pending.updating} />
     </div>}
     <div hidden={Boolean(pending && !pending.updating)} aria-busy={Boolean(pending)} style={{ height: '100%' }}>{children}</div>

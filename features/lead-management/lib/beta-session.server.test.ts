@@ -1,9 +1,9 @@
 ﻿import { readBetaServerSession } from './beta-session.server';
-import { getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '../../../lib/auth/server';
 import { cookies } from 'next/headers';
 import { getTokenPayload } from '../../../lib/auth-utils';
 jest.mock('server-only', () => ({}), { virtual: true });
-jest.mock('@auth0/nextjs-auth0', () => ({ getSession: jest.fn() }));
+jest.mock('../../../lib/auth/server', () => ({ getSession: jest.fn() }));
 jest.mock('next/headers', () => ({ cookies: jest.fn() }));
 jest.mock('next/server', () => ({ NextRequest: class { constructor(public url: string, public init: any) {} }, NextResponse: class {} }));
 jest.mock('../../../lib/auth-utils', () => ({ getTokenPayload: jest.fn() }));

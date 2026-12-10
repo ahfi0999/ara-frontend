@@ -19,7 +19,7 @@ Frontend: the deployment job runs after frontend checks on Dev and QA pushes. Re
 
 Main currently runs checks only. Production hosting and deployment must be configured before Main can release to users.
 
-Never commit .env files or cloud tokens. PR checks use placeholder authentication settings and require no deployment secrets. Keep environment databases, Auth0 connections, and storage prefixes separate.
+Never commit .env files or cloud tokens. PR checks use placeholder authentication settings and require no deployment secrets. Keep environment databases, sign-in secrets, and storage prefixes separate.
 
 ## Failures and rollback
 

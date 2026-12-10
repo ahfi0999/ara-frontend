@@ -22,7 +22,7 @@ export default async function InboxPage() {
   return (
     <>
       <Topbar
-        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Inbox</b></>}
+        crumb={<>ARA CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Inbox</b></>}
         status={canSend ? "Twilio ready" : "Read-only"}
       />
       <div className="px-6 pb-6 pt-6">

@@ -1,4 +1,4 @@
-import { getAccessToken } from '@auth0/nextjs-auth0';
+import { getAccessToken } from '../../../lib/auth/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAllowedMutation } from './beta-session';
 

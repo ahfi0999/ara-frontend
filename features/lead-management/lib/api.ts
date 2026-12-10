@@ -44,7 +44,7 @@ function selfOrigin(): string {
   if (process.env.BETA_INTERNAL_ORIGIN) return process.env.BETA_INTERNAL_ORIGIN.replace(/\/+$/, "");
   // Explicit override wins — needed for a custom domain, and for local dev on
   // a non-default port.
-  const explicit = process.env.AUTH0_BASE_URL?.trim();
+  const explicit = process.env.APP_BASE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
   // The stable production domain. Preferred over VERCEL_URL because the
   // per-deployment URL sits behind deployment protection, which would make
@@ -738,9 +738,8 @@ export async function reopenCase(idOrNumber: string): Promise<void> {
 
 // ── Auth / users / groups ──────────────────────────────────────────────────
 
-// Sign-out is now a full-page navigation to /auth/logout (auto-mounted by
-// the Auth0 SDK middleware). This helper exists for any straggler caller
-// that imports it; new code should do `window.location.href = "/auth/logout"`.
+// Sign-out is a full-page navigation to /api/auth/logout (our own sign-in
+// route). This helper exists for any straggler caller that imports it.
 export async function logout(): Promise<void> {
   if (typeof window !== "undefined") {
     (window.top || window).location.href = "/api/auth/logout";
@@ -748,8 +747,8 @@ export async function logout(): Promise<void> {
 }
 
 // User + group reads — used by in-app pickers (assignee dropdowns, etc.).
-// Mutations (create/update/deactivate/reset-password, create-group/edit-perm)
-// moved to Auth0; see https://manage.auth0.com.
+// Mutations (create/update/deactivate/reset-password, roles) live in the LMS
+// admin pages (Users & roles), backed by our own sign-in accounts.
 
 export async function getUsers(): Promise<AdminUser[]> {
   const { users } = await get<{ users: AdminUser[] }>("/users");

@@ -1,6 +1,6 @@
 "use client";
 
-// Batch detail — a card-based record page: header + quick actions, an "Fiona
+// Batch detail — a card-based record page: header + quick actions, an "ARA
 // Agent" next-best-action banner, a Delivery/Schedule/P&L column and a
 // Risk/Linked-records column, and the persisted batch_sessions timeline below.
 // Trainers materialize sessions from the schedule, mark them delivered,
@@ -144,7 +144,7 @@ export function BatchDetail({
       <div className="mb-6 rounded-[16px] border border-brand-violet/15 bg-grad-soft p-5">
         <div className="mono-cap mb-2 flex items-center gap-2 text-[10px] font-semibold tracking-[.14em] text-brand-violet">
           <Icon name="spark" size={13} strokeWidth={2} />
-          Next best action · Fiona Assistant
+          Next best action · ARA Assistant
         </div>
         <div className="text-[13.5px] leading-[1.55] text-ink2">{detail.nba.text}</div>
         <div className="mt-2 text-[13.5px] font-bold tracking-[-.005em] text-ink">→ {detail.nba.action}</div>

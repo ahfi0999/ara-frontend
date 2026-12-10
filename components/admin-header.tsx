@@ -1,6 +1,6 @@
 import { Avatar, Box, Menu, Text } from '@mantine/core';
 import Link from 'next/link';
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from '../lib/auth/client';
 import AdminGlobalSearch from './admin/AdminGlobalSearch';
 import AdminNotifications from './admin/AdminNotifications';
 import { profilePicture } from '../lib/avatar';

@@ -72,7 +72,7 @@ The backend remote `codex` branch was created during this push. `dev` was untouc
 
 ### Reliability fixes
 
-- Await Next.js cookies and use explicit Auth0 request handling for the lead-management server session.
+- Await Next.js cookies and pass an explicit request to `getSession` (lib/auth/server.ts) for the lead-management server session.
 - Preserve authentication/permission checks; expired sessions go through login rather than mutating cookies in a server component.
 - Cancel mailbox requests on navigation and disable automatic retries of rejected mailbox credentials.
 - Removed empty form-error console logging.
@@ -203,15 +203,15 @@ The older `redesign/timeline` request belonged to a separate frontend checkout. 
 
 ### Frontend stack
 
-Source `package.json` at handoff: Next.js `^15.0.0`, React/React DOM `18.2.0`, Mantine `^6.0.16`, Auth0 Next SDK `^3.1.0`, React Query `^5.0.0`, TypeScript `^5.0.0`, React Player `^2.12.0`. These are package declarations, not proof of resolved or currently running versions. Historical React 19 `element.ref` warnings occurred; inspect actual installed versions and stacks before attributing a new warning to React 19.
+Source `package.json` at handoff: Next.js `^15.0.0`, React/React DOM `18.2.0`, Mantine `^6.0.16`, React Query `^5.0.0`, TypeScript `^5.0.0`, React Player `^2.12.0`. These are package declarations, not proof of resolved or currently running versions. Historical React 19 `element.ref` warnings occurred; inspect actual installed versions and stacks before attributing a new warning to React 19.
 
 The application uses both Next Pages Router and App Router. Most LMS screens are in `pages`; the lead-management workspace is in `app/admin/lead-management`. Both have their own layout/auth boundaries, so test both when changing shared navigation or authentication.
 
 | Concern | Start reading here, relative to `codex-frotend` |
 | --- | --- |
 | Backend transport and API forwarding | `lib/backend.ts`, `lib/backend-api.ts`, `lib/http-client.ts` |
-| Page authorization | `lib/page-auth.ts`, `lib/auth-utils.tsx`, `lib/auth0/access-policy.ts` |
-| Auth0 route | `pages/api/auth/[...auth0].ts` |
+| Page authorization | `lib/page-auth.ts`, `lib/auth-utils.tsx`, `lib/access/access-policy.ts` |
+| Sign-in routes (our own sign-in; no Auth0) | `pages/api/auth/[...auth].ts`, `lib/auth/server.ts`, `lib/auth/client.tsx` |
 | App Router lead session | `features/lead-management/lib/beta-session.server.ts` |
 | Lead API forwarding | `app/admin/lead-management/api/[...path]/route.ts` |
 | Simple leads | `features/lead-management/components/leads/SimpleLeads.tsx` |
@@ -262,7 +262,7 @@ Do not move backend business logic or provider secrets into browser code to bypa
 
 ### Environment and data safety
 
-Read `.env.example` for names only, and inspect configuration code for semantics. Important names include `FASTAPI_INTERNAL_URL` on the frontend and `AUTH0_ISSUER`, `AUTH0_AUDIENCE`, `LMS_DATABASE_URL`, `LEAD_MANAGEMENT_APP_DATABASE_URL` on the backend.
+Read `.env.example` for names only, and inspect configuration code for semantics. Important names include `FASTAPI_INTERNAL_URL`, `AUTH_SESSION_SECRET`, `APP_BASE_URL` on the frontend and `AUTH_JWT_SECRET`, `LMS_DATABASE_URL`, `LEAD_MANAGEMENT_APP_DATABASE_URL` on the backend.
 
 LMS and lead-management database connections are separate configuration surfaces. A reachable LMS database does not establish that tenant-scoped lead APIs are configured. Backend documentation requires a restricted CRM database role without SUPERUSER/BYPASSRLS. Preserve tenant scoping and parameterized queries.
 
@@ -368,15 +368,15 @@ No Vimeo API secret is required for embedded player callbacks. Vimeo embedding/d
 
 The backend verifies bearer signatures, issuer, audience and permissions. Client-side visibility is not an authorization boundary. Keep negative tests for trainer/learner access to admin APIs.
 
-The lead App Router session fix awaits `cookies()`, builds an explicit `NextRequest`, and calls Auth0 `getSession(request, new NextResponse())`. It does not persist refreshed cookies from a Server Component. Missing/expired/malformed sessions return 401, insufficient permissions return 403, unexpected provider/config errors return 503.
+The lead App Router session fix awaits `cookies()`, builds an explicit `NextRequest`, and calls `getSession(request, new NextResponse())` from `lib/auth/server.ts`. It does not persist refreshed cookies from a Server Component. Missing/expired/malformed sessions return 401, insufficient permissions return 403, unexpected provider/config errors return 503.
 
 A previous loopback fetch to the application's own session API was slow under cold development compilation. Do not reintroduce it without understanding that timeout.
 
-Backend documentation defines new enrollments as expiring six calendar months later, clamping month-end dates. Admin date inputs use UTC and expiry is exclusive at midnight on the selected date. Existing unlimited enrollments remain unlimited; renewal preserves progress. Manual holds and Auth0/local blocks have separate semantics. Re-read access code and tests before changing these rules.
+Backend documentation defines new enrollments as expiring six calendar months later, clamping month-end dates. Admin date inputs use UTC and expiry is exclusive at midnight on the selected date. Existing unlimited enrollments remain unlimited; renewal preserves progress. Manual holds and account blocks have separate semantics. Re-read access code and tests before changing these rules.
 
-An Auth0-console block alone may not update the LMS's local denial record. LMS block/unblock actions exist to enforce access for existing sessions. Already delivered Vimeo or signed file URLs cannot simply be recalled by a UI change.
+Block/unblock through the LMS admin pages so the local denial record and existing sessions are updated together. Already delivered Vimeo or signed file URLs cannot simply be recalled by a UI change.
 
-Historical Auth0 callback mismatches occurred when switching local ports. Confirm the exact requested redirect URI and allowed callback configuration; do not guess it or change an unrelated application's callbacks.
+Sign-in no longer uses Auth0 (no callback URLs). If sign-in fails after switching local ports, check `APP_BASE_URL` and that `FASTAPI_INTERNAL_URL` points at the right backend.
 
 ## Browser test playbook
 
@@ -415,7 +415,7 @@ Last known post-restart frontend logs were `.runtime/console-server.stdout.log` 
 | Symptom | Investigate first | Avoid |
 | --- | --- | --- |
 | Old UI after changes | Served checkout/port, Git commit, browser URL, dev process and hosted deployment status | Assuming a pull updates a hosted site |
-| Auth0 callback mismatch | Exact redirect URI, origin/port, allowed callbacks for the right app | Randomly changing auth settings or bypassing login |
+| Sign-in fails after a port change | `APP_BASE_URL`, `FASTAPI_INTERNAL_URL`, the backend's sign-in settings | Randomly changing auth settings or bypassing login |
 | `element.ref` warning | Installed React/Mantine versions and exact component stack | Suppressing console warnings or assuming one fix covers every menu |
 | Leads pipeline unavailable | Failed endpoint, authenticated role, tenant/database config, backend route | Treating a failed request as an empty pipeline |
 | 0% with some watched time | Completed lesson ratio, unique coverage, saved heartbeats | Crediting skipped position as watched duration |
@@ -507,7 +507,7 @@ Expanded direct-upload.test.ts to cover the three loopback hosts while explicitl
 
 Authenticated end-to-end upload was not verified in this run: previous CDP 9333/9334 connections were unavailable; the dedicated admin Chrome profile was reopened but no authenticated localhost page was available. Do not claim a course was created by this verification. A broad browser inventory command was rejected by automatic approval review; narrower localhost-only inspection was approved and used instead.
 
-### 2026-10-26: intermittent Auth0 callback 500 / backend 401
+### 2026-10-26: intermittent Auth0 callback 500 / backend 401 (history, before our own sign-in replaced Auth0)
 - Reproduced fresh admin token issued ~1 second ahead of local backend: immediate `/api/me` returned 401; same token subsequently worked. Trainee identity sync in afterCallback surfaced this as callback HTTP 500.
 - `codex-backend/app/auth.py` now uses PyJWT `leeway=5` for a bounded clock difference, retaining issuer/audience/signature/required claims validation. Regression tests cover small future iat/nbf acceptance and larger future/expired rejection. 11 auth tests pass.
 - Restarted Codex backend on 8001 (actual worker PID 22420); logs `.runtime/auth-fixed.stdout.log` and `.runtime/auth-fixed.stderr.log`. Frontend production demo remains on 3000 with `.next-demo-fixed`.

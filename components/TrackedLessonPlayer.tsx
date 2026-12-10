@@ -118,7 +118,15 @@ export default function TrackedLessonPlayer({ topicId, url, playing, tracking, o
     </div>}
     {!loaded ? <p role="status" className={css.playerLoading}>Loading your saved progress…</p> : <div className={css.player}>
       <ReactPlayer ref={player} width="100%" height="100%" url={url} playing={playing} controls progressInterval={1000}
-        onReady={() => { const s = state.current; if (!s.restored) { s.restored = true; if (s.position > 0) player.current?.seekTo(s.position, 'seconds'); } }}
+        onReady={() => {
+          const s = state.current;
+          if (s.restored) return;
+          s.restored = true;
+          // A replaced video can be shorter than the saved resume point: start it from the beginning.
+          const length = player.current?.getDuration() || 0;
+          if (s.position > 0 && (!length || s.position < length - 2)) player.current?.seekTo(s.position, 'seconds');
+          else s.position = 0;
+        }}
         onDuration={(duration) => { state.current.duration = duration; }}
         onProgress={({ playedSeconds }) => sample(playedSeconds)}
         onSeek={(seconds) => { state.current.position = seconds; state.current.sample = null; }}
