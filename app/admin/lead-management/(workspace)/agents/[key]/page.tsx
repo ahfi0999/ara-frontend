@@ -52,7 +52,7 @@ export default async function AgentDetailPage({
     key === "fiona" ? getFionaSessions(50) : Promise.resolve([]),
   ]);
 
-  // For Fiona, pre-load one session if requested OR the most recent one.
+  // For the assistant, pre-load one session if requested OR the most recent one.
   let fionaActiveId: string | null = null;
   let fionaMessages: import("@crm/lib/types").FionaAnswer[] = [];
   if (key === "fiona") {

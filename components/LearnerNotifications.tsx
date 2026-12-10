@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from '../lib/auth/client';
 import { useQuery } from '@tanstack/react-query';
 import { ActionIcon } from '@mantine/core';
 import { Bell, Check, RefreshCw, X } from 'lucide-react';

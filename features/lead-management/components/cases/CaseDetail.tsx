@@ -2,7 +2,7 @@
 
 // Case detail — redesigned as a card-based record page in the same idiom as
 // the batch detail page (web/src/components/batch/BatchDetail.tsx): a big
-// serif header + action row, an Fiona Assistant next-best-action banner, a
+// serif header + action row, an ARA Assistant next-best-action banner, a
 // systemic-issue banner when the case is linked to a wider pattern, then a
 // CASE / LINKED / OUTCOME card trio in the main column with a controls rail
 // beside it. Money (refunds, P&L) is out of scope for this pass.

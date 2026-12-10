@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAccessToken, getSession } from '@auth0/nextjs-auth0';
+import { getAccessToken, getSession } from '../../../lib/auth/server';
 import { getTokenPayload } from '../../../lib/auth-utils';
-import { hasAccess } from '../../../lib/auth0/access-policy';
+import { hasAccess } from '../../../lib/access/access-policy';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'no-store, private');

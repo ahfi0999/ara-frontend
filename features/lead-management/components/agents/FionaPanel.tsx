@@ -280,7 +280,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
           {messages.length === 0 && !pendingQuestion ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="font-serif text-[26px] leading-tight tracking-[-.01em]">
-                Ask Fiona anything about your CRM.
+                Ask ARA Assistant anything about your CRM.
               </div>
               <p className="mt-2 max-w-[460px] text-[13px] text-mute">
                 Reads leads, trainees, cases, batches, programs, users, agents — everything in your
@@ -341,7 +341,7 @@ export function FionaPanel({ initialSessions, initialActiveId, initialMessages }
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={messages.length === 0 ? 'Ask Fiona anything…' : 'Ask a follow-up…'}
+              placeholder={messages.length === 0 ? 'Ask anything…' : 'Ask a follow-up…'}
               disabled={busy}
               className="flex-1 rounded-[12px] border border-rule bg-paper px-4 py-2.5 text-[13.5px] text-ink placeholder:text-hint focus:border-brand-violet focus:outline-none focus:ring-2 focus:ring-brand-violet/20 disabled:opacity-60"
             />
@@ -490,7 +490,7 @@ function PendingTurn({ question }: { question: string }) {
         <div className="flex-1 space-y-2 pt-0.5">
           <div className="flex items-center gap-2 text-[12.5px] text-mute">
             <Spinner />
-            <span>Fiona is thinking…</span>
+            <span>Thinking…</span>
           </div>
           <div className="h-2.5 w-[78%] animate-pulse rounded bg-warm2" />
           <div className="h-2.5 w-[64%] animate-pulse rounded bg-warm2" />

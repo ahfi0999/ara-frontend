@@ -17,7 +17,7 @@ import { useDisclosure } from '@mantine/hooks';
 import UserButton from './user-button';
 import Logo from './Logo';
 import LearnerNotifications from './LearnerNotifications';
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from '../lib/auth/client';
 import useRABC from '../hooks/useRABC';
 
 const useStyles = createStyles((theme) => ({

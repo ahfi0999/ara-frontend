@@ -1,8 +1,8 @@
 /** @jest-environment node */
-import { getAccessToken } from '@auth0/nextjs-auth0';
+import { getAccessToken } from '../../../lib/auth/server';
 import { isNativeLeadPath, nativeLeadRequest } from './native-backend';
 
-jest.mock('@auth0/nextjs-auth0', () => ({ getAccessToken: jest.fn() }));
+jest.mock('../../../lib/auth/server', () => ({ getAccessToken: jest.fn() }));
 jest.mock('next/server', () => ({
   NextResponse: class {
     headers = { set: jest.fn() };
@@ -11,6 +11,8 @@ jest.mock('next/server', () => ({
     static json(body: unknown, init?: { status: number }) { return new this(body, init); }
   },
 }));
+// The requests below use this address; pin it so a developer's .env APP_BASE_URL cannot change the result.
+process.env.APP_BASE_URL = 'http://localhost:3001';
 const originalFetch = global.fetch;
 beforeEach(() => { jest.clearAllMocks(); (getAccessToken as jest.Mock).mockResolvedValue({ accessToken: 'verified-session-token' }); });
 afterEach(() => { global.fetch = originalFetch; });

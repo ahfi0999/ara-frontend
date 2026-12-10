@@ -4,7 +4,7 @@ export type BetaSession = {
 };
 
 export function betaOrigin(): string {
-  return (process.env.AUTH0_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
+  return (process.env.APP_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 }
 
 export function isAllowedMutation(method: string, origin?: string): boolean {

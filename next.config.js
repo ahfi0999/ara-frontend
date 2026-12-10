@@ -11,6 +11,8 @@ module.exports = withBundleAnalyzer({
   distDir: process.env.FIONA_BUILD_DIR || '.next',
   outputFileTracingRoot: __dirname,
   reactStrictMode: false,
+  // The development "N" badge sat on the sidebar's collapse button. Next.js still shows it when there are errors.
+  devIndicators: false,
   // Keep multi-portal development compilations below the restart threshold.
   experimental: { webpackMemoryOptimizations: true },
   webpack(config, { isServer, webpack }) {

@@ -1,0 +1,117 @@
+/* 2-step login: setup steps, QR code, and backup codes (sign-in pages and profile settings). */
+.steps {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps > li {
+  position: relative;
+  padding-left: 38px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ui-text-2, #3d4257);
+  counter-increment: step;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--ui-canvas, #f8f6f1);
+  border: 1px solid var(--ui-border, #ebe7dd);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-text, #111322);
+}
+.qrRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+.qr {
+  display: block;
+  width: 168px;
+  height: 168px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border, #ebe7dd);
+  background: #fff;
+}
+.keyBlock {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ui-muted, #6b7088);
+}
+.key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.key code {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--ui-canvas, #f8f6f1);
+  border: 1px solid var(--ui-border, #ebe7dd);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-text, #111322);
+  overflow-wrap: anywhere;
+}
+.codeInput input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 20px;
+  letter-spacing: 0.18em;
+}
+.switch {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ui-primary, #011a6e);
+  cursor: pointer;
+}
+.switch:hover,
+.switch:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--ui-canvas, #f8f6f1);
+  border: 1px solid var(--ui-border, #ebe7dd);
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--ui-text, #111322);
+}
+.codeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.saved {
+  margin-top: 20px;
+}

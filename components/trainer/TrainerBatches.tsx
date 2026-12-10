@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Select, Textarea, TextInput } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from '../../lib/auth/client';
 import { IconSpeakerphone, IconTrash, IconVideo } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import http from '../../lib/http-client';
