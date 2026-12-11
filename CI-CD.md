@@ -17,7 +17,7 @@ Backend: the backend repository deploys its own Dev and QA Lambdas after its che
 
 Frontend Dev and QA on AWS (https://learn-dev.arasolutions.in and https://learn-qa.arasolutions.in): after checks pass on a `dev` or `qa` push, the "Deploy website" job builds the tested commit with `scripts/package-lambda.sh` and `scripts/deploy-lambda.mjs` updates only the code of Lambda `fiona-frontend-dev` or `fiona-frontend-qa`. The site's settings and secrets stay on the Lambda. If the sign-in page, its scripts or the session route fail after the update, the previous code is restored. GitHub signs in to AWS through the `fiona-github-frontend-dev-deploy` and `fiona-github-frontend-qa-deploy` roles, which accept only this repository (matched by its fixed repository ID) on that branch.
 
-Main currently runs checks only. Production hosting and deployment must be configured before Main can release to users.
+Production (https://learn.arasolutions.in): a `main` push deploys Lambda `fiona-frontend-prod` the same way, through the `fiona-github-frontend-prod-deploy` role, which accepts only this repository on `main`. Main only receives promotions from `qa`, and a running production deploy is never cancelled by a newer push.
 
 Never commit .env files or cloud tokens. PR checks use placeholder authentication settings and require no deployment secrets. Keep environment databases, sign-in secrets, and storage prefixes separate.
 
