@@ -9,6 +9,8 @@ const s3Host =
 
 module.exports = withBundleAnalyzer({
   distDir: process.env.FIONA_BUILD_DIR || '.next',
+  // AWS Lambda runs the self-contained server build (scripts/package-lambda.sh).
+  output: process.env.NEXT_OUTPUT_STANDALONE === '1' ? 'standalone' : undefined,
   outputFileTracingRoot: __dirname,
   reactStrictMode: false,
   // The development "N" badge sat on the sidebar's collapse button. Next.js still shows it when there are errors.

@@ -69,6 +69,43 @@ jobs:
       - run: npm run jest -- --runInBand
       - run: npm run check:boundaries
       - run: npm run build
+  deploy-lambda:
+    name: Deploy ${{ github.ref_name }} website
+    needs: [promotion, test]
+    if: (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/qa') && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_ACCOUNT: '0'
+      AWS_S3_BUCKET: fionasolutions-lms-storage
+      AWS_REGION: ap-south-1
+      LAMBDA_FUNCTION: fiona-frontend-${{ github.ref_name }}
+      LAMBDA_URL: ${{ github.ref_name == 'qa' && 'https://ya65fdnwseh5aki7rl3gm3n5640vcyuj.lambda-url.ap-south-1.on.aws' || 'https://azvuixyfowqklbyhcnkjrqlk5e0gnxdd.lambda-url.ap-south-1.on.aws' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.deployment_ref || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build tested source for Lambda
+        run: bash scripts/package-lambda.sh
+      - name: Assume ${{ github.ref_name }} website deployment role
+        uses: aws-actions/configure-aws-credentials@0abf1f82f0412ad4b6e7afed9156d7b8ce79f830
+        with:
+          role-to-assume: arn:aws:iam::392527209678:role/fiona-github-frontend-${{ github.ref_name }}-deploy
+          aws-region: ap-south-1
+          allowed-account-ids: '392527209678'
+          role-session-name: github-${{ github.run_id }}
+      - name: Deploy and verify; restore previous code on failure
+        run: node scripts/deploy-lambda.mjs
   deploy:
     name: Deploy frontend
     needs: [promotion, test]
