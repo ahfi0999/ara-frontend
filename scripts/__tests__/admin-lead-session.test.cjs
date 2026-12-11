@@ -27,7 +27,7 @@ beforeEach(() => {
   });
   cookies.mockResolvedValue({ toString: () => 'lms_session=sealed' });
   getSession.mockResolvedValue({
-    user: { sub: 'auth0|admin', email: 'admin@example.test', email_verified: true, name: 'Admin' },
+    user: { sub: 'local|admin', email: 'admin@example.test', email_verified: true, name: 'Admin' },
     accessToken: token(['admin:dashboards']),
     accessTokenExpiresAt: inAnHour(),
   });
@@ -41,7 +41,7 @@ test('valid admin is read from the encrypted session cookie with no self-HTTP re
     status: 200,
     session: {
       access: 'beta-admin',
-      user: { sub: 'auth0|admin', email: 'admin@example.test', emailVerified: true, name: 'Admin' },
+      user: { sub: 'local|admin', email: 'admin@example.test', emailVerified: true, name: 'Admin' },
     },
   });
   expect(getSession).toHaveBeenCalledTimes(1);
@@ -53,7 +53,7 @@ test('absent session requires login', async () => {
 });
 test('an expired access token requires a route that can renew the cookie', async () => {
   getSession.mockResolvedValue({
-    user: { sub: 'auth0|admin' },
+    user: { sub: 'local|admin' },
     accessToken: token(['admin:dashboards']),
     accessTokenExpiresAt: 1,
   });
@@ -61,7 +61,7 @@ test('an expired access token requires a route that can renew the cookie', async
 });
 test('a signed-in trainee cannot open Lead Management', async () => {
   getSession.mockResolvedValue({
-    user: { sub: 'auth0|trainee' },
+    user: { sub: 'local|trainee' },
     accessToken: token(['read:my-training']),
     accessTokenExpiresAt: inAnHour(),
   });
@@ -79,8 +79,8 @@ test('a sign-in service failure is not mislabeled as missing admin permissions',
   expect(await readBetaServerSession()).toEqual({ status: 503 });
 });
 test('malformed and missing access tokens fail closed', async () => {
-  getSession.mockResolvedValue({ user: { sub: 'auth0|admin' }, accessToken: 'malformed', accessTokenExpiresAt: inAnHour() });
+  getSession.mockResolvedValue({ user: { sub: 'local|admin' }, accessToken: 'malformed', accessTokenExpiresAt: inAnHour() });
   expect(await readBetaServerSession()).toEqual({ status: 401 });
-  getSession.mockResolvedValue({ user: { sub: 'auth0|admin' }, accessTokenExpiresAt: inAnHour() });
+  getSession.mockResolvedValue({ user: { sub: 'local|admin' }, accessTokenExpiresAt: inAnHour() });
   expect(await readBetaServerSession()).toEqual({ status: 401 });
 });
