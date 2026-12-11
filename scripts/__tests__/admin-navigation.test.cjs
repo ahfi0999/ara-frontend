@@ -53,7 +53,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 const data = Array.from({ length: 15 }, (_, i) => ({
-  id: `auth0|${i}`,
+  id: `local|${i}`,
   name: `Person ${i}`,
   email: `person${i}@example.test`,
   traineeId: `FSI${i}`,
@@ -208,7 +208,7 @@ test('each status returns its own records and deep-link search matches an exact 
     expect(screen.getByText(name)).toBeInTheDocument();
     view.unmount();
   }
-  mount(React.createElement(TraineeList, { initialData: data, initialSearch: 'auth0|14' }));
+  mount(React.createElement(TraineeList, { initialData: data, initialSearch: 'local|14' }));
   expect(screen.getByText('Person 14')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute(
     'href',
@@ -226,7 +226,7 @@ test('global search groups real responses, supports shortcut and uses supplied d
             id: '1',
             label: 'Alice',
             detail: 'alice@example.test',
-            href: '/admin/trainee-directory?search=auth0%7C1',
+            href: '/admin/trainee-directory?search=local%7C1',
           },
         ],
         trainers: [],
@@ -243,7 +243,7 @@ test('global search groups real responses, supports shortcut and uses supplied d
   });
   expect(await screen.findByRole('link', { name: /Alice/ })).toHaveAttribute(
     'href',
-    '/admin/trainee-directory?search=auth0%7C1'
+    '/admin/trainee-directory?search=local%7C1'
   );
   expect(screen.getByRole('link', { name: /Morning/ })).toHaveAttribute(
     'href',

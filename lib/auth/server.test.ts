@@ -12,7 +12,7 @@ import {
 
 process.env.AUTH_SESSION_SECRET = 'test-secret-test-secret-test-secret-123';
 
-const user = { sub: 'auth0|1', email: 'learner@example.com', name: 'Learner', picture: null, email_verified: true };
+const user = { sub: 'local|1', email: 'learner@example.com', name: 'Learner', picture: null, email_verified: true };
 const now = () => Math.floor(Date.now() / 1000);
 const session = (changes: Partial<Session> = {}): Session => ({
   user, accessToken: 'access-1', accessTokenExpiresAt: now() + 600, sessionToken: 'session-token-session-token', ...changes,
@@ -37,7 +37,7 @@ afterEach(() => jest.restoreAllMocks());
 test('the session cookie round-trips and cannot be read or changed by the browser', () => {
   const value = seal(session());
   expect(value).not.toContain('learner@example.com');
-  expect(unseal(value)?.user.sub).toBe('auth0|1');
+  expect(unseal(value)?.user.sub).toBe('local|1');
   const tampered = value.slice(0, -4) + (value.endsWith('AAAA') ? 'BBBB' : 'AAAA');
   expect(unseal(tampered)).toBeNull();
   expect(unseal('not-a-cookie')).toBeNull();

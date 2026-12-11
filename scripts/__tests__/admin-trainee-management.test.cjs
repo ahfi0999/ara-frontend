@@ -32,7 +32,7 @@ const profile = {
 };
 const data = {
   user: {
-    id: 'auth0|test',
+    id: 'local|test',
     name: 'Test Trainee',
     email: 'test@example.test',
     traineeId: 'FSI100',
@@ -107,7 +107,7 @@ test('profile exposes required fields and saves their values', async () => {
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify({
-          userId: 'auth0|test',
+          userId: 'local|test',
           profile: { ...profile, firstName: 'Updated' },
         }),
       })
@@ -150,7 +150,7 @@ test('manual hold needs confirmation and sends a reason without touching expiry'
       '/api/admin/trainee-management/hold',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ userId: 'auth0|test', manualHold: true, reason: 'Payment review' }),
+        body: JSON.stringify({ userId: 'local|test', manualHold: true, reason: 'Payment review' }),
       })
     )
   );

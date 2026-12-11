@@ -46,13 +46,6 @@ function selfOrigin(): string {
   // a non-default port.
   const explicit = process.env.APP_BASE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
-  // The stable production domain. Preferred over VERCEL_URL because the
-  // per-deployment URL sits behind deployment protection, which would make
-  // the app's own server-side calls 401 against Vercel rather than our API.
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return `http://localhost:${process.env.PORT ?? 3000}`;
 }
 

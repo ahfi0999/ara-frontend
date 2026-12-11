@@ -211,7 +211,7 @@ The application uses both Next Pages Router and App Router. Most LMS screens are
 | --- | --- |
 | Backend transport and API forwarding | `lib/backend.ts`, `lib/backend-api.ts`, `lib/http-client.ts` |
 | Page authorization | `lib/page-auth.ts`, `lib/auth-utils.tsx`, `lib/access/access-policy.ts` |
-| Sign-in routes (our own sign-in; no Auth0) | `pages/api/auth/[...auth].ts`, `lib/auth/server.ts`, `lib/auth/client.tsx` |
+| Sign-in routes (our own sign-in) | `pages/api/auth/[...auth].ts`, `lib/auth/server.ts`, `lib/auth/client.tsx` |
 | App Router lead session | `features/lead-management/lib/beta-session.server.ts` |
 | Lead API forwarding | `app/admin/lead-management/api/[...path]/route.ts` |
 | Simple leads | `features/lead-management/components/leads/SimpleLeads.tsx` |
@@ -258,7 +258,7 @@ FastAPI + SQLAlchemy + PostgreSQL, with Python 3.12 documented. `app/main.py` re
 | Lead provider setup | `app/lead_connection_setup.py`, `app/lead_management/lead_source_webhooks.py` |
 | File access/storage | `app/storage.py`, `app/attachments.py`, `app/file_access.py`, `app/direct_uploads.py` |
 
-Do not move backend business logic or provider secrets into browser code to bypass a failed API. Frontend server routes may perform authenticated forwarding; that does not mean the whole FastAPI backend runs in Vercel. Next.js build output mentioning serverless functions is normal for Next server routes/SSR, and does not prove a backend deployment.
+Do not move backend business logic or provider secrets into browser code to bypass a failed API. Frontend server routes may perform authenticated forwarding; that does not mean the whole FastAPI backend runs in the website Lambda. Next.js build output mentioning serverless functions is normal for Next server routes/SSR, and does not prove a backend deployment.
 
 ### Environment and data safety
 
@@ -376,7 +376,7 @@ Backend documentation defines new enrollments as expiring six calendar months la
 
 Block/unblock through the LMS admin pages so the local denial record and existing sessions are updated together. Already delivered Vimeo or signed file URLs cannot simply be recalled by a UI change.
 
-Sign-in no longer uses Auth0 (no callback URLs). If sign-in fails after switching local ports, check `APP_BASE_URL` and that `FASTAPI_INTERNAL_URL` points at the right backend.
+Sign-in has no callback URLs. If sign-in fails after switching local ports, check `APP_BASE_URL` and that `FASTAPI_INTERNAL_URL` points at the right backend.
 
 ## Browser test playbook
 
@@ -425,8 +425,6 @@ Last known post-restart frontend logs were `.runtime/console-server.stdout.log` 
 | Mailbox 503 | Stored mailbox credentials and provider access | Hiding the error or repeatedly retrying invalid credentials |
 | Local upload succeeds, hosted fails | Direct-upload ticket, bucket CORS, serverless request limits | Claiming local multipart tests validate production CORS |
 | Port 3000 changes not visible | Default `npm run dev` uses 3001; inspect actual process | Editing the separate timeline checkout |
-
-A previous Vercel screenshot showed a deployment blocked because the commit author lacked project contributing access on the Hobby/private-repository setup. That is historical evidence of a deployment authorization issue, not proof the current deployment is still blocked. Check actual current deployment state when asked. Never rewrite/spoof commit authorship as a deployment workaround.
 
 ## Slack implementation notes for the next chat
 
@@ -507,9 +505,3 @@ Expanded direct-upload.test.ts to cover the three loopback hosts while explicitl
 
 Authenticated end-to-end upload was not verified in this run: previous CDP 9333/9334 connections were unavailable; the dedicated admin Chrome profile was reopened but no authenticated localhost page was available. Do not claim a course was created by this verification. A broad browser inventory command was rejected by automatic approval review; narrower localhost-only inspection was approved and used instead.
 
-### 2026-10-26: intermittent Auth0 callback 500 / backend 401 (history, before our own sign-in replaced Auth0)
-- Reproduced fresh admin token issued ~1 second ahead of local backend: immediate `/api/me` returned 401; same token subsequently worked. Trainee identity sync in afterCallback surfaced this as callback HTTP 500.
-- `codex-backend/app/auth.py` now uses PyJWT `leeway=5` for a bounded clock difference, retaining issuer/audience/signature/required claims validation. Regression tests cover small future iat/nbf acceptance and larger future/expired rejection. 11 auth tests pass.
-- Restarted Codex backend on 8001 (actual worker PID 22420); logs `.runtime/auth-fixed.stdout.log` and `.runtime/auth-fixed.stderr.log`. Frontend production demo remains on 3000 with `.next-demo-fixed`.
-- Visible Chrome fresh admin and QA trainee logins verified: `/admin` and `/dashboard` render, authenticated `/api/me` 200. Dedicated Chrome 9334 remains open. No secrets or tokens saved by diagnostics; private existing QA credentials reused.
-- Changes are local, not pushed. Earlier missing-state callback errors require starting a fresh login; replaying an old callback URL is not a valid login test.

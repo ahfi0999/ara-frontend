@@ -25,7 +25,7 @@ Verification in this environment: npm registry blocked, so no install, typecheck
 
 The existing dirty worktree is the starting point, not disposable scaffolding. The previous migration standardized foundations but did not individually verify all modules. No module is classified complete until signed-in visual and interaction checks pass.
 
-Verified stack: Next.js 15 / React 18 / TypeScript 5, Mantine 6, TanStack Query 5 and Auth0; FastAPI, SQLAlchemy and PostgreSQL via psycopg on the backend. Both Next routers are in use. Existing tokens, PageHeader, MetricCard, Patterns, dialogs and notification helpers remain the foundations.
+Verified stack: Next.js 15 / React 18 / TypeScript 5, Mantine 6, TanStack Query 5 and our own sign-in; FastAPI, SQLAlchemy and PostgreSQL via psycopg on the backend. Both Next routers are in use. Existing tokens, PageHeader, MetricCard, Patterns, dialogs and notification helpers remain the foundations.
 
 ### Stage A: module and feature-preservation inventory
 
@@ -218,7 +218,7 @@ The API exposes lead stages and temperatures, not Email/Phone/WhatsApp/Facebook 
 - Course: Total Courses, Live Courses, Currently Running Courses, Upcoming Courses. Archived Courses is not rendered.
 - CRM: Total leads, Hot leads, Pending approvals, Open cases, all five existing pipeline stages, Hot/Warm/Cold and overdue support cases.
 - All expiry, unassigned-trainer, upcoming-batch and overdue-follow-up alert groups, counts, record links and bounded-result notes remain.
-- Server request: `/api/lms/admin/dashboard`; browser requests: `/api/admin/dashboard-alerts`, `/admin/lead-management/api/summary`, `/admin/lead-management/api/dashboard-alerts`. Auth0 wrapper, `admin:dashboards` authorization, query keys/options and backend calculations unchanged.
+- Server request: `/api/lms/admin/dashboard`; browser requests: `/api/admin/dashboard-alerts`, `/admin/lead-management/api/summary`, `/admin/lead-management/api/dashboard-alerts`. sign-in wrapper, `admin:dashboards` authorization, query keys/options and backend calculations unchanged.
 - Sidebar retains all 15 links in their original groups/order, with Collapse last. No global Create User control, fake notification, placeholder search or nonfunctional action added.
 
 ### Exact files changed in this dashboard iteration
