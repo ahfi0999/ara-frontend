@@ -17,7 +17,8 @@ permissions:
 
 concurrency:
   group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Never cancel a running production deploy part-way.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   promotion:
@@ -43,13 +44,8 @@ jobs:
     timeout-minutes: 25
     env:
       NEXT_TELEMETRY_DISABLED: '1'
-      AUTH0_SECRET: '0000000000000000000000000000000000000000000000000000000000000000'
-      AUTH0_BASE_URL: http://localhost:3001
-      AUTH0_ISSUER_BASE_URL: https://ci-example.auth0.com
-      AUTH0_CLIENT_ID: ci-placeholder
-      AUTH0_CLIENT_SECRET: ci-placeholder
-      NEXT_PUBLIC_AUTH0_ISSUER_BASE_URL: https://ci-example.auth0.com
-      NEXT_PUBLIC_AUTH0_API_APP_IDENTIFIER: https://ci.example.invalid/api
+      AUTH_SESSION_SECRET: '0000000000000000000000000000000000000000000000000000000000000000'
+      APP_BASE_URL: http://localhost:3001
       NEXT_PUBLIC_FRONTEND_URL: http://localhost:3001
       NEXT_PUBLIC_ACCOUNT: '0'
       FASTAPI_INTERNAL_URL: http://127.0.0.1:8000
@@ -74,17 +70,22 @@ jobs:
       - run: npm run jest -- --runInBand
       - run: npm run check:boundaries
       - run: npm run build
-  deploy:
-    name: Deploy frontend
+  deploy-lambda:
+    name: Deploy ${{ github.ref_name == 'main' && 'prod' || github.ref_name }} website
     needs: [promotion, test]
-    if: github.event_name != 'pull_request' && github.ref_name == 'dev' && vars.VERCEL_DEV_CD_ENABLED == 'true'
+    if: (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/qa' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: ${{ github.ref_name }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
     env:
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_ACCOUNT: '0'
+      AWS_S3_BUCKET: fionasolutions-lms-storage
+      AWS_REGION: ap-south-1
+      LAMBDA_FUNCTION: fiona-frontend-${{ github.ref_name == 'main' && 'prod' || github.ref_name }}
+      LAMBDA_URL: ${{ github.ref_name == 'main' && 'https://blimed2ca7apn2yiq6tbpkskfq0kfhtm.lambda-url.ap-south-1.on.aws' || github.ref_name == 'qa' && 'https://ya65fdnwseh5aki7rl3gm3n5640vcyuj.lambda-url.ap-south-1.on.aws' || 'https://azvuixyfowqklbyhcnkjrqlk5e0gnxdd.lambda-url.ap-south-1.on.aws' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -93,11 +94,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Validate deployment configuration
-        run: test -n "$VERCEL_TOKEN" && test -n "$VERCEL_PROJECT_ID" && test -n "$VERCEL_ORG_ID"
-      - name: Pull Dev project configuration
-        run: npx --yes vercel@63.1.2 pull --yes --environment=production --token "$VERCEL_TOKEN"
-      - name: Build Dev deployment
-        run: npx --yes vercel@63.1.2 build --prod --token "$VERCEL_TOKEN"
-      - name: Deploy checked build to Dev
-        run: npx --yes vercel@63.1.2 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+          cache: npm
+      - run: npm ci
+      - name: Build tested source for Lambda
+        run: bash scripts/package-lambda.sh
+      - name: Assume ${{ github.ref_name == 'main' && 'prod' || github.ref_name }} website deployment role
+        uses: aws-actions/configure-aws-credentials@0abf1f82f0412ad4b6e7afed9156d7b8ce79f830
+        with:
+          role-to-assume: arn:aws:iam::392527209678:role/fiona-github-frontend-${{ github.ref_name == 'main' && 'prod' || github.ref_name }}-deploy
+          aws-region: ap-south-1
+          allowed-account-ids: '392527209678'
+          role-session-name: github-${{ github.run_id }}
+      - name: Deploy and verify; restore previous code on failure
+        run: node scripts/deploy-lambda.mjs

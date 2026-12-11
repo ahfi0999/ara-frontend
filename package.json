@@ -22,7 +22,6 @@
     "check:boundaries": "node scripts/check-boundaries.cjs"
   },
   "dependencies": {
-    "@auth0/nextjs-auth0": "^3.1.0",
     "@emotion/react": "^11.11.1",
     "@emotion/server": "^11.11.0",
     "@hookform/resolvers": "^3.1.1",

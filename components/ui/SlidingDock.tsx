@@ -47,6 +47,14 @@ export default function SlidingDock({
       };
       apply(position);
       positions.set(cacheKey, position);
+      // Park the hidden hover pill on the active item, so a stale spot from an older layout
+      // never stretches a scrolling sidebar.
+      if (!dock.hasAttribute('data-hovering')) {
+        dock.style.setProperty('--hover-x', `${position.x}px`);
+        dock.style.setProperty('--hover-y', `${position.y}px`);
+        dock.style.setProperty('--hover-width', `${position.width}px`);
+        dock.style.setProperty('--hover-height', `${position.height}px`);
+      }
     };
     if (previous && previous.viewport === window.innerWidth) {
       apply(previous);

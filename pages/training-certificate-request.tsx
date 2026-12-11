@@ -330,7 +330,7 @@ export const getServerSideProps = withPageAuthRequired({
 
     const reviewUrl =
       process.env.NEXT_PUBLIC_INSTITUTE_REVIEW_URL ||
-      'https://www.google.com/search?q=Fiona+Solutions+reviews';
+      'https://www.google.com/search?q=ARA+Solutions+reviews';
 
     return {
       props: {

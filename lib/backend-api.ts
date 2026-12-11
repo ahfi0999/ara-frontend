@@ -1,4 +1,4 @@
-import { getAccessToken, withApiAuthRequired } from '@auth0/nextjs-auth0';
+import { getAccessToken, withApiAuthRequired } from './auth/server';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 /** Session boundary only. Validation, permissions and database operations live in FastAPI. */

@@ -1,85 +1,143 @@
-import { useState } from 'react';
-import { GetServerSidePropsContext } from 'next';
-import { getSession } from '@auth0/nextjs-auth0';
-import { TextInput, Button } from '@mantine/core';
-import { IconArrowRight } from '@tabler/icons-react';
+import { useState, type FormEvent } from 'react';
+import type { GetServerSidePropsContext } from 'next';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { Alert, Button, PasswordInput, TextInput } from '@mantine/core';
+import { IconAlertCircle, IconArrowRight, IconInfoCircle } from '@tabler/icons-react';
+import { getSession } from '../lib/auth/server';
 import { getHomeForPage } from '../lib/auth-utils';
 import account from '../lib/data/account';
 import styles from '../styles/login.module.css';
-import Logo from '../components/Logo';
-import { Eyebrow } from '../components/ui/Patterns';
+import AuthShell from '../components/auth/AuthShell';
+import TwoStepSignIn, { type TwoStepChallenge } from '../components/auth/TwoStepSignIn';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
+  const router = useRouter();
+  const [email, setEmail] = useState(typeof router.query.email === 'string' ? router.query.email : '');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [twoStep, setTwoStep] = useState<TwoStepChallenge | null>(null);
+  const returnTo = typeof router.query.returnTo === 'string' ? router.query.returnTo : undefined;
+  const notice =
+    router.query.reason === 'password-set'
+      ? 'Your password is saved. Sign in with it.'
+      : router.query.reason === 'session-expired'
+      ? 'Your session ended. Sign in again to continue.'
+      : '';
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnTo }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.error || 'Sign-in failed. Try again.');
+        setBusy(false);
+        return;
+      }
+      if (data.twoStep) {
+        // Right password; the code from the authenticator app comes next.
+        setPassword('');
+        setBusy(false);
+        setTwoStep({ step: data.twoStep, challenge: data.challenge });
+        return;
+      }
+      // A full page load, so every part of the app starts with the new session.
+      window.location.assign(data.redirectTo || '/');
+    } catch {
+      setError('The sign-in service is not reachable. Check your connection and try again.');
+      setBusy(false);
+    }
+  }
+
+  if (twoStep) {
+    return <TwoStepSignIn challenge={twoStep} returnTo={returnTo} onRestart={() => setTwoStep(null)} />;
+  }
+
   return (
-    <div className={styles.page}>
-      <section className={styles.art} aria-label="Fiona learning portal">
-        <div className={styles.brand}>
-          <Logo width={112} height={56} href="/" />
+    <AuthShell
+      title="Welcome back"
+      intro="Sign in to your admin, trainer, or trainee workspace with your ARA Solutions account."
+      footer={
+        <p className={styles.contact}>
+          Don&apos;t have an account yet?{' '}
+          <a href={account.contactPage} target="_blank" rel="noreferrer">
+            Contact ARA Solutions
+          </a>
+        </p>
+      }
+    >
+      <form className={styles.form} onSubmit={submit} noValidate>
+        {notice && !error && (
+          <Alert icon={<IconInfoCircle size={18} />} color="blue" radius="md">
+            {notice}
+          </Alert>
+        )}
+        {error && (
+          <Alert icon={<IconAlertCircle size={18} />} color="red" radius="md" role="alert">
+            {error}
+          </Alert>
+        )}
+        <TextInput
+          label="Email address"
+          name="email"
+          autoComplete="username"
+          type="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={e => setEmail(e.currentTarget.value)}
+          size="md"
+          required
+          autoFocus={!email}
+        />
+        <div>
+          <PasswordInput
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={e => setPassword(e.currentTarget.value)}
+            size="md"
+            required
+            autoFocus={Boolean(email)}
+          />
+          <Link className={styles.forgot} href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
+            Forgot password?
+          </Link>
         </div>
-        <div className={styles.copy}>
-          <Eyebrow>{account.name} learning portal</Eyebrow>
-          <h1>
-            Learn something new <span className={styles.underline}>every day</span>
-          </h1>
-          <p>
-            One sign-in for admins, trainers and trainees. Your account opens the right workspace.
-          </p>
-          <ul className={styles.roles} aria-label="Workspaces">
-            <li>Admin</li>
-            <li>Trainer</li>
-            <li>Trainee</li>
-          </ul>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.illustration} src="/img/hero-illustration.png" alt="" />
-      </section>
-      <section className={styles.panel} aria-labelledby="login-title">
-        <div className={styles.card}>
-          <h2 id="login-title">Welcome back</h2>
-          <p>Sign in to your admin, trainer, or trainee workspace with your Fiona account.</p>
-          <form className={styles.form} action="/api/auth/login" method="get">
-            <TextInput
-              label="Email Address"
-              name="login_hint"
-              autoComplete="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.currentTarget.value)}
-              size="md"
-              required
-            />
-            <Button
-              type="submit"
-              fullWidth
-              size="md"
-              className={styles.primary}
-              rightIcon={<IconArrowRight size={15} aria-hidden />}
-            >
-              Continue to sign in
-            </Button>
-          </form>
-          <p className={styles.hint}>
-            You’ll enter your password on the secure sign-in page. Your account determines which
-            workspace opens.
-          </p>
-          <p className={styles.contact}>
-            Don&apos;t have an account yet?{' '}
-            <a href={account.contactPage} target="_blank" rel="noreferrer">
-              Contact Fiona Admissions
-            </a>
-          </p>
-        </div>
-      </section>
-    </div>
+        <Button
+          type="submit"
+          fullWidth
+          size="md"
+          className={styles.primary}
+          loading={busy}
+          disabled={!email.trim() || !password}
+          rightIcon={<IconArrowRight size={15} aria-hidden />}
+        >
+          Sign in
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 
 export const getServerSideProps = async (context: GetServerSidePropsContext) => {
   const session = await getSession(context.req, context.res);
   if (session?.user) {
-    return { redirect: { destination: await getHomeForPage(context), permanent: false } };
+    try {
+      return { redirect: { destination: await getHomeForPage(context), permanent: false } };
+    } catch (error) {
+      // The session ended (idle timeout, password change, block): show the sign-in form.
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+      if (!['ERR_EXPIRED_ACCESS_TOKEN', 'ERR_MISSING_SESSION'].includes(code)) throw error;
+    }
   }
   return { props: {} };
 };

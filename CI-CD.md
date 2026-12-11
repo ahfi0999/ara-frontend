@@ -13,13 +13,13 @@ Checks run on pushes and pull requests to all three branches. The promotion chec
 
 ## Deployment
 
-Backend: Render Dev and QA services follow their matching branches. Configure Auto-Deploy as "After CI Checks Pass". Render handles deployment after successful GitHub checks; a push does not promote code to the next environment.
+Backend: the backend repository deploys its own Dev and QA Lambdas after its checks pass; see its CI-CD.md.
 
-Frontend: the deployment job runs after frontend checks on Dev and QA pushes. Repository variable `VERCEL_CD_ENABLED=true` enables it. Each GitHub environment (`dev`, `qa`) needs variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and secret `VERCEL_TOKEN`. Each project uses its own saved Vercel environment variables. Vercel's `--prod` flag publishes the stable URL of that Dev/QA project; it does not deploy the real production environment.
+Frontend Dev and QA on AWS (https://learn-dev.arasolutions.in and https://learn-qa.arasolutions.in): after checks pass on a `dev` or `qa` push, the "Deploy website" job builds the tested commit with `scripts/package-lambda.sh` and `scripts/deploy-lambda.mjs` updates only the code of Lambda `fiona-frontend-dev` or `fiona-frontend-qa`. The site's settings and secrets stay on the Lambda. If the sign-in page, its scripts or the session route fail after the update, the previous code is restored. GitHub signs in to AWS through the `fiona-github-frontend-dev-deploy` and `fiona-github-frontend-qa-deploy` roles, which accept only this repository (matched by its fixed repository ID) on that branch.
 
-Main currently runs checks only. Production hosting and deployment must be configured before Main can release to users.
+Production (https://learn.arasolutions.in): a `main` push deploys Lambda `fiona-frontend-prod` the same way, through the `fiona-github-frontend-prod-deploy` role, which accepts only this repository on `main`. Main only receives promotions from `qa`, and a running production deploy is never cancelled by a newer push.
 
-Never commit .env files or cloud tokens. PR checks use placeholder authentication settings and require no deployment secrets. Keep environment databases, Auth0 connections, and storage prefixes separate.
+Never commit .env files or cloud tokens. PR checks use placeholder authentication settings and require no deployment secrets. Keep environment databases, sign-in secrets, and storage prefixes separate.
 
 ## Failures and rollback
 

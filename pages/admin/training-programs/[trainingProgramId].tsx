@@ -46,7 +46,7 @@ import { withPageAuthRequired } from '../../../lib/page-auth';
 import useRABC from '../../../hooks/useRABC';
 import EnrolledBy from '../../../components/EnrolledBy';
 import { checkAuthorizationForPage } from '../../../lib/auth-utils';
-import { Permission } from '../../../types/auth0';
+import { Permission } from '../../../types/access';
 import BulkEnrollment from '../../../components/BulkEnrollment';
 import AccessActivityHistory from '../../../components/AccessActivityHistory';
 import CourseCover from '../../../components/ui/CourseCover';

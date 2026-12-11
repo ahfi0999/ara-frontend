@@ -1,4 +1,4 @@
-# Fiona frontend
+# ARA Solutions LMS frontend
 
 Next.js 15 + React + TypeScript. This folder is an independent repository root.
 It contains the LMS and Lead Management UI, styles, browser-session handling and
@@ -21,15 +21,15 @@ The frontend is at http://localhost:3001. Set `FASTAPI_INTERNAL_URL` to the
 backend service URL reachable from the Next.js server, locally http://127.0.0.1:8000.
 The backend can be on another computer; these repositories do not need to be adjacent.
 Server-rendered page requests wait up to 60 seconds by default, including initial
-Auth0 directory reads. Set `FASTAPI_PAGE_TIMEOUT_MS` to a positive integer in
+account directory reads. Set `FASTAPI_PAGE_TIMEOUT_MS` to a positive integer in
 milliseconds to adjust this limit. Hosting request limits still apply.
 
-Configure the Auth0 Regular Web Application with callback
-`http://localhost:3001/api/auth/callback`, logout URL and web origin
-`http://localhost:3001`. Use your deployed HTTPS origin in production.
-Generate `AUTH0_SECRET` with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-`NEXT_PUBLIC_AUTH0_API_APP_IDENTIFIER` must equal the backend `AUTH0_AUDIENCE`.
-The issuer must also match. All four portals share this sign-in and use permissions.
+Sign-in is our own: the sign-in page posts to `pages/api/auth/[...auth].ts`, which calls
+the FastAPI sign-in API (`/api/auth/*`) and keeps the result in one encrypted, httpOnly
+cookie (`lib/auth/server.ts`). Set `AUTH_SESSION_SECRET` (at least 32 characters; generate
+one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) and
+`APP_BASE_URL`, the address people open the LMS at (use the HTTPS address in production;
+it also marks the cookie Secure). All four portals share this sign-in and use permissions.
 
 ## Responsibilities
 
@@ -40,10 +40,9 @@ The issuer must also match. All four portals share this sign-in and use permissi
 - FastAPI independently validates tokens and permissions and performs every business operation.
 - Browser provider OAuth callbacks bind state to the browser; FastAPI exchanges provider tokens.
 
-Keep the Auth0 web client secret and session secret server-side in this repository's
-local environment. They support login, not Auth0 administration. Database passwords,
-Auth0 Management credentials, email/AI/storage/provider credentials belong only to
-backend configuration. Never prefix secrets with `NEXT_PUBLIC_`.
+Keep the session secret server-side in this repository's local environment. Database
+passwords, the backend's token-signing secret, email/AI/storage/provider credentials
+belong only to backend configuration. Never prefix secrets with `NEXT_PUBLIC_`.
 AWS bucket/region here describe public image hosts; no AWS access keys are required.
 
 ## Checks and production
@@ -95,13 +94,14 @@ acceptance for every portal and live provider integrations still needs validatio
 
 Local configuration uses a single `.env` file. `.env.example` is an empty setup
 template and is not loaded at runtime. Avoid creating a second `.env.local` override.
-Development deployments are connected to Vercel.
-Verify the deployed commit matches `dev` before testing the hosted development site.
+Production runs on AWS Lambda at https://learn.arasolutions.in; Dev and QA at https://learn-dev.arasolutions.in and https://learn-qa.arasolutions.in
+(see CI-CD.md). Verify the deployed commit matches `dev` before testing the hosted development site.
 
 ## Management profiles and alerts
 
-Trainer phone/address fields are stored in Auth0 `user_metadata.phoneNumber` and
-`user_metadata.address`; editing these fields preserves unrelated metadata.
+Trainer phone/address fields are stored in the account's user metadata
+(`phoneNumber`, `address`) in our own sign-in database; editing these fields preserves
+unrelated metadata.
 The trainee directory uses profile cards with course progress, certificate records,
 and CRM attendance. Attendance requires a unique active CRM learner email match in
 the signed-in tenant; missing/ambiguous matches are never shown as zero attendance.

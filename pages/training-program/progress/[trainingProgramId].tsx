@@ -1,7 +1,7 @@
 import { watchTime } from '../../../lib/watch-time';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
-import { getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '../../../lib/auth/server';
 import { Button } from '@mantine/core';
 import { withPageAuthRequired } from '../../../lib/page-auth';
 import { hasPermission } from '../../../lib/auth-utils';

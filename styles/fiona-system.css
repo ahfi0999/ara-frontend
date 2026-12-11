@@ -6,20 +6,20 @@
  *   logo red only for "today" and "live".
  * Display face: Unbounded. Text face: Instrument Sans. */
 @font-face {
-  font-family: 'Fiona Sans';
+  font-family: 'ARA Sans';
   src: url('/fonts/instrument-sans.ttf') format('truetype');
   font-weight: 400 700;
   font-stretch: 75% 100%;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Fiona Display';
+  font-family: 'ARA Display';
   src: url('/fonts/unbounded.ttf') format('truetype');
   font-weight: 200 900;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Fiona Mono';
+  font-family: 'ARA Mono';
   src: url('/fonts/jetbrains-mono.ttf') format('truetype');
   font-weight: 100 800;
   font-display: swap;
@@ -38,9 +38,9 @@
   --ui-rgb-success: 11 122 75;
   --ui-rgb-warning: 138 83 0;
   --ui-rgb-danger: 176 0 28;
-  --ui-font: 'Fiona Sans', 'Instrument Sans', system-ui, sans-serif;
-  --ui-display: 'Fiona Display', 'Unbounded', 'Fiona Sans', system-ui, sans-serif;
-  --ui-mono: 'Fiona Mono', monospace;
+  --ui-font: 'ARA Sans', 'Instrument Sans', system-ui, sans-serif;
+  --ui-display: 'ARA Display', 'Unbounded', 'ARA Sans', system-ui, sans-serif;
+  --ui-mono: 'ARA Mono', monospace;
   --ui-text: rgb(var(--ui-rgb-text));
   --ui-text-2: #3d4257;
   --ui-muted: rgb(var(--ui-rgb-muted));

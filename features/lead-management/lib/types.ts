@@ -353,8 +353,8 @@ export interface AdminUser {
 }
 
 // ─── Advisors (Manage Advisors admin page) ────────────────────────────────
-// These are app_user rows with role 'admin' | 'advisor'. `auth0Sub` is null
-// until the person actually signs in via Auth0 for the first time.
+// These are app_user rows with role 'admin' | 'advisor'. `signInId` is null
+// until the person signs in to the LMS for the first time.
 
 export type AdvisorRole = "admin" | "advisor";
 
@@ -366,7 +366,7 @@ export interface Advisor {
   phone: string | null;
   role: AdvisorRole;
   active: boolean;
-  auth0Sub: string | null;
+  signInId: string | null;
   createdAt: string;
   leadCount: number;
 }
@@ -501,7 +501,7 @@ export interface ForecastSnapshot {
   tokensOut: number | null;
 }
 
-// ─── Fiona chat assistant ──────────────────────────────────────────────────
+// ─── ARA Assistant chat ──────────────────────────────────────────────────
 
 export type FionaCitationKind =
   | "lead" | "learner" | "case" | "program" | "cohort" | "user" | "agent";

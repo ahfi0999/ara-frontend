@@ -1,7 +1,7 @@
 import { Button, Pagination, Stack, Table } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import http from '../lib/http-client';
-import { UserInfo } from '../types/auth0';
+import { UserInfo } from '../types/access';
 import { useState } from 'react';
 import UnenrollButton from './UnenrollButton';
 import useDownloadFile from '../hooks/useDownloadFile';
