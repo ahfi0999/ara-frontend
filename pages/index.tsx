@@ -26,15 +26,24 @@ export default function LoginPage() {
       ? 'Your session ended. Sign in again to continue.'
       : '';
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Browsers can fill these boxes without telling the page until the person clicks,
+    // so read what is actually in the form, not only what was typed.
+    const form = new FormData(event.currentTarget);
+    const emailValue = String(form.get('email') || email).trim();
+    const passwordValue = String(form.get('password') || password);
+    if (!emailValue || !passwordValue) {
+      setError('Enter your email address and password.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, returnTo }),
+        body: JSON.stringify({ email: emailValue, password: passwordValue, returnTo }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -118,7 +127,6 @@ export default function LoginPage() {
           size="md"
           className={styles.primary}
           loading={busy}
-          disabled={!email.trim() || !password}
           rightIcon={<IconArrowRight size={15} aria-hidden />}
         >
           Sign in
