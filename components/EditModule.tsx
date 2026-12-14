@@ -113,6 +113,34 @@ function EditModule(props: EditTopicsProps) {
     keyName: 'key',
   });
 
+  // Ask before removing a topic: once the module is saved, a saved topic is deleted for good,
+  // together with trainees' progress on it. A new, still-empty row has nothing to lose.
+  const handleDeleteTopic = (index: number, saved: boolean) => {
+    const title = getValues(`topics.${index}.title`)?.trim();
+    if (!saved && !title) {
+      remove(index);
+      return;
+    }
+    modals.openConfirmModal({
+      title: 'Delete this topic?',
+      withCloseButton: false,
+      size: DIALOG_WIDTH,
+      classNames: confirmClassNames,
+      children: (
+        <Text size="sm" color="dimmed">
+          {title ? `"${title}"` : 'This topic'} will be removed from this module.
+          {saved
+            ? ' When you press Save it is deleted for good, along with trainees’ progress on it.'
+            : ''}
+        </Text>
+      ),
+      labels: { confirm: 'Delete topic', cancel: 'Cancel' },
+      confirmProps: { className: confirmDanger },
+      cancelProps: { variant: 'default' },
+      onConfirm: () => remove(index),
+    });
+  };
+
   const router = useRouter();
   const refreshData = () => {
     router.replace(router.asPath);
@@ -263,9 +291,7 @@ function EditModule(props: EditTopicsProps) {
                       {props.trainerMode && topic.id ? null : (
                       <Tooltip label={`Delete topic "${topic.title}"`}>
                         <ActionIcon
-                          onClick={() => {
-                            remove(index);
-                          }}
+                          onClick={() => handleDeleteTopic(index, Boolean(topic.id))}
                           color="red"
                           variant="subtle"
                           radius="xl"

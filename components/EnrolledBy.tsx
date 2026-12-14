@@ -95,6 +95,7 @@ function EnrolledBy(props: EnrolledByProps) {
                     <UnenrollButton
                       trainingProgramId={props.trainingProgramId}
                       userId={user.id}
+                      userName={user.name}
                       onUnenroll={handleUnenroll}
                     />
                   </td>
