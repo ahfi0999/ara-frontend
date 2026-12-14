@@ -156,18 +156,45 @@ export function apiOrigin(): string {
   return (process.env.FASTAPI_INTERNAL_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 }
 
-/** The visitor's address and browser, passed on so sign-in limits count per person, not per server. */
+/**
+ * The address AWS saw the request come from. On Lambda the web adapter puts the event's request
+ * context in this header on every request, replacing any copy the browser sent.
+ */
+function awsSourceIp(context: string): string {
+  if (!process.env.AWS_LAMBDA_FUNCTION_NAME || !context) return '';
+  try {
+    const parsed = JSON.parse(context);
+    return String(parsed?.http?.sourceIp || parsed?.identity?.sourceIp || '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The visitor's address and browser, passed on so sign-in limits count per person, not per server.
+ * The browser can put anything in X-Forwarded-For, and the function URL passes it on unchanged, so
+ * on Lambda the address comes from the request context. Elsewhere the last X-Forwarded-For entry
+ * (added by the nearest proxy). The shared key tells the API the address is ours.
+ */
 export function visitorHeaders(req: AnyRequest): Record<string, string> {
   const header = (name: string) =>
     typeof Request !== 'undefined' && req instanceof Request
       ? req.headers.get(name) || ''
       : String((req as IncomingMessage).headers?.[name] || '');
-  const forwarded = header('x-forwarded-for').split(',')[0].trim() || header('x-real-ip');
+  const forwarded =
+    header('x-forwarded-for')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .pop() || '';
   const socket = (req as IncomingMessage).socket?.remoteAddress || '';
-  return {
-    'X-Visitor-IP': (forwarded || socket).slice(0, 64),
+  const address = awsSourceIp(header('x-amzn-request-context')) || forwarded || socket;
+  const headers: Record<string, string> = {
+    'X-Visitor-IP': address.slice(0, 64),
     'X-Visitor-Agent': header('user-agent').slice(0, 300),
   };
+  if (process.env.VISITOR_FORWARD_KEY) headers['X-Visitor-Key'] = process.env.VISITOR_FORWARD_KEY;
+  return headers;
 }
 
 export async function authApi(path: string, body: unknown, headers: Record<string, string> = {}) {
