@@ -89,6 +89,9 @@ test('opens the selected batch and filters the list', () => {
   show();
   fireEvent.click(screen.getByRole('button', { name: 'Open batch' }));
   expect(mockRouter.push).toHaveBeenCalledWith('/admin/batches?batchId=1');
+  expect(screen.getByText('ARA-B1')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Search batches'), { target: { value: 'ara-b1' } });
+  expect(screen.getByRole('button', { name: 'Open batch' })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Search batches'), { target: { value: 'missing' } });
   expect(screen.queryByRole('button', { name: 'Open batch' })).not.toBeInTheDocument();
 });
@@ -96,6 +99,7 @@ test('adds trainees to the selected batch with per-address results', async () =>
   mockRouter.query = { batchId: '1' };
   show();
   await screen.findByRole('heading', { name: 'Python morning' });
+  expect(screen.getByText('Batch ID').nextElementSibling).toHaveTextContent('ARA-B1');
   fireEvent.click(screen.getByRole('tab', { name: 'Trainees' }));
   expect(await screen.findByText('Alex')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Add trainees' }));

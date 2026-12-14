@@ -79,6 +79,9 @@ export function buildAxis(batches: { startDate: string | null; endDate: string |
   return { months, place, frac };
 }
 
+/** The batch ID people see and say, e.g. ARA-B12. Zoom topics carry the same code. */
+export const batchCode = (id: number) => `ARA-B${id}`;
+
 type Batch = {
   id: number;
   name: string;
@@ -345,7 +348,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
   const filtered = data.batches.filter(
     (b) =>
       matchesTab(status, b.status) &&
-      `${b.name} ${b.courseTitle}`.toLowerCase().includes(search.toLowerCase())
+      `${batchCode(b.id)} ${b.name} ${b.courseTitle}`.toLowerCase().includes(search.trim().toLowerCase())
   );
   const visible = pageSlice(filtered, page, PAGE_SIZE);
   const roster = (detail?.trainees || []).filter((t) =>
@@ -378,7 +381,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
       eyebrow={batchId ? undefined : 'Delivery'}
       subtitle={
         batch
-          ? batch.courseTitle
+          ? `${batchCode(batch.id)} · ${batch.courseTitle}`
           : batchId
           ? undefined
           : 'Create a batch, add trainees, then manage delivery in one place.'
@@ -449,7 +452,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
             <div className={css.search}>
               <SearchField
                 aria-label="Search batches"
-                placeholder="Search batch or course"
+                placeholder="Search batch ID, name or course"
                 radius="xl"
                 size="md"
                 value={search}
@@ -498,7 +501,9 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                           >
                             {b.name}
                           </button>
-                          <span className={css.course}>{b.courseTitle}</span>
+                          <span className={css.course}>
+                            <span className={css.code}>{batchCode(b.id)}</span> · {b.courseTitle}
+                          </span>
                           <span className={css.textDates}>
                             <span className={css.textStatus}>{label}, </span>
                             {date(b.startDate)} – {date(b.endDate)}
@@ -576,6 +581,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                               label={
                                 <div>
                                   <strong>{b.name}</strong>
+                                  <div>{batchCode(b.id)}</div>
                                   <div>{b.trainer || 'Unassigned trainer'}</div>
                                   <div>
                                     {date(b.startDate)} – {date(b.endDate)}
@@ -588,7 +594,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                             >
                               <span
                                 tabIndex={0}
-                                aria-label={`${b.name}: ${label}, ${date(b.startDate)} – ${date(
+                                aria-label={`${b.name} (${batchCode(b.id)}): ${label}, ${date(b.startDate)} – ${date(
                                   b.endDate
                                 )}, ${b.trainer || 'Unassigned trainer'}, ${b.enrolled} of ${
                                   b.capacity
@@ -779,6 +785,10 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                     <h2 className={css.cardTitle}>Batch details</h2>
                     <div className={css.detailGrid}>
                       <div>
+                        <span className={css.label}>Batch ID</span>
+                        <strong className={css.code}>{batchCode(batch.id)}</strong>
+                      </div>
+                      <div>
                         <span className={css.label}>Course</span>
                         <Link
                           href={`/admin/training-programs/${batch.trainingProgramId}`}
@@ -950,7 +960,7 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
                   </div>
                   <p className={css.cardIntro}>
                     Schedule live classes to create this batch’s Zoom meeting with cloud recording
-                    on. Batch code <strong>[ARA-B{batch.id}]</strong> is added to the Zoom topic, so
+                    on. Batch code <strong>[{batchCode(batch.id)}]</strong> is added to the Zoom topic, so
                     every recording reaches this batch automatically. Times use your browser’s
                     timezone.
                   </p>
