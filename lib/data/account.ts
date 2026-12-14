@@ -5,11 +5,10 @@ export const brandLogoAlt = 'ARA Solutions';
 
 const accounts = [
   {
-    name: 'Fiona Solutions',
-    supportEmail: 'support@fionasolutions.com',
+    name: 'ARA Solutions',
+    supportEmail: 'info@arasolutions.in',
     maxPasswordResetLinksADay: 3,
-    contactPage: 'https://fionasolutions.com',
-    connectLoginPage: 'https://connect.fionasolutions.com/auth/auth0',
+    contactPage: 'https://www.arasolutions.in',
     logo: '/ara-logo-transparent.png',
     logoDimensions: {
       width: 120,
@@ -18,11 +17,10 @@ const accounts = [
     landingPageImage: '/ara-logo-transparent.png',
   },
   {
-    name: 'Fiona Solutions',
-    supportEmail: 'hello@fionasolutions.com',
+    name: 'ARA Solutions',
+    supportEmail: 'info@arasolutions.in',
     maxPasswordResetLinksADay: 3,
-    contactPage: 'https://fionasolutions.com',
-    connectLoginPage: 'https://connect.fionasolutions.com/auth/auth0',
+    contactPage: 'https://www.arasolutions.in',
     logo: '/ara-logo-transparent.png',
     logoDimensions: {
       width: 120,

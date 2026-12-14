@@ -1,7 +1,7 @@
 import type { GetServerSidePropsContext } from 'next';
 import { checkAuthorizationForPage } from './auth-utils';
 import { backendForPage } from './backend';
-import { normalizeRoleName } from './auth0/terminology';
+import { normalizeRoleName } from './access/terminology';
 
 /** Role-specific creation props; called only from getServerSideProps. */
 export async function getCreateUserProps(

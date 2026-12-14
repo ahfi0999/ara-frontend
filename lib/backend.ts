@@ -1,4 +1,4 @@
-import { getAccessToken } from '@auth0/nextjs-auth0';
+import { getAccessToken } from './auth/server';
 import type { GetServerSidePropsContext } from 'next';
 
 /** Server-only: access tokens never enter page props or browser storage. */

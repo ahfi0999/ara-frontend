@@ -24,7 +24,7 @@ export default function LeadManagementError({
         aria-labelledby="lead-management-error"
         className="w-full max-w-lg rounded-2xl border border-rule bg-white p-8 shadow-sm"
       >
-        <p className="mb-3 text-sm font-semibold text-blue-700">Fiona Solutions</p>
+        <p className="mb-3 text-sm font-semibold text-blue-700">ARA Solutions</p>
         <h1 id="lead-management-error" className="text-2xl font-semibold text-ink">
           Lead Management could not load
         </h1>

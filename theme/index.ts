@@ -14,12 +14,12 @@ const navy: [string, string, string, string, string, string, string, string, str
   '#010f42',
 ];
 
-const display = "var(--ui-display, 'Fiona Display'), sans-serif";
+const display = "var(--ui-display, 'ARA Display'), sans-serif";
 
 const theme: MantineThemeOverride = {
   colorScheme: 'light',
-  fontFamily: "var(--ui-font, 'Fiona Sans'), sans-serif",
-  fontFamilyMonospace: "var(--ui-mono, 'Fiona Mono'), monospace",
+  fontFamily: "var(--ui-font, 'ARA Sans'), sans-serif",
+  fontFamilyMonospace: "var(--ui-mono, 'ARA Mono'), monospace",
   fontSizes: { xs: '13px', sm: '15px', md: '16px', lg: '18px', xl: '20px' },
   headings: {
     fontFamily: display,

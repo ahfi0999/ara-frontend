@@ -1,4 +1,4 @@
-import { Permission, Role } from '../../types/auth0';
+import { Permission, Role } from '../../types/access';
 
 export const permissions = [
   'read:users',

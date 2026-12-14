@@ -6,7 +6,7 @@ import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { UserProvider } from '@auth0/nextjs-auth0/client';
+import { UserProvider } from '../lib/auth/client';
 import { ModalsProvider } from '@mantine/modals';
 import queryClient from '../lib/query-client';
 import theme from '../theme';

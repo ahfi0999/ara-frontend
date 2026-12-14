@@ -64,12 +64,12 @@ test('activity shows actor and time and loads older records with the server curs
       nextCursor: url.includes('before=30') ? null : 30,
     })
   );
-  mount(React.createElement(Activity, { userId: 'auth0|test' }));
+  mount(React.createElement(Activity, { userId: 'local|test' }));
   expect(await screen.findByText('Batch changed')).toBeInTheDocument();
   expect(screen.getByText(/By Admin One/)).toHaveTextContent('2026-10-21 09:30 UTC');
   fireEvent.click(screen.getByRole('button', { name: 'Load older activity' }));
   expect(await screen.findByText('Account created')).toBeInTheDocument();
-  expect(fetch.mock.calls.some(([url]) => url.includes('userId=auth0%7Ctest&before=30'))).toBe(
+  expect(fetch.mock.calls.some(([url]) => url.includes('userId=local%7Ctest&before=30'))).toBe(
     true
   );
 });

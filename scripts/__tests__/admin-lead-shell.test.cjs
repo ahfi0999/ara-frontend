@@ -5,7 +5,7 @@ const { useQueryClient } = require('@tanstack/react-query');
 const { confirmAction } = require('../../lib/confirm-action.tsx');
 jest.setTimeout(20000);
 
-jest.mock('@auth0/nextjs-auth0/client', () => ({
+jest.mock('../../lib/auth/client', () => ({
   UserProvider: ({ children }) => children,
   useUser: () => ({ user: { name: 'Test Admin' } }),
 }));

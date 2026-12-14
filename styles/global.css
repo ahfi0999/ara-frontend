@@ -2,8 +2,8 @@
  * so older pages that still use these names pick up the redesign. */
 
 :root {
-  --font-primary: 'Fiona Sans', 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: 'Fiona Display', 'Unbounded', sans-serif;
+  --font-primary: 'ARA Sans', 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'ARA Display', 'Unbounded', sans-serif;
 
   --primary-50: #eef1fb;
   --primary-100: #dfe4f6;

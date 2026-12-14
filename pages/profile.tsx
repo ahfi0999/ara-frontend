@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GetServerSidePropsContext } from 'next';
-import { getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '../lib/auth/server';
 import { withPageAuthRequired } from '../lib/page-auth';
 import { profilePicture } from '../lib/avatar';
 import { useMutation } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { notifications } from '@mantine/notifications';
 import { TextInput, Button, Avatar, Tabs } from '@mantine/core';
 import { IconUserCircle, IconLock, IconCheck, IconX } from '@tabler/icons-react';
 import FionaLayout from '../components/FionaLayout';
+import TwoStepSettings from '../components/account/TwoStepSettings';
 import http from '../lib/http-client';
 import useRABC from '../hooks/useRABC';
 import usePasswordResetMutation from '../hooks/usePasswordResetMutation';
@@ -22,7 +23,7 @@ import css from '../styles/profile.module.css';
  * ("Alex Morgan", a fake phone number, a fake bio and Student ID #LRN-10248)
  * and its Save button did nothing.
  *
- * It now loads the real Auth0 session and saves through PUT /api/update-profile,
+ * It now loads the real sign-in session and saves through PUT /api/update-profile,
  * which is the endpoint that actually persists a name, email and avatar. Fields
  * that have nowhere to be stored - phone, organization, bio, per-user
  * notification toggles - have been removed rather than shown as if they save.
@@ -189,6 +190,7 @@ export default function ProfilePage({ user, enrolledCount, traineeId }: Props) {
                 Send Password Reset Link
               </Button>
             </section>
+            <TwoStepSettings />
           </Tabs.Panel>
         </Tabs>
       </div>

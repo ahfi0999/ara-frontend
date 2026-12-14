@@ -70,6 +70,7 @@ type UserData = {
   emailVerified: boolean;
   createdAt: string;
   role: UserRole;
+  twoStep?: boolean;
 };
 
 type ListResponse = {
@@ -442,7 +443,7 @@ export default function UsersRolesPage() {
   const deleteUser = async (user: UserData) => {
     if (
       !(await confirmAction(
-        `Delete ${user.email} from Auth0 and the LMS? This cannot be undone.`,
+        `Delete ${user.email}? Their account and sign-in are removed from the LMS. This cannot be undone.`,
         'Delete User',
         'Delete User'
       ))
@@ -460,6 +461,27 @@ export default function UsersRolesPage() {
       notify({ type: 'error', message: error.response?.data?.message || 'Failed to delete user' });
     } finally {
       setDeletingUserId(null);
+    }
+  };
+
+  const resetTwoStep = async (user: UserData) => {
+    if (
+      !(await confirmAction(
+        `Reset 2-step login for ${user.email}? Use this when they lost their phone. They are signed out everywhere and set up an authenticator app again at their next sign-in (administrators must).`,
+        'Reset 2-step login',
+        'Reset 2-step login?'
+      ))
+    )
+      return;
+    try {
+      await http.post('/api/users/two-step-reset', { userId: user.id });
+      notify({ type: 'success', message: `2-step login was reset for ${user.email}.` });
+      await queryClient.invalidateQueries({ queryKey: ['users-with-roles'] });
+    } catch (error: any) {
+      notify({
+        type: 'error',
+        message: error.response?.data?.detail || error.response?.data?.message || 'Failed to reset 2-step login',
+      });
     }
   };
 
@@ -482,7 +504,7 @@ export default function UsersRolesPage() {
     <AdminLayout
       title="Users & Roles"
       eyebrow="Settings"
-      subtitle="Manage Auth0 roles and permissions for all platform users."
+      subtitle="Manage roles and permissions for all platform users."
       actionButton={
         <Button
           variant="default"
@@ -673,6 +695,9 @@ export default function UsersRolesPage() {
                         >
                           Change Role
                         </Menu.Item>
+                        {user.twoStep && (
+                          <Menu.Item onClick={() => resetTwoStep(user)}>Reset 2-step login</Menu.Item>
+                        )}
                         <Menu.Divider />
                         <Menu.Item
                           color="red"

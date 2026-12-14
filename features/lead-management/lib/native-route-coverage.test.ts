@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { isNativeLeadPath } from './native-backend';
 import { isProviderOAuthPath } from './provider-oauth';
 
-jest.mock('@auth0/nextjs-auth0', () => ({}));
+jest.mock('../../../lib/auth/server', () => ({}));
 jest.mock('next/server', () => ({}));
 
 test('every mapped CRM router endpoint reaches FastAPI or its browser OAuth bridge', () => {

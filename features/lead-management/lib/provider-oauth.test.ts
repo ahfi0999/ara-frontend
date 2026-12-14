@@ -1,9 +1,9 @@
 /** @jest-environment node */
 import { createHash } from 'node:crypto';
-import { getAccessToken } from '@auth0/nextjs-auth0';
+import { getAccessToken } from '../../../lib/auth/server';
 import { matchesOAuthState, isProviderOAuthPath, providerOAuthRequest } from './provider-oauth';
 
-jest.mock('@auth0/nextjs-auth0', () => ({ getAccessToken: jest.fn() }));
+jest.mock('../../../lib/auth/server', () => ({ getAccessToken: jest.fn() }));
 jest.mock('next/server', () => ({ NextResponse: class {
   headers = { set: jest.fn() };
   cookies = { getAll: () => [], set: jest.fn() };
@@ -11,6 +11,8 @@ jest.mock('next/server', () => ({ NextResponse: class {
   static json(body: unknown, init?: { status: number }) { return new this(body, init); }
   static redirect(url: URL, status: number) { return new this({ location: url.toString() }, { status }); }
 } }));
+// The requests below use this address; pin it so a developer's .env APP_BASE_URL cannot change the result.
+process.env.APP_BASE_URL = 'http://localhost:3001';
 const originalFetch = global.fetch;
 const cookie = (state: string) => createHash('sha256').update(state).digest('hex');
 const request = (suffix: string, value?: string) => ({ method: 'GET', url: 'http://localhost:3001/admin/lead-management/api/auth/slack/' + suffix, headers: { get: (key: string) => key === 'cookie' && value ? 'fiona_connect_slack=' + value : null } } as unknown as Request);

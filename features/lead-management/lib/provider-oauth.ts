@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { getAccessToken } from '@auth0/nextjs-auth0';
+import { getAccessToken } from '../../../lib/auth/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { betaOrigin } from './beta-session';
 
@@ -35,7 +35,7 @@ export async function providerOAuthRequest(request: Request, path: string): Prom
   const failure = (message: string, status: number) => {
     if (!callback) return finish(NextResponse.json({ error: message }, { status }));
     const escaped = message.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
-    return finish(new NextResponse(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Account connection | Fiona</title></head><body style="font:14px system-ui;color:#17324d;background:#f4faff;padding:8vh 8vw"><main style="max-width:520px;margin:auto;background:white;padding:32px;border:1px solid #d7eaf4;border-radius:16px"><h1 style="font-size:22px">Account connection unsuccessful</h1><p>${escaped}</p><a style="color:#008fc7" href="/admin/lead-management/settings">Return to Lead Management</a></main></body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    return finish(new NextResponse(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Account connection | ARA Solutions</title></head><body style="font:14px system-ui;color:#17324d;background:#f4faff;padding:8vh 8vw"><main style="max-width:520px;margin:auto;background:white;padding:32px;border:1px solid #d7eaf4;border-radius:16px"><h1 style="font-size:22px">Account connection unsuccessful</h1><p>${escaped}</p><a style="color:#008fc7" href="/admin/lead-management/settings">Return to Lead Management</a></main></body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
   };
   if (callback && !matchesOAuthState(state, cookie)) return failure('This connection expired or was started in another browser. Please start again.', 400);
   if (callback && url.searchParams.has('error')) return failure('Account access was declined. You can start again when ready.', 400);

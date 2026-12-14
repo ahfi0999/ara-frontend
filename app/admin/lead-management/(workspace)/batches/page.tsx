@@ -21,7 +21,7 @@ export default async function BatchesPage() {
   return (
     <>
       <Topbar
-        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Batches</b></>}
+        crumb={<>ARA CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Batches</b></>}
         status={`${batches.length} total`}
         centerSlot={
           // Search rides in the Topbar (it navigates to a record), but the list

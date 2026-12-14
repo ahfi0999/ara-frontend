@@ -1,12 +1,12 @@
 import 'server-only';
-import { getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '../../../lib/auth/server';
 import { getTokenPayload } from '../../../lib/auth-utils';
-import { hasAccess } from '../../../lib/auth0/access-policy';
+import { hasAccess } from '../../../lib/access/access-policy';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { betaOrigin, type BetaSession } from './beta-session';
 
-/** Read the encrypted Auth0 session in this request, without fetching our own API.
+/** Read the encrypted sign-in session in this request, without fetching our own API.
  * A cold dev compilation of /api/lead-management/session used to exceed the
  * loopback request's 10-second timeout even for correctly signed-in admins.
  */
@@ -15,8 +15,8 @@ export async function readBetaServerSession(): Promise<{
   status: number;
 }> {
   try {
-    // Auth0 v3's no-argument helper reads Next cookies synchronously. Pass an
-    // explicit request built from the awaited cookie store for Next 15.
+    // Server Components have no request object. Build one from the awaited
+    // cookie store (Next 15) so getSession can read the session cookie.
     const cookieStore = await cookies();
     const request = new NextRequest(betaOrigin(), {
       headers: { cookie: cookieStore.toString() },

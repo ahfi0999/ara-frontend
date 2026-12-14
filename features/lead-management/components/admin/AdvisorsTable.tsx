@@ -135,7 +135,7 @@ export function AdvisorsTable({ initial }: { initial: Advisor[] }) {
               <div className="text-[13px] text-ink2 capitalize">{a.role}</div>
               <div className="text-center text-[13px]">{a.leadCount > 0 ? a.leadCount : <span className="text-mute">—</span>}</div>
               <div className="text-[12px]">
-                {a.auth0Sub
+                {a.signInId
                   ? <span className="mono-cap rounded-full bg-[rgba(46,158,106,.10)] px-2 py-0.5 text-[9px] font-semibold text-state-ok">signed in</span>
                   : <span className="mono-cap rounded-full bg-warm2 px-2 py-0.5 text-[9px] font-semibold text-mute">invited</span>}
               </div>
@@ -247,7 +247,7 @@ function AdvisorFormDialog({
           <div>
             <h2 className="font-serif text-[26px] font-normal leading-tight tracking-[-.01em]">{title}</h2>
             <p className="mt-1 text-[13px] text-mute">
-              Advisors can be assigned leads immediately. They can sign in once they authenticate through Auth0 using the same email.
+              Advisors can be assigned leads immediately. They can sign in once they have an LMS account with the same email (Setup → Users & Roles).
             </p>
           </div>
           <button onClick={onClose} className="text-mute hover:text-ink" aria-label="Close">

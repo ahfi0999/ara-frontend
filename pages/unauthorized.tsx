@@ -1,5 +1,5 @@
 import { Button, Paper, Stack, Text, Title } from '@mantine/core';
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from '../lib/auth/client';
 
 function Unauthorized() {
   const { user } = useUser();

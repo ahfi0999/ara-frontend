@@ -1,14 +1,25 @@
-/* Admin shell, Timeline design: a top bar with a floating dock over a light
- * neutral page. The page scrolls under the bar; the bar stays put. */
+/* Portal shell, Timeline design: the dock stands up as a left sidebar; a slim
+ * glass bar over the page holds search and the account. The page scrolls under
+ * the bar; the bar and the sidebar stay put. */
 
 .shell {
   display: flex;
-  flex-direction: column;
   height: 100dvh;
   overflow: hidden;
   color: var(--ui-text);
   font-family: var(--ui-font);
   background: var(--ui-canvas);
+}
+
+/* Everything right of the sidebar: the bar, then the page. The bar and the page share one gutter. */
+.main {
+  --page-gutter: clamp(24px, 2.5vw, 48px);
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .topBar {
@@ -18,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 32px;
+  padding: 12px var(--page-gutter);
   background: rgb(255 255 255 / 86%);
   border-bottom: 1px solid var(--ui-border);
   margin-bottom: calc(-1 * var(--shell-header-height, 0px));
@@ -35,18 +46,23 @@
   }
 }
 
-.brand {
+.topBrand {
+  display: none;
   flex: 0 0 auto;
-  display: inline-flex;
   align-items: center;
 }
 
+/* Search leads on the left; notifications and the account sit on the right. */
 .topActions {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
+}
+.topActions > :first-child {
+  margin-right: auto;
 }
 
 .scroll {
@@ -92,9 +108,10 @@
 .content {
   position: relative;
   width: 100%;
-  max-width: 1440px;
+  /* Uses the room beside the sidebar on wide screens; only very wide ones get margins. */
+  max-width: 1920px;
   margin: 0 auto;
-  padding: 40px 32px 72px;
+  padding: 40px var(--page-gutter) 72px;
   animation: pageIn 420ms var(--ui-ease-out) backwards;
 }
 /* Pages hand over: the bar stays put while the page beneath it settles in. */
@@ -167,11 +184,6 @@
 .slidingDock[data-has-active] .bottomItemActive {
   background: transparent;
 }
-.slidingDock[data-has-active] .dockGroupActive {
-  background: transparent;
-  color: #ffffff;
-  box-shadow: none;
-}
 @supports (backdrop-filter: blur(12px)) {
   .topBar {
     backdrop-filter: blur(12px);
@@ -180,7 +192,11 @@
 @media (prefers-reduced-motion: reduce) {
   .slidingPill,
   .hoverPill,
-  .topBar {
+  .topBar,
+  .sidebar[data-ready],
+  .sideText,
+  .sideLabel,
+  .sideLabel::after {
     transition: none;
   }
   .scroll {
@@ -188,32 +204,9 @@
   }
 }
 
-/* ---------- The dock ---------- */
-.dock {
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 5px;
-  border-radius: 999px;
-  background: var(--ui-canvas);
-  border: 1px solid var(--ui-border);
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.dock::-webkit-scrollbar {
-  display: none;
-}
-
-.dockInline {
-  display: flex;
-  gap: 2px;
-}
-
+/* ---------- Dock items (sidebar and phone drawer share them) ---------- */
 .dockItem,
-.dockItemActive,
-.dockGroupActive {
+.dockItemActive {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -228,76 +221,32 @@
   transition: background-color var(--ui-dur-base) ease, color var(--ui-dur-base) ease,
     transform var(--ui-dur-fast) var(--ui-ease-spring);
 }
-.dockItem:hover,
-.dockItem[aria-expanded='true'] {
+.dockItem:hover {
   background: #ffffff;
   color: var(--ui-primary);
 }
 .dockItem:active,
-.dockItemActive:active,
-.dockGroupActive:active {
+.dockItemActive:active {
   transform: scale(0.96);
 }
 .dockItemActive {
   background: var(--ui-primary);
   color: #ffffff;
-  font-weight: 600;
 }
-/* A menu that holds the current page: outlined, so you can tell where you are. */
-.dockGroupActive {
-  color: var(--ui-primary);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1.5px var(--ui-primary);
+.dockItem:focus-visible,
+.dockItemActive:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
 }
 
-.chevron {
-  transition: transform 260ms var(--ui-ease-spring);
-}
-.chevron[data-open] {
-  transform: rotate(180deg);
-}
-
-.dockDivider {
-  width: 1px;
-  height: 20px;
-  margin: 0 6px;
-  background: rgb(17 19 34 / 12%);
-  flex-shrink: 0;
-}
-
-/* ---------- Dock menus ---------- */
-.dockPanel {
-  padding: 10px !important;
-  border: 1px solid rgb(255 255 255 / 85%) !important;
-}
-.dockPanelSection + .dockPanelSection {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgb(17 19 34 / 8%);
-}
 .dockPanelLabel {
   display: block;
   padding: 6px 12px 4px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--ui-muted);
-}
-.dockPanelGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-.dockPanelItem {
-  min-height: 56px !important;
-  padding: 10px 12px !important;
-  border-radius: 14px !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  color: var(--ui-text) !important;
-}
-.dockPanelItem[data-active] {
-  background: var(--ui-primary-soft) !important;
-  color: var(--ui-primary) !important;
 }
 .dockPanelIcon {
   width: 36px;
@@ -308,6 +257,152 @@
   justify-content: center;
   background: var(--ui-subtle);
   color: var(--ui-primary);
+}
+
+/* ---------- Sidebar: the dock, standing up ---------- */
+.sidebar {
+  --side-width: 256px;
+  position: relative;
+  z-index: 25;
+  flex: 0 0 var(--side-width);
+  width: var(--side-width);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 16px;
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-border);
+}
+.sidebar[data-ready] {
+  transition: flex-basis 300ms var(--ui-ease-out), width 300ms var(--ui-ease-out);
+}
+
+/* Same height as the bar beside it, so the logo and the bar's controls share a line. */
+.sideBrand {
+  flex: 0 0 auto;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+}
+.sideLogoMark {
+  display: none;
+  border-radius: 8px;
+}
+.sideLogoMark img {
+  display: block;
+  width: 44px;
+  height: auto;
+}
+.sideLogoMark:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+
+.sideDock {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 24px;
+  border: 1px solid var(--ui-border);
+  /* On short screens the list scrolls: a soft shade shows at whichever edge has more. */
+  background:
+    linear-gradient(var(--ui-canvas) 30%, rgb(var(--ui-rgb-canvas) / 0%)) center top / 100% 36px no-repeat local,
+    linear-gradient(rgb(var(--ui-rgb-canvas) / 0%), var(--ui-canvas) 70%) center bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(17 19 34 / 12%), transparent) center top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(17 19 34 / 12%), transparent) center bottom / 100% 12px no-repeat scroll,
+    var(--ui-canvas);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(1 26 110 / 16%) transparent;
+}
+
+.sideSection + .sideSection {
+  margin-top: 10px;
+}
+/* Heading over a group; in the icon rail it becomes a short rule. */
+.sideLabel {
+  position: relative;
+  display: block;
+  height: 26px;
+  padding: 0 14px;
+  line-height: 26px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--ui-muted);
+  transition: color 160ms ease;
+}
+.sideLabel::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  height: 1px;
+  background: rgb(17 19 34 / 12%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.sideList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sideItem {
+  width: 100%;
+  gap: 12px;
+  padding: 0 14px;
+  overflow: hidden;
+}
+.sideIcon {
+  flex: 0 0 auto;
+}
+.sideText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 180ms ease;
+}
+
+/* Icon rail: chosen with the bar's menu button on wide screens, automatic below 75em. */
+.sidebar[data-collapsed] {
+  --side-width: 86px;
+}
+.sidebar[data-collapsed] .sideLogoFull { display: none; }
+.sidebar[data-collapsed] .sideLogoMark { display: inline-flex; }
+.sidebar[data-collapsed] .sideText { opacity: 0; }
+.sidebar[data-collapsed] .sideLabel { color: transparent; }
+.sidebar[data-collapsed] .sideLabel::after { opacity: 1; }
+
+/* The box runs the full height of the column; the collapse button sits at its foot. */
+.sideFoot {
+  margin-top: auto;
+  padding-top: 10px;
+}
+.sideFoot::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 12px 8px;
+  background: rgb(17 19 34 / 10%);
+}
+.sideToggle {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  color: var(--ui-muted);
 }
 
 /* ---------- Phone bottom bar ---------- */
@@ -328,6 +423,11 @@
 .bottomItem,
 .bottomItemActive {
   flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   height: 48px;
   border-radius: 999px;
   display: flex;
@@ -381,28 +481,36 @@
   color: var(--ui-primary);
 }
 
-/* Narrow laptops and tablets: the dock gets the whole second row. */
+/* Narrow laptops and tablets: the sidebar is always the icon rail. */
 @media (max-width: 75em) {
   .topBar {
-    flex-wrap: wrap;
-    padding: 14px 24px;
-  }
-  .dock {
-    order: 3;
-    flex: 1 1 100%;
-    margin: 0;
-  }
-  .topActions {
-    margin-left: auto;
+    padding: 12px 24px;
   }
   .content {
     padding: 20px 24px 64px;
   }
+  .sidebar { --side-width: 86px; }
+  .sideLogoFull { display: none; }
+  .sideLogoMark { display: inline-flex; }
+  .sideText { opacity: 0; }
+  .sideLabel { color: transparent; }
+  .sideLabel::after { opacity: 1; }
+  .sideFoot { display: none; }
 }
 
+/* Phones: no sidebar; the logo returns to the bar and the pages sit in a bottom bar. */
 @media (max-width: 48em) {
+  .sidebar {
+    display: none;
+  }
   .topBar {
     padding: 12px 16px;
+  }
+  .topBrand {
+    display: inline-flex;
+  }
+  .topActions > :first-child {
+    margin-right: 0;
   }
   .content {
     padding: 16px 16px 112px;
@@ -426,77 +534,4 @@
 @media (max-width: 48em) {
   .portalSearch { padding: 0; width: 44px; height: 44px; justify-content: center; flex-shrink: 0; }
   .portalSearch span { display: none; }
-}
-
-/* Native disclosure avoids legacy Menu focus handling that reads element.ref. */
-.dockDisclosure {
-  position: fixed;
-  z-index: 300;
-  margin: 0;
-  overflow-y: auto;
-  border-radius: 22px;
-  background: var(--ui-surface, #fff);
-  box-shadow: var(--ui-shadow-overlay);
-}
-/* Desktop dropdown, as in the design: one column, plain navy icons, soft navy hover. */
-.dockDisclosure {
-  min-width: 230px;
-  padding: 10px !important;
-  border: 1px solid var(--ui-border) !important;
-  border-radius: 18px;
-  box-shadow: 0 2px 4px rgb(17 19 34 / 5%), 0 18px 40px rgb(1 26 110 / 12%);
-}
-.dockDisclosure .dockPanelGrid {
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-.dockDisclosure .dockPanelLabel {
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dockDisclosure .dockPanelSection + .dockPanelSection {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-.dockDisclosure .dockPanelItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 0 !important;
-  padding: 9px 12px !important;
-  border-radius: 10px !important;
-  font-size: 15px !important;
-  font-weight: 500 !important;
-  color: var(--ui-text-2) !important;
-  text-decoration: none;
-  transition: background-color 0.15s, color 0.15s, padding-left 0.2s;
-}
-.dockDisclosure .dockPanelItem:hover {
-  padding-left: 16px !important;
-  background: var(--ui-primary-soft);
-  color: var(--ui-primary) !important;
-}
-.dockDisclosure .dockPanelItem[data-active] {
-  color: var(--ui-primary) !important;
-  font-weight: 600 !important;
-}
-.dockDisclosure .dockPanelIcon {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
-}
-.dockDisclosure .dockPanelItem:focus-visible {
-  outline: 2px solid var(--ui-primary);
-  outline-offset: -2px;
-}
-button.dockItem,
-button.dockGroupActive {
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
 }

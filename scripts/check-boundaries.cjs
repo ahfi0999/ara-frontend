@@ -4,8 +4,8 @@ const path = require('node:path');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 const failures = [];
-const forbidden = /^(?:auth0$|jsonwebtoken$|jwks-rsa$|@prisma\/|prisma$|drizzle-|pg$|postgres$|psycopg|@langchain\/|@anthropic-ai\/|openai$|@aws-sdk\/|nodemailer$|imapflow$|resend$|twilio$)/;
-const backendEnv = /\b(?:DATABASE_URL|LMS_DATABASE_URL|LEAD_MANAGEMENT_APP_DATABASE_URL|AUTH0_M2M_CLIENT_SECRET|AUTH0_MANAGEMENT_CLIENT_SECRET|AWS_SECRET_ACCESS_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY|SLACK_CLIENT_SECRET|GOOGLE_CLIENT_SECRET|TWILIO_AUTH_TOKEN|BLOB_READ_WRITE_TOKEN)\b/;
+const forbidden = /^(?:jsonwebtoken$|jwks-rsa$|@prisma\/|prisma$|drizzle-|pg$|postgres$|psycopg|@langchain\/|@anthropic-ai\/|openai$|@aws-sdk\/|nodemailer$|imapflow$|resend$|twilio$)/;
+const backendEnv = /\b(?:DATABASE_URL|LMS_DATABASE_URL|LEAD_MANAGEMENT_APP_DATABASE_URL|AUTH_JWT_SECRET|AUTH_TWO_STEP_KEY|AWS_SECRET_ACCESS_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY|SLACK_CLIENT_SECRET|GOOGLE_CLIENT_SECRET|TWILIO_AUTH_TOKEN|BLOB_READ_WRITE_TOKEN)\b/;
 let count = 0;
 function visit(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {

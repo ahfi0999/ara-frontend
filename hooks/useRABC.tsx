@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import http from '../lib/http-client';
-import { IRABCData, Permission } from '../types/auth0';
+import { IRABCData, Permission } from '../types/access';
 import { useCallback } from 'react';
 
 function useRABC() {

@@ -1,0 +1,120 @@
+/** @jest-environment node */
+import {
+  getAccessToken,
+  getSession,
+  safeReturnTo,
+  seal,
+  unseal,
+  withApiAuthRequired,
+  withPageAuthRequired,
+  type Session,
+} from './server';
+
+process.env.AUTH_SESSION_SECRET = 'test-secret-test-secret-test-secret-123';
+
+const user = { sub: 'local|1', email: 'learner@example.com', name: 'Learner', picture: null, email_verified: true };
+const now = () => Math.floor(Date.now() / 1000);
+const session = (changes: Partial<Session> = {}): Session => ({
+  user, accessToken: 'access-1', accessTokenExpiresAt: now() + 600, sessionToken: 'session-token-session-token', ...changes,
+});
+
+function nodeReq(value?: Session) {
+  return { headers: { cookie: value ? `other=1; fs_session=${encodeURIComponent(seal(value))}` : 'other=1' } } as any;
+}
+function nodeRes() {
+  const headers: Record<string, any> = {};
+  return {
+    headers,
+    headersSent: false,
+    getHeader: (name: string) => headers[name.toLowerCase()],
+    setHeader: (name: string, value: any) => { headers[name.toLowerCase()] = value; },
+  } as any;
+}
+const cookieOf = (res: any) => ([] as string[]).concat(res.headers['set-cookie'] || []).find(c => c.startsWith('fs_session='));
+
+afterEach(() => jest.restoreAllMocks());
+
+test('the session cookie round-trips and cannot be read or changed by the browser', () => {
+  const value = seal(session());
+  expect(value).not.toContain('learner@example.com');
+  expect(unseal(value)?.user.sub).toBe('local|1');
+  const tampered = value.slice(0, -4) + (value.endsWith('AAAA') ? 'BBBB' : 'AAAA');
+  expect(unseal(tampered)).toBeNull();
+  expect(unseal('not-a-cookie')).toBeNull();
+});
+
+test('getSession reads the cookie; no cookie means signed out', async () => {
+  expect((await getSession(nodeReq(session())))?.user.email).toBe('learner@example.com');
+  expect(await getSession(nodeReq())).toBeNull();
+});
+
+test('a fresh access token is used as is', async () => {
+  const fetchMock = (global.fetch = jest.fn());
+  expect(await getAccessToken(nodeReq(session()), nodeRes())).toEqual({ accessToken: 'access-1' });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test('an expiring access token is renewed and the cookie rewritten', async () => {
+  const fetchMock = (global.fetch = jest.fn()).mockResolvedValue({
+    ok: true, status: 200, json: async () => ({ accessToken: 'access-2', expiresIn: 900, user: { ...user, name: 'Renamed' } }),
+  } as any);
+  const req = nodeReq(session({ accessTokenExpiresAt: now() + 10 }));
+  const res = nodeRes();
+  expect(await getAccessToken(req, res)).toEqual({ accessToken: 'access-2' });
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/auth\/refresh$/),
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ sessionToken: 'session-token-session-token' }) }));
+  const cookie = cookieOf(res)!;
+  expect(cookie).toMatch(/HttpOnly/);
+  expect(cookie).toMatch(/SameSite=Lax/);
+  const saved = unseal(decodeURIComponent(cookie.split(';')[0].slice('fs_session='.length)));
+  expect(saved?.accessToken).toBe('access-2');
+  expect(saved?.user.name).toBe('Renamed');
+  // Later helpers in the same request see the renewed session without another call.
+  expect(await getAccessToken(req, res)).toEqual({ accessToken: 'access-2' });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('an ended session clears the cookie and reports ERR_EXPIRED_ACCESS_TOKEN', async () => {
+  (global.fetch = jest.fn()).mockResolvedValue({ ok: false, status: 401, json: async () => ({}) } as any);
+  const req = nodeReq(session({ accessTokenExpiresAt: now() - 5 }));
+  const res = nodeRes();
+  await expect(getAccessToken(req, res)).rejects.toMatchObject({ code: 'ERR_EXPIRED_ACCESS_TOKEN' });
+  expect(cookieOf(res)).toMatch(/Max-Age=0/);
+  expect(await getSession(req)).toBeNull();
+});
+
+test('no session at all reports ERR_MISSING_SESSION', async () => {
+  await expect(getAccessToken(nodeReq(), nodeRes())).rejects.toMatchObject({ code: 'ERR_MISSING_SESSION' });
+});
+
+test('return addresses stay on this site', () => {
+  expect(safeReturnTo('/my-training?tab=2')).toBe('/my-training?tab=2');
+  expect(safeReturnTo('https://evil.example')).toBeNull();
+  expect(safeReturnTo('//evil.example')).toBeNull();
+  expect(safeReturnTo('/\\evil.example')).toBeNull();
+  expect(safeReturnTo(undefined)).toBeNull();
+});
+
+test('protected pages send signed-out visitors to sign in and come back', async () => {
+  const page = withPageAuthRequired({ getServerSideProps: async () => ({ props: { secret: 1 } }) });
+  expect(await page({ req: nodeReq(), res: nodeRes(), resolvedUrl: '/my-training' } as any)).toEqual({
+    redirect: { destination: '/?returnTo=%2Fmy-training', permanent: false },
+  });
+});
+
+test('protected pages receive their props plus the signed-in user', async () => {
+  const page = withPageAuthRequired({ getServerSideProps: async () => ({ props: { secret: 1 } }) });
+  expect(await page({ req: nodeReq(session()), res: nodeRes(), resolvedUrl: '/' } as any)).toEqual({
+    props: { secret: 1, user },
+  });
+});
+
+test('API routes answer 401 without a session', async () => {
+  const handler = jest.fn();
+  const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() };
+  await withApiAuthRequired(handler)(nodeReq(), res);
+  expect(res.status).toHaveBeenCalledWith(401);
+  expect(handler).not.toHaveBeenCalled();
+  await withApiAuthRequired(handler)(nodeReq(session()), res);
+  expect(handler).toHaveBeenCalled();
+});

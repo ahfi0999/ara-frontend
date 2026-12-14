@@ -32,7 +32,7 @@ function citationHref(c: FionaCitation): string | null {
     case "agent":   return `/agents/${c.ref}`;
     case "program": return `/admin/programs`;
     case "cohort":  return `/admin/cohorts`;
-    case "user":    return null;  // user management moved to Auth0; no in-app page
+    case "user":    return null;  // users are managed in the LMS admin (Users & roles), outside this workspace
     default:        return null;
   }
 }

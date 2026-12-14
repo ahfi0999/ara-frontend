@@ -1,9 +1,9 @@
-import { getAccessToken, getSession } from '@auth0/nextjs-auth0';
+import { getAccessToken, getSession } from './auth/server';
 import logger from './logger';
 import { GetServerSidePropsContext, NextApiRequest, NextApiResponse } from 'next';
-import { Permission } from '../types/auth0';
-import { normalizePermissions } from './auth0/terminology';
-import { getPortalHome, hasAccess } from './auth0/access-policy';
+import { Permission } from '../types/access';
+import { normalizePermissions } from './access/terminology';
+import { getPortalHome, hasAccess } from './access/access-policy';
 
 export class PageAccessDenied extends Error {
   constructor() { super('Insufficient permissions'); this.name = 'PageAccessDenied'; }
@@ -70,17 +70,14 @@ export const checkAuthorizationForPage = async (
   );
 
   if (!userHasRequiredPermissions) {
-    // Roles may have changed since sign-in. Refresh once, never infer or grant access.
-    const session = await getSession(context.req, context.res);
-    if (session?.refreshToken) {
-      try {
-        const fresh = await getAccessToken(context.req, context.res, { refresh: true });
-        if (fresh.accessToken) {
-          payload = getTokenPayload(fresh.accessToken);
-          userHasRequiredPermissions = requiredPermissions.every(permission => hasAccess(payload.permissions || [], permission));
-        }
-      } catch { /* An expired refresh session still cannot access this page. */ }
-    }
+    // Roles may have changed since sign-in. Renew once, never infer or grant access.
+    try {
+      const fresh = await getAccessToken(context.req, context.res, { refresh: true });
+      if (fresh.accessToken) {
+        payload = getTokenPayload(fresh.accessToken);
+        userHasRequiredPermissions = requiredPermissions.every(permission => hasAccess(payload.permissions || [], permission));
+      }
+    } catch { /* An ended session still cannot access this page. */ }
     if (!userHasRequiredPermissions) throw new PageAccessDenied();
   }
 

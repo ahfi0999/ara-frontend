@@ -4,6 +4,7 @@ import { Box } from '@mantine/core';
 import { useRouter } from 'next/router';
 import PageHeader from '../components/ui/PageHeader';
 import AdminTopBar from '../components/AdminTopBar';
+import AdminSideNav from '../components/AdminSideNav';
 import AdminNavigationLoading from '../components/admin/AdminNavigationLoading';
 import useRABC from '../hooks/useRABC';
 import { notify } from '../lib/notify';
@@ -46,28 +47,31 @@ function AdminLayout(props: AdminLayoutProps) {
       <a href="#admin-content" className="ui-skip-link">
         Skip to content
       </a>
-      <AdminTopBar />
+      <AdminSideNav />
+      <div className={styles.main}>
+        <AdminTopBar />
 
-      <div id="admin-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
-        <AdminNavigationLoading>
-        {props.noPadding ? (
-          <div className={styles.flush}>{props.children}</div>
-        ) : (
-          <div className={styles.content} key={router.asPath.split('?')[0]}>
-            {(props.title || props.actionButton || props.back) && (
-              <PageHeader
-                title={props.title}
-                subtitle={props.subtitle}
-                actions={props.actionButton}
-                breadcrumbs={props.breadcrumbs}
-                eyebrow={props.eyebrow}
-                back={props.back}
-              />
-            )}
-            {props.children}
-          </div>
-        )}
-        </AdminNavigationLoading>
+        <div id="admin-content" data-shell-scroll tabIndex={-1} className={styles.scroll}>
+          <AdminNavigationLoading>
+          {props.noPadding ? (
+            <div className={styles.flush}>{props.children}</div>
+          ) : (
+            <div className={styles.content} key={router.asPath.split('?')[0]}>
+              {(props.title || props.actionButton || props.back) && (
+                <PageHeader
+                  title={props.title}
+                  subtitle={props.subtitle}
+                  actions={props.actionButton}
+                  breadcrumbs={props.breadcrumbs}
+                  eyebrow={props.eyebrow}
+                  back={props.back}
+                />
+              )}
+              {props.children}
+            </div>
+          )}
+          </AdminNavigationLoading>
+        </div>
       </div>
     </Box>
   );

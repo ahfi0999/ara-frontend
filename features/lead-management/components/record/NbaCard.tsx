@@ -60,7 +60,7 @@ export function NbaCard({
           <Icon name={icon} size={15} strokeWidth={1.9} className="text-white" />
         </span>
         <span className="mono-cap text-[10px] font-semibold tracking-[.14em] text-white/60">
-          Next best action · Fiona Assistant
+          Next best action · ARA Assistant
         </span>
         {confidence !== null && (
           <span className="mono-cap ml-auto font-mono text-[10px] tracking-[.08em] text-[#B7F35A]">

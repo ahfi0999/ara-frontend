@@ -33,7 +33,7 @@ export default async function AgentHome() {
   return (
     <>
       <Topbar
-        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Agent Home</b></>}
+        crumb={<>ARA CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Agent Home</b></>}
         status={`${liveAgentCount} agent${liveAgentCount === 1 ? "" : "s"} live`}
       />
 
@@ -56,7 +56,7 @@ export default async function AgentHome() {
           </Link>
         </p>
 
-        {/* COMMAND BOX + QUICK CHIPS — interactive Fiona chat assistant */}
+        {/* COMMAND BOX + QUICK CHIPS — interactive ARA Assistant chat */}
         {canRunAgents && <FionaCommandBox />}
 
         {/* ACTIVE AGENTS */}

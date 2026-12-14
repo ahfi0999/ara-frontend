@@ -29,7 +29,7 @@ export default async function AdminAdvisorsPage() {
             <h1 className="font-serif text-[40px] font-normal leading-none tracking-[-.01em]">Manage Advisors</h1>
             <p className="mt-2 max-w-[720px] text-[13.5px] text-mute">
               Add, edit, or deactivate the people who get assigned leads. Adding an advisor here lets them be picked
-              immediately; they can sign in once they authenticate through Auth0 with the same email.
+              immediately; they can sign in once they have an LMS account with the same email (Setup → Users & Roles).
             </p>
           </div>
         </div>

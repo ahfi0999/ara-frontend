@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { backendApi } from './backend-api';
 
-jest.mock('@auth0/nextjs-auth0', () => ({
+jest.mock('./auth/server', () => ({
   withApiAuthRequired: (handler: unknown) => handler,
   getAccessToken: async () => ({ accessToken: 'fixture-token' }),
 }));

@@ -1,7 +1,7 @@
 import { getHomeForPage } from '../lib/auth-utils';
 import Link from 'next/link';
 import { GetServerSidePropsContext } from 'next';
-import { getSession } from '@auth0/nextjs-auth0';
+import { getSession } from '../lib/auth/server';
 import { withPageAuthRequired } from '../lib/page-auth';
 import { Button, Tabs } from '@mantine/core';
 import { IconAward, IconBook, IconFlag, IconPlayerPlayFilled } from '@tabler/icons-react';

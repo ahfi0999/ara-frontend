@@ -42,7 +42,7 @@ export default async function PipelinePage() {
   return (
     <>
       <Topbar
-        crumb={<>Fiona CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Pipeline</b></>}
+        crumb={<>ARA CRM <span className="text-hint">/</span> <b className="font-semibold text-ink">Pipeline</b></>}
         status="Agents sorting"
       />
 

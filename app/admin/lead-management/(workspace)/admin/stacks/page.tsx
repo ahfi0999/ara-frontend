@@ -26,7 +26,7 @@ export default async function AdminStacksPage() {
       <div className="px-9 pb-[60px] pt-7">
         <div className="mb-[22px] flex items-end justify-between gap-6">
           <div>
-            <h1 className="font-serif text-[40px] font-normal leading-none tracking-[-.01em]">Fiona Stacks</h1>
+            <h1 className="font-serif text-[40px] font-normal leading-none tracking-[-.01em]">Stacks</h1>
             <p className="mt-2 max-w-[640px] text-[13.5px] text-mute">
               Stacks are the top-level bucket every program lives under. Every program must be assigned to exactly one stack.
             </p>

@@ -20,7 +20,7 @@ export default async function CaseDetailPage({
       <Topbar
         crumb={
           <>
-            Fiona CRM <span className="text-hint">/</span>{" "}
+            ARA CRM <span className="text-hint">/</span>{" "}
             <Link href="/cases" className="hover:text-brand-violet">Cases</Link>{" "}
             <span className="text-hint">/</span>{" "}
             <b className="font-semibold text-ink">{data.case.number}</b>
