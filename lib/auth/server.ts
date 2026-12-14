@@ -156,18 +156,29 @@ export function apiOrigin(): string {
   return (process.env.FASTAPI_INTERNAL_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 }
 
-/** The visitor's address and browser, passed on so sign-in limits count per person, not per server. */
+/**
+ * The visitor's address and browser, passed on so sign-in limits count per person, not per server.
+ * AWS adds the address a request came from to the end of X-Forwarded-For; anything before it was
+ * sent by the browser and could be made up. The shared key tells the API the address is ours.
+ */
 export function visitorHeaders(req: AnyRequest): Record<string, string> {
   const header = (name: string) =>
     typeof Request !== 'undefined' && req instanceof Request
       ? req.headers.get(name) || ''
       : String((req as IncomingMessage).headers?.[name] || '');
-  const forwarded = header('x-forwarded-for').split(',')[0].trim() || header('x-real-ip');
+  const forwarded =
+    header('x-forwarded-for')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .pop() || '';
   const socket = (req as IncomingMessage).socket?.remoteAddress || '';
-  return {
+  const headers: Record<string, string> = {
     'X-Visitor-IP': (forwarded || socket).slice(0, 64),
     'X-Visitor-Agent': header('user-agent').slice(0, 300),
   };
+  if (process.env.VISITOR_FORWARD_KEY) headers['X-Visitor-Key'] = process.env.VISITOR_FORWARD_KEY;
+  return headers;
 }
 
 export async function authApi(path: string, body: unknown, headers: Record<string, string> = {}) {
