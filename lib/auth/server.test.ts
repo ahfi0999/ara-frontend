@@ -137,3 +137,23 @@ test('sign-in limits get the address AWS saw, not one the browser made up', () =
     visitorHeaders({ headers: {}, socket: { remoteAddress: '127.0.0.1' } } as any)['X-Visitor-IP']
   ).toBe('127.0.0.1');
 });
+
+test('on Lambda the address comes from the request context, which the browser cannot set', () => {
+  const sent = (context: unknown) =>
+    visitorHeaders({
+      headers: {
+        'x-forwarded-for': '203.0.113.77',
+        'x-amzn-request-context': JSON.stringify(context),
+      },
+    } as any)['X-Visitor-IP'];
+  // Off Lambda nothing replaces the header, so it is not trusted.
+  expect(sent({ http: { sourceIp: '198.51.100.8' } })).toBe('203.0.113.77');
+  process.env.AWS_LAMBDA_FUNCTION_NAME = 'fiona-frontend-test';
+  try {
+    expect(sent({ http: { sourceIp: '198.51.100.8' } })).toBe('198.51.100.8');
+    expect(sent({ identity: { sourceIp: '198.51.100.9' } })).toBe('198.51.100.9');
+    expect(sent({})).toBe('203.0.113.77');
+  } finally {
+    delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+  }
+});
