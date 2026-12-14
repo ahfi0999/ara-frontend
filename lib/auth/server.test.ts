@@ -5,6 +5,7 @@ import {
   safeReturnTo,
   seal,
   unseal,
+  visitorHeaders,
   withApiAuthRequired,
   withPageAuthRequired,
   type Session,
@@ -117,4 +118,22 @@ test('API routes answer 401 without a session', async () => {
   expect(handler).not.toHaveBeenCalled();
   await withApiAuthRequired(handler)(nodeReq(session()), res);
   expect(handler).toHaveBeenCalled();
+});
+
+test('sign-in limits get the address AWS saw, not one the browser made up', () => {
+  const req = {
+    headers: { 'x-forwarded-for': '203.0.113.77, 198.51.100.7', 'user-agent': 'Browser' },
+    socket: { remoteAddress: '127.0.0.1' },
+  } as any;
+  delete process.env.VISITOR_FORWARD_KEY;
+  expect(visitorHeaders(req)).toEqual({
+    'X-Visitor-IP': '198.51.100.7',
+    'X-Visitor-Agent': 'Browser',
+  });
+  process.env.VISITOR_FORWARD_KEY = 'shared-key';
+  expect(visitorHeaders(req)['X-Visitor-Key']).toBe('shared-key');
+  delete process.env.VISITOR_FORWARD_KEY;
+  expect(
+    visitorHeaders({ headers: {}, socket: { remoteAddress: '127.0.0.1' } } as any)['X-Visitor-IP']
+  ).toBe('127.0.0.1');
 });
