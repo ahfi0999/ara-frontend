@@ -133,36 +133,6 @@ export const attachmentSchema = z.object({
   type: z.enum(['resourceFile', 'projectFile', 'trainingTaskFile', 'topicFile']),
 });
 
-const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
-
-/** Fields accepted by the admin-only CRM create and update endpoints. */
-export const crmStatusSchema = z.enum(['LEAD', 'ENROLLED', 'ACTIVE', 'COMPLETED', 'DROPPED']);
-
-export const crmSchema = z
-  .object({
-    firstName: z.string().trim().min(1).max(100),
-    lastName: z.string().trim().min(1).max(100),
-    phoneNumber: z.string().trim().min(5).max(30),
-    email: emailSchema,
-    totalFee: z.coerce.number().nonnegative(),
-    paid: z.coerce.number().nonnegative(),
-    dueDate: z.preprocess(emptyToUndefined, z.coerce.date().optional()),
-    trainingProgramId: idSchema,
-    assignedTrainer: z.string().trim().min(1).max(200),
-    status: crmStatusSchema.default('ENROLLED'),
-    followUpDate: z.preprocess(emptyToUndefined, z.coerce.date().optional()),
-    notes: z.string().trim().max(5000).optional(),
-  })
-  .superRefine(({ totalFee, paid }, ctx) => {
-    if (paid > totalFee) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['paid'],
-        message: 'Paid cannot exceed total fee',
-      });
-    }
-  });
-
 export const updateModuleSchema = z.object({
   title: z.string().nonempty({ message: 'Title is required' }),
   topics: z

@@ -52,7 +52,7 @@
   align-items: center;
 }
 
-/* Search leads on the left; notifications and the account sit on the right. */
+/* Search on the left; notifications and the account sit on the right. */
 .topActions {
   flex: 1 1 auto;
   display: flex;

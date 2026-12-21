@@ -1,4 +1,4 @@
-type Purpose = 'attachment' | 'program-create' | 'program-edit' | 'profile' | 'blob' | 'crm-proof';
+type Purpose = 'attachment' | 'program-create' | 'program-edit' | 'profile' | 'blob';
 
 export function uploadTarget(url: string, method: string): { field: string; purpose: Purpose } | null {
   if (url === '/api/attachments' && method === 'post') return { field: 'attachment', purpose: 'attachment' };
@@ -6,7 +6,6 @@ export function uploadTarget(url: string, method: string): { field: string; purp
   if (url === '/api/training-programs' && method === 'post') return { field: 'picture', purpose: 'program-create' };
   if (/^\/api\/training-programs\/\d+$/.test(url) && method === 'put') return { field: 'picture', purpose: 'program-edit' };
   if (url === '/api/update-profile' && method === 'put') return { field: 'picture', purpose: 'profile' };
-  if (/^\/api\/crm(?:\/\d+)?$/.test(url) && ['post', 'put'].includes(method)) return { field: 'proofOfPayment', purpose: 'crm-proof' };
   return null;
 }
 

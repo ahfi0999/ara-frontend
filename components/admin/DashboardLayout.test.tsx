@@ -10,14 +10,6 @@ jest.mock('../../layouts/admin-layout', () => ({
 jest.mock('../../lib/page-auth', () => ({ withPageAuthRequired: jest.fn() }));
 jest.mock('../../lib/auth-utils', () => ({ checkAuthorizationForPage: jest.fn() }));
 jest.mock('../../lib/backend', () => ({ backendForPage: jest.fn() }));
-jest.mock('./CrmDashboard', () => ({
-  __esModule: true,
-  default: () => <section aria-label="CRM dashboard">CRM dashboard</section>,
-}));
-jest.mock('./DashboardAlerts', () => ({
-  __esModule: true,
-  default: () => <section aria-label="Needs attention">Needs attention</section>,
-}));
 
 const overview: DashboardOverview = {
   asOf: '2026-10-21T10:00:00Z',
@@ -31,14 +23,12 @@ const overview: DashboardOverview = {
 
 afterEach(cleanup);
 
-test('keeps a compact heading without the hero, attention panel or CRM (CRM has its own page)', () => {
+test('keeps a compact heading without the hero', () => {
   render(<AdminPage overview={overview} />);
   expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   expect(screen.getByText('October 2026 / UTC')).toBeInTheDocument();
   expect(screen.queryByText('LEARNING INTELLIGENCE')).not.toBeInTheDocument();
   expect(screen.queryByText(/Learning overview/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'CRM dashboard' })).not.toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Platform overview' })).toBeInTheDocument();
 });
 

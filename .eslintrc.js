@@ -4,7 +4,6 @@ module.exports = {
     'mantine',
     'plugin:@next/next/recommended',
     'plugin:jest/recommended',
-    'plugin:storybook/recommended',
     'plugin:@tanstack/eslint-plugin-query/recommended',
   ],
   plugins: ['react-hooks', 'testing-library', 'jest', '@tanstack/query'],

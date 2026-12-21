@@ -67,9 +67,8 @@ const ALL_DESTINATIONS = [
   ['Dashboard', '/admin'],
   ['Batches', '/admin/batches'],
   ['Courses', '/admin/training-programs'],
+  ['Attendance', '/admin/attendance'],
   ['Reports', '/admin/analytics'],
-  ['Leads', '/admin/lead-management/leads'],
-  ['CRM', '/admin/crm'],
   ['Trainers', '/admin/trainers'],
   ['Trainee', '/admin/trainee-directory'],
   ['Email Center', '/admin/email-center'],
@@ -98,7 +97,7 @@ test('sidebar shows the main pages first, in order, with the current page marked
   const main = screen.getByRole('navigation', { name: 'Main' });
   const links = within(main).getAllByRole('link');
   expect(links.map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])).toEqual(
-    ALL_DESTINATIONS.slice(0, 4)
+    ALL_DESTINATIONS.slice(0, 5)
   );
   expect(links[0]).toHaveAttribute('aria-current', 'page');
   expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
@@ -150,7 +149,6 @@ test('phone navigation opens a named drawer with every destination in order', as
 });
 
 test.each([
-  ['/admin/lead-management/records/123', 'Leads'],
   ['/admin/trainers/create', 'Trainers'],
   ['/admin/trainees/create-user', 'Trainee'],
   ['/admin/trainees/manage-user', 'Trainee'],
