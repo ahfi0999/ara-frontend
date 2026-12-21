@@ -22,6 +22,7 @@ import {
   IconShield,
   IconShieldCheck,
   IconUser,
+  IconUserPlus,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
@@ -380,6 +381,162 @@ function UpdateUserModal({
   );
 }
 
+// ─── Add User Modal ───────────────────────────────────────────────────────────
+
+const ROLE_ORDER = ['admin', 'reporter', 'trainer', 'trainee'];
+const ROLE_HINTS: Record<string, string> = {
+  admin: 'Full access. Sets up 2-step login with an authenticator app at first sign-in.',
+  reporter: 'Can only view reports and analytics.',
+  trainer: 'Sees the batches and trainees assigned to them.',
+};
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMPTY_NEW_USER = { roleId: '', name: '', email: '', password: '' };
+
+const titleCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+const roleRank = (name: string) => {
+  const rank = ROLE_ORDER.indexOf(name.toLowerCase());
+  return rank === -1 ? ROLE_ORDER.length : rank;
+};
+
+function AddUserModal({
+  roles,
+  opened,
+  onClose,
+  onSaved,
+}: {
+  roles: { id: string; name: string }[];
+  opened: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState(EMPTY_NEW_USER);
+  const roleName = roles.find((role) => role.id === form.roleId)?.name.toLowerCase() ?? '';
+  const isTrainee = roleName === 'trainee';
+  const ready =
+    Boolean(form.roleId) &&
+    !isTrainee &&
+    Boolean(form.name.trim()) &&
+    EMAIL.test(form.email.trim()) &&
+    form.password.length >= 8;
+
+  const set = (field: keyof typeof EMPTY_NEW_USER, value: string) =>
+    setForm((current) => ({ ...current, [field]: value }));
+  const close = () => {
+    setForm(EMPTY_NEW_USER);
+    onClose();
+  };
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      http.post('/api/users/create', {
+        roleId: form.roleId,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      }),
+    onSuccess: () => {
+      const created = `${titleCase(roleName)} account created for ${form.email.trim()}.`;
+      notify({
+        type: 'success',
+        message: `${created} Share the temporary password with them securely.`,
+      });
+      onSaved();
+      close();
+    },
+    onError: (error: any) =>
+      notify({
+        type: 'error',
+        message:
+          error.response?.data?.message ||
+          error.response?.data?.detail ||
+          error.response?.data?.error ||
+          'Failed to create user',
+      }),
+  });
+
+  const roleOptions = [...roles]
+    .sort((a, b) => roleRank(a.name) - roleRank(b.name))
+    .map((role) => ({ value: role.id, label: titleCase(role.name) }));
+
+  return (
+    <Modal
+      opened={opened}
+      onClose={close}
+      title="Add user"
+      centered
+      size={DIALOG_WIDTH}
+      classNames={dialogClassNames}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) mutation.mutate();
+        }}
+      >
+        <Stack spacing={16}>
+          <Select
+            label="Role"
+            required
+            placeholder="Choose a role"
+            data={roleOptions}
+            value={form.roleId || null}
+            onChange={(value) => set('roleId', value || '')}
+            description={ROLE_HINTS[roleName]}
+            rightSection={<IconChevronDown size={16} aria-hidden />}
+            styles={{ rightSection: { pointerEvents: 'none', color: 'var(--ui-muted)' } }}
+          />
+          {isTrainee ? (
+            <Text size="sm" color="dimmed">
+              Trainees need their full profile (contact details, education and course), so they are
+              added on the trainee form.
+            </Text>
+          ) : (
+            <>
+              <TextInput
+                label="Full name"
+                required
+                autoComplete="off"
+                value={form.name}
+                onChange={(event) => set('name', event.currentTarget.value)}
+              />
+              <TextInput
+                label="Email"
+                type="email"
+                required
+                autoComplete="off"
+                value={form.email}
+                onChange={(event) => set('email', event.currentTarget.value)}
+              />
+              <PasswordInput
+                label="Temporary password"
+                required
+                autoComplete="new-password"
+                description="At least 8 characters. They can change it with “Forgot password” on the sign-in page."
+                value={form.password}
+                onChange={(event) => set('password', event.currentTarget.value)}
+              />
+            </>
+          )}
+          <Group position="right" spacing={10} mt={8}>
+            <Button variant="default" onClick={close}>
+              Cancel
+            </Button>
+            {isTrainee ? (
+              <Button component={Link} href="/admin/trainees/create-user">
+                Open trainee form
+              </Button>
+            ) : (
+              <Button type="submit" loading={mutation.isPending} disabled={!ready}>
+                Create user
+              </Button>
+            )}
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function UsersRolesPage() {
@@ -395,6 +552,7 @@ export default function UsersRolesPage() {
   const [editUser, setEditUser] = useState<UserData | null>(null);
   const [editModalOpen, setEditModal] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [addModalOpen, setAddModal] = useState(false);
 
   // Fetch users with roles
   const usersQuery = useQuery({
@@ -506,14 +664,19 @@ export default function UsersRolesPage() {
       eyebrow="Settings"
       subtitle="Manage roles and permissions for all platform users."
       actionButton={
-        <Button
-          variant="default"
-          leftIcon={<IconRefresh size={16} />}
-          loading={usersQuery.isFetching}
-          onClick={refresh}
-        >
-          Refresh
-        </Button>
+        <Group spacing={10} noWrap>
+          <Button
+            variant="default"
+            leftIcon={<IconRefresh size={16} />}
+            loading={usersQuery.isFetching}
+            onClick={refresh}
+          >
+            Refresh
+          </Button>
+          <Button leftIcon={<IconUserPlus size={16} />} onClick={() => setAddModal(true)}>
+            Add user
+          </Button>
+        </Group>
       }
     >
       {/* Role Cards */}
@@ -749,6 +912,12 @@ export default function UsersRolesPage() {
         roles={allRoles}
         opened={editModalOpen}
         onClose={() => setEditModal(false)}
+        onSaved={refresh}
+      />
+      <AddUserModal
+        roles={allRoles}
+        opened={addModalOpen}
+        onClose={() => setAddModal(false)}
         onSaved={refresh}
       />
     </AdminLayout>
