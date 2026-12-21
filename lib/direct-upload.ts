@@ -9,6 +9,11 @@ export function uploadTarget(url: string, method: string): { field: string; purp
   return null;
 }
 
+// Shaped like an API error so forms that show `error.response.data.message` show this reason too.
+function uploadError(message: string, status = 502) {
+  return Object.assign(new Error(message), { response: { status, data: { message } } });
+}
+
 export async function prepareDirectUpload(url: string, method: string, data: FormData): Promise<FormData> {
   const target = uploadTarget(url, method);
   if (!target) return data;
@@ -26,13 +31,14 @@ export async function prepareDirectUpload(url: string, method: string, data: For
     body: JSON.stringify({ purpose: target.purpose, filename: file.name, size: file.size,
       contentType: file.type || 'application/octet-stream' }),
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Could not authorize file upload');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw uploadError(result.message || 'Could not authorize file upload', response.status);
   const upload = new FormData();
   for (const [key, value] of Object.entries(result.upload.fields as Record<string, string>)) upload.append(key, value);
   upload.append('file', file);
-  const stored = await fetch(result.upload.url, { method: 'POST', body: upload, credentials: 'omit' });
-  if (!stored.ok) throw new Error('File upload failed. Please try again.');
+  // A blocked or dropped storage request rejects instead of returning a response.
+  const stored = await fetch(result.upload.url, { method: 'POST', body: upload, credentials: 'omit' }).catch(() => null);
+  if (!stored?.ok) throw uploadError(`${file.name} could not be uploaded. Please try again.`);
   const next = new FormData();
   data.forEach((value, key) => { if (key !== target.field) next.append(key, value); });
   next.set(`${target.field}Ticket`, result.ticket);

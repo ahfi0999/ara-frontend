@@ -47,8 +47,28 @@ describe('direct S3 uploads', () => {
       .mockResolvedValueOnce({ ok: false });
     const data = new FormData();
     data.append('attachment', new File(['file'], 'notes.pdf'));
-    await expect(prepareDirectUpload('/api/attachments', 'post', data)).rejects.toThrow('File upload failed');
+    await expect(prepareDirectUpload('/api/attachments', 'post', data)).rejects.toThrow('notes.pdf could not be uploaded');
     expect(data.has('attachmentTicket')).toBe(false);
+  });
+
+  it('gives forms a readable reason when the browser blocks the storage upload', async () => {
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ upload: { url: 'https://bucket.example', fields: {} }, ticket: 'ticket' }) })
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const data = new FormData();
+    data.append('picture', new File(['image'], 'course.png', { type: 'image/png' }));
+    await expect(prepareDirectUpload('/api/training-programs', 'post', data)).rejects.toMatchObject({
+      response: { data: { message: 'course.png could not be uploaded. Please try again.' } },
+    });
+  });
+
+  it('passes the size limit message to the form', async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 413, json: async () => ({ message: 'File must be 10 MB or smaller' }) });
+    const data = new FormData();
+    data.append('picture', new File(['image'], 'course.png', { type: 'image/png' }));
+    await expect(prepareDirectUpload('/api/training-programs', 'post', data)).rejects.toMatchObject({
+      response: { status: 413, data: { message: 'File must be 10 MB or smaller' } },
+    });
   });
 
   it('leaves CSV imports on their existing small-file validation path', async () => {
