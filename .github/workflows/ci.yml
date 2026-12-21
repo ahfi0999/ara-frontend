@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [dev, qa, main]
+    branches: [dev, main]
   pull_request:
-    branches: [dev, qa, main]
+    branches: [dev, main]
   workflow_dispatch:
     inputs:
       deployment_ref:
@@ -33,10 +33,9 @@ jobs:
           SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
           REPO: ${{ github.repository }}
         run: |
-          if [[ "$EVENT" == pull_request && "$BASE" == qa ]]; then
-            [[ "$HEAD" == dev && "$SOURCE" == "$REPO" ]] || { echo 'Promote dev to qa using a pull request.'; exit 1; }
-          elif [[ "$EVENT" == pull_request && "$BASE" == main ]]; then
-            [[ "$HEAD" == qa && "$SOURCE" == "$REPO" ]] || { echo 'Promote qa to main using a pull request.'; exit 1; }
+          # Production (main) is released only from dev, through a pull request.
+          if [[ "$EVENT" == pull_request && "$BASE" == main ]]; then
+            [[ "$HEAD" == dev && "$SOURCE" == "$REPO" ]] || { echo 'Promote dev to main using a pull request.'; exit 1; }
           fi
   test:
     name: Frontend checks
@@ -73,7 +72,7 @@ jobs:
   deploy-lambda:
     name: Deploy ${{ github.ref_name == 'main' && 'prod' || github.ref_name }} website
     needs: [promotion, test]
-    if: (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/qa' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
+    if: (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -85,7 +84,7 @@ jobs:
       AWS_S3_BUCKET: fionasolutions-lms-storage
       AWS_REGION: ap-south-1
       LAMBDA_FUNCTION: fiona-frontend-${{ github.ref_name == 'main' && 'prod' || github.ref_name }}
-      LAMBDA_URL: ${{ github.ref_name == 'main' && 'https://blimed2ca7apn2yiq6tbpkskfq0kfhtm.lambda-url.ap-south-1.on.aws' || github.ref_name == 'qa' && 'https://ya65fdnwseh5aki7rl3gm3n5640vcyuj.lambda-url.ap-south-1.on.aws' || 'https://azvuixyfowqklbyhcnkjrqlk5e0gnxdd.lambda-url.ap-south-1.on.aws' }}
+      LAMBDA_URL: ${{ github.ref_name == 'main' && 'https://blimed2ca7apn2yiq6tbpkskfq0kfhtm.lambda-url.ap-south-1.on.aws' || 'https://azvuixyfowqklbyhcnkjrqlk5e0gnxdd.lambda-url.ap-south-1.on.aws' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

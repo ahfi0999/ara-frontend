@@ -94,7 +94,7 @@ acceptance for every portal and live provider integrations still needs validatio
 
 Local configuration uses a single `.env` file. `.env.example` is an empty setup
 template and is not loaded at runtime. Avoid creating a second `.env.local` override.
-Production runs on AWS Lambda at https://learn.arasolutions.in; Dev and QA at https://learn-dev.arasolutions.in and https://learn-qa.arasolutions.in
+Production runs on AWS Lambda at https://learn.arasolutions.in; Dev at https://learn-dev.arasolutions.in
 (see CI-CD.md). Verify the deployed commit matches `dev` before testing the hosted development site.
 
 ## Management profiles and alerts
@@ -130,7 +130,7 @@ Legacy CRM source is retained for now; its messaging and automation UI is not ex
 The frontend calls `/api/leads`; FastAPI owns persistence and conversion through
 `/api/lms/leads`. Apply the backend `20261021_lead_conversion.sql` migration to the
 matching environment before releasing this UI. Local Dev has this migration;
-QA/production require their own migration before rollout.
+Production requires its own migration before rollout.
 
 Run component checks with `node node_modules/jest/bin/jest.js --config
 scripts/jest-leads.config.cjs --runInBand`. Source totals include converted leads;
