@@ -34,8 +34,6 @@ yarn-error.log*
 
 *.tsbuildinfo
 
-# storybook
-storybook-static
 
 # Independently built CRM module
 modules/
