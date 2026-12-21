@@ -16,7 +16,7 @@ export function moduleName(url: string) {
   const names: Record<string, string> = {
     batches: 'batches', 'training-batches': 'batches', 'training-programs': 'courses',
     analytics: 'reports', trainers: 'trainers', trainees: 'trainees',
-    'trainee-directory': 'trainees', crm: 'fee management', 'lead-management': 'leads',
+    'trainee-directory': 'trainees',
     'email-center': 'email center', 'email-logs': 'email logs', templates: 'templates',
     slack: 'Slack', zoom: 'Zoom accounts', 'users-roles': 'users and roles', settings: 'settings',
   };

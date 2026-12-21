@@ -18,8 +18,6 @@ const MENU_PAGES = new Set([
   '/admin/batches',
   '/admin/training-programs',
   '/admin/analytics',
-  '/admin/lead-management/leads',
-  '/admin/crm',
   '/admin/trainers',
   '/admin/trainee-directory',
   '/admin/email-center',

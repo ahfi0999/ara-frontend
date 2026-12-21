@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Group, Text } from '@mantine/core';
+import http from '../../lib/http-client';
 import { ErrorState, LoadingState } from '../ui/Patterns';
 import styles from './People.module.css';
 
@@ -11,17 +12,12 @@ export default function TraineeAttendance({ email }: { email: string }) {
   }>({
     queryKey: ['trainee-attendance', email],
     queryFn: async ({ signal }) => {
-      const response = await fetch(
-        `/admin/lead-management/api/lms-attendance?${new URLSearchParams({ email })}`,
-        { signal, cache: 'no-store' }
-      );
-      if (!response.ok)
-        throw new Error(
-          response.status === 409
-            ? 'Multiple CRM learners match this email. Resolve the duplicate identity to view attendance.'
-            : 'CRM attendance is unavailable or your account does not have access.'
-        );
-      return response.json();
+      try {
+        const { data } = await http.post('/api/batches/attendance/trainee', { email }, { signal });
+        return data;
+      } catch {
+        throw new Error('Attendance could not load right now.');
+      }
     },
     retry: false,
   });
@@ -31,7 +27,7 @@ export default function TraineeAttendance({ email }: { email: string }) {
   if (!query.data?.matched)
     return (
       <Text size="sm" color="dimmed">
-        No matching CRM learner found for this email.
+        No LMS account matches this email.
       </Text>
     );
   return (
@@ -49,8 +45,8 @@ export default function TraineeAttendance({ email }: { email: string }) {
         ))}
       </Group>
       <Text size="xs" color="dimmed" mt="xs">
-        CRM delivered sessions matched by email. Percentage includes present and late; excludes
-        excused and unmarked sessions.
+        Classes marked by trainers in the LMS. Percentage counts present and late; excused and
+        unmarked classes are left out.
       </Text>
     </>
   );

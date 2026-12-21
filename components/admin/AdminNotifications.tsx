@@ -9,7 +9,6 @@ import styles from './Notifications.module.css';
 
 type Item = { label: string; detail: string; href: string };
 type GroupData = { title: string; count: number; items: Item[] };
-type FollowUps = { count: number; items: { title: string; dueAt: string; leadNumber: string }[] };
 async function read<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal, cache: 'no-store' });
   if (!response.ok) throw new Error('Notifications unavailable');
@@ -52,43 +51,9 @@ export default function AdminNotifications() {
     retry: false,
     queryFn: ({ signal }) => read<{ groups: GroupData[] }>('/api/admin/dashboard-alerts', signal),
   });
-  const crm = useQuery({
-    queryKey: ['crm-follow-up-alerts'],
-    staleTime: 30000,
-    refetchInterval: 60000,
-    retry: false,
-    queryFn: ({ signal }) => read<FollowUps>('/admin/lead-management/api/dashboard-alerts', signal),
-  });
-  const groups: GroupData[] = [
-    ...(lms.data?.groups || []),
-    ...(crm.data
-      ? [
-          {
-            title: 'Overdue lead follow-ups',
-            count: crm.data.count,
-            items: crm.data.items.map((item) => ({
-              label: item.title,
-              detail: item.dueAt
-                ? `Due ${item.dueAt.slice(0, 16).replace('T', ' ')} UTC`
-                : 'Follow-up due',
-              href: `/admin/lead-management/records/${encodeURIComponent(item.leadNumber)}`,
-            })),
-          },
-        ]
-      : []),
-  ];
+  const groups = lms.data?.groups || [];
   const total = groups.reduce((sum, group) => sum + group.count, 0);
-  // Panel sections: every LMS group, plus lead follow-ups (or a note when they cannot load).
-  const sections: (GroupData & { unavailable?: boolean })[] = [
-    ...groups,
-    ...(crm.isError ? [{ title: 'Overdue lead follow-ups', count: 0, items: [], unavailable: true }] : []),
-  ];
-  const loading = lms.isLoading || crm.isLoading;
-  const failed = lms.isError || crm.isError;
-  const refresh = () => {
-    void lms.refetch();
-    void crm.refetch();
-  };
+  const refresh = () => void lms.refetch();
   return (
     <>
       <ActionIcon
@@ -142,7 +107,7 @@ export default function AdminNotifications() {
               radius="xl"
               className={styles.roundButton}
               onClick={refresh}
-              loading={lms.isFetching || crm.isFetching}
+              loading={lms.isFetching}
             >
               <RefreshCw size={15} />
             </ActionIcon>
@@ -156,7 +121,7 @@ export default function AdminNotifications() {
             </ActionIcon>
           </div>
         </div>
-        {loading && (
+        {lms.isLoading && (
           <p role="status" className={styles.status}>
             Loading notifications…
           </p>
@@ -171,26 +136,17 @@ export default function AdminNotifications() {
           </div>
         )}
         {/* Every group keeps its place, so the panel reads the same with or without items. */}
-        {!loading &&
-          sections.map((group) => (
+        {!lms.isLoading &&
+          groups.map((group) => (
             <section key={group.title} aria-label={group.title}>
               <div className={styles.groupHead}>
                 {group.title}
-                <span className={styles.groupCount}>{group.unavailable ? '–' : group.count}</span>
+                <span className={styles.groupCount}>{group.count}</span>
               </div>
-              {group.unavailable ? (
-                <p role="alert" className={styles.groupNote}>
-                  Could not load right now.{' '}
-                  <button type="button" onClick={refresh}>
-                    Retry
-                  </button>
+              {group.count === 0 && (
+                <p className={styles.groupNote}>
+                  <Check size={14} aria-hidden /> Nothing right now
                 </p>
-              ) : (
-                group.count === 0 && (
-                  <p className={styles.groupNote}>
-                    <Check size={14} aria-hidden /> Nothing right now
-                  </p>
-                )
               )}
               {group.items.map((item, index) => (
                 <Link

@@ -17,21 +17,6 @@ module.exports = withBundleAnalyzer({
   devIndicators: false,
   // Keep multi-portal development compilations below the restart threshold.
   experimental: { webpackMemoryOptimizations: true },
-  webpack(config, { isServer, webpack }) {
-    config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-      /^@crm\/lib\/session-headers$/,
-      (resource) => {
-        resource.request = require('node:path').join(__dirname, 'features/lead-management/lib',
-          isServer && resource.contextInfo.issuerLayer === 'rsc'
-            ? 'session-headers.server.ts' : 'session-headers.ts');
-      },
-    ));
-    config.resolve.extensionAlias = { ...config.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js'] };
-    return config;
-  },
-  async redirects() {
-    return [{ source: '/admin/lead-management/workspace/:path*', destination: '/admin/lead-management/:path*', permanent: false }];
-  },
   eslint: {
     ignoreDuringBuilds: true,
   },

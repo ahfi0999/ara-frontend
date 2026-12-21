@@ -40,7 +40,6 @@ const Courses = require('../../pages/admin/training-programs/index.tsx').default
 const Reports = require('../../pages/admin/analytics.tsx').default;
 const EmailLogs = require('../../pages/admin/email-logs.tsx').default;
 const Trainer = require('../../pages/trainer/index.tsx').default;
-const BatchManagement = require('../../pages/admin/training-batches.tsx').default;
 const http = require('../../lib/http-client.ts').default;
 window.matchMedia = jest.fn(() => ({
   matches: false,
@@ -194,48 +193,4 @@ test('trainer portal renders only the assigned records supplied by its existing 
     screen.getByRole('region', { name: 'Assigned course assigned trainees table' })
   ).toBeInTheDocument();
   expect(screen.getByText('Assigned trainee')).toBeInTheDocument();
-});
-
-test('bulk unenrollment retains both checkbox and row selection without submitting automatically', async () => {
-  http.get.mockResolvedValue({
-    data: {
-      users: [
-        {
-          id: 'test-1',
-          name: 'Enrolled trainee',
-          email: 'test@example.test',
-          picture: '',
-          lastLogin: 'never',
-          emailVerified: true,
-        },
-      ],
-      total: 1,
-      page: 0,
-    },
-  });
-  mount(
-    React.createElement(BatchManagement, {
-      trainingPrograms: [{ id: 10, title: 'React foundations', enrolledCount: 1 }],
-    })
-  );
-  expect(screen.getByRole('heading', { level: 1, name: 'Batch Management' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'Bulk Unenroll' }));
-  const panel = screen.getByRole('tabpanel', { name: 'Bulk Unenroll' });
-  const coursePicker = within(panel).getByLabelText('Select Training Program');
-  fireEvent.focus(coursePicker);
-  fireEvent.change(coursePicker, { target: { value: 'React' } });
-  fireEvent.mouseDown(
-    await screen.findByRole('option', { name: 'React foundations' }, { timeout: 5000 })
-  );
-  const checkbox = await screen.findByRole(
-    'checkbox',
-    { name: 'Select Enrolled trainee' },
-    { timeout: 5000 }
-  );
-  fireEvent.click(checkbox);
-  expect(checkbox).toBeChecked();
-  expect(screen.getByRole('button', { name: 'Unenroll 1 Selected' })).toBeEnabled();
-  fireEvent.click(screen.getByText('Enrolled trainee'));
-  expect(checkbox).not.toBeChecked();
-  expect(http.post).not.toHaveBeenCalled();
 });

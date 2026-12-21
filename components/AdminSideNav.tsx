@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Drawer, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import {
-  IconFilter,
   IconInbox,
   IconBook2,
   IconBrandSlack,
@@ -17,7 +16,6 @@ import {
   IconTemplate,
   IconShieldCheck,
   IconUser,
-  IconUserSquare,
   IconUsers,
   IconVideo,
 } from '@tabler/icons-react';
@@ -57,13 +55,6 @@ export const adminSections: NavSection[] = [
   {
     label: 'Management',
     items: [
-      {
-        label: 'Leads',
-        icon: IconFilter,
-        href: '/admin/lead-management/leads',
-        activePaths: ['/admin/lead-management'],
-      },
-      { label: 'CRM', icon: IconUserSquare, href: '/admin/crm' },
       { label: 'Trainers', icon: IconUsers, href: '/admin/trainers' },
       {
         label: 'Trainee',

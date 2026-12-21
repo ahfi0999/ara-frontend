@@ -20,7 +20,7 @@ export function backendApi(path: string | ((req: NextApiRequest) => string), met
     const { accessToken } = await getAccessToken(req, res);
     if (!accessToken) return res.status(401).json({ message: 'Authentication required' });
     const target = typeof path === 'function' ? path(req) : path;
-    if ((!target.startsWith('/api/lms/') && !target.startsWith('/api/lead-management/')) || target.includes('://')) throw new Error('Invalid backend path');
+    if (!target.startsWith('/api/lms/') || target.includes('://')) throw new Error('Invalid backend path');
     try {
       const hasBody = !['GET', 'HEAD', 'DELETE'].includes(req.method);
       const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` };

@@ -10,7 +10,7 @@ import styles from '../../styles/admin-shell.module.css';
 
 /*
  * The portal sidebar: the top bar's floating dock, standing up. Same pills,
- * same sliding active pill and hover pill, same type. Admin, CRM, trainee and
+ * same sliding active pill and hover pill, same type. The admin, trainee and
  * trainer shells all use it; each passes its own sections.
  */
 

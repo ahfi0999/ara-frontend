@@ -29,54 +29,9 @@ global.ResizeObserver = class {
   disconnect() {}
 };
 afterEach(cleanup);
-jest.mock('@crm/lib/cn', () => ({ cn: (...values) => values.filter(Boolean).join(' ') }), {
-  virtual: true,
-});
-const { ConfirmDialog } = require('../../features/lead-management/components/ui/ConfirmDialog.tsx');
-HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute('open', '');
-};
-HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute('open');
-};
 function mount(children) {
   return render(React.createElement(MantineProvider, {}, children));
 }
-
-test('CRM confirmation is named, focuses cancel and restores focus when closed', async () => {
-  const onCancel = jest.fn();
-  const trigger = document.createElement('button');
-  document.body.appendChild(trigger);
-  trigger.focus();
-  const props = {
-    title: 'Delete lead?',
-    body: 'History is retained.',
-    onCancel,
-    onConfirm: jest.fn(),
-  };
-  const view = render(React.createElement(ConfirmDialog, { ...props, open: true }));
-  expect(screen.getByRole('dialog', { name: 'Delete lead?' })).toHaveAttribute('aria-describedby');
-  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-  fireEvent(screen.getByRole('dialog'), new Event('cancel', { bubbles: false, cancelable: true }));
-  expect(onCancel).toHaveBeenCalledTimes(1);
-  view.rerender(React.createElement(ConfirmDialog, { ...props, open: false }));
-  expect(trigger).toHaveFocus();
-  trigger.remove();
-});
-
-test('CRM confirmation keeps errors inline and allows retry', async () => {
-  render(
-    React.createElement(ConfirmDialog, {
-      open: true,
-      title: 'Delete lead?',
-      onCancel: jest.fn(),
-      onConfirm: jest.fn().mockRejectedValue(new Error('Network')),
-    })
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
-  expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
-});
 
 test('header exposes a single h1 and an accessible current breadcrumb', () => {
   mount(

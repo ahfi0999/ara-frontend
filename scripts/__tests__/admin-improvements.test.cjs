@@ -5,6 +5,12 @@ const { MantineProvider } = require('@mantine/core');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 jest.setTimeout(20000);
 jest.mock('../../components/admin/DashboardOverview.module.css', () => ({}));
+// Trainee attendance posts through the shared axios client.
+const mockPost = jest.fn();
+jest.mock('../../lib/http-client', () => ({
+  __esModule: true,
+  default: { post: (...args) => mockPost(...args) },
+}));
 jest.mock('next/link', () => ({
   __esModule: true,
   default: React.forwardRef(({ href, children, ...props }, ref) =>
@@ -14,7 +20,6 @@ jest.mock('next/link', () => ({
 const Activity = require('../../components/admin/UserActivity.tsx').default;
 const Warnings = require('../../components/admin/AssignmentWarnings.tsx').default;
 const Attendance = require('../../components/admin/TraineeAttendance.tsx').default;
-const Alerts = require('../../components/admin/DashboardAlerts.tsx').default;
 const TraineeList = require('../../components/admin/TraineeList.tsx').default;
 window.matchMedia = jest.fn(() => ({
   matches: false,
@@ -106,92 +111,32 @@ test('failed schedule check does not falsely promise no conflicts', async () => 
   expect(screen.queryByText('No date-range overlaps found.')).not.toBeInTheDocument();
 });
 test('attendance displays real counts, its denominator, and unmatched identity separately', async () => {
-  global.fetch = jest.fn(async () =>
-    response({
-      matched: true,
-      percentage: 75,
-      counts: { present: 2, late: 1, absent: 1, excused: 2 },
-    })
-  );
+  mockPost.mockReset().mockResolvedValue({
+    data: { matched: true, percentage: 75, counts: { present: 2, late: 1, absent: 1, excused: 2 } },
+  });
   const view = mount(React.createElement(Attendance, { email: 'one@example.test' }));
   expect(await screen.findByText('75% attendance')).toBeInTheDocument();
   expect(screen.getByText('excused: 2')).toBeInTheDocument();
-  expect(screen.getByText(/excludes excused and unmarked/)).toBeInTheDocument();
+  expect(screen.getByText(/excused and\s+unmarked classes are left out/)).toBeInTheDocument();
+  expect(mockPost.mock.calls[0].slice(0, 2)).toEqual([
+    '/api/batches/attendance/trainee',
+    { email: 'one@example.test' },
+  ]);
   view.unmount();
-  global.fetch = jest.fn(async () => response({ matched: false, counts: {}, percentage: null }));
+  mockPost.mockReset().mockResolvedValue({ data: { matched: false, counts: {}, percentage: null } });
   mount(React.createElement(Attendance, { email: 'other@example.test' }));
-  expect(await screen.findByText(/No matching CRM learner/)).toBeInTheDocument();
+  expect(await screen.findByText('No LMS account matches this email.')).toBeInTheDocument();
   expect(screen.queryByText('0% attendance')).not.toBeInTheDocument();
 });
-test('dashboard alerts remain useful when the CRM alert service fails', async () => {
-  global.fetch = jest.fn(async (url) =>
-    url.startsWith('/api/admin')
-      ? response({
-          groups: [
-            {
-              title: 'Trainees expiring within 7 days',
-              count: 1,
-              items: [
-                {
-                  label: 'Test Trainee',
-                  detail: '2026-10-22',
-                  href: '/admin/trainees/manage-user?email=test%40example.test',
-                },
-              ],
-            },
-            { title: 'Trainers without a batch', count: 0, items: [] },
-            { title: 'Batches starting within 30 days', count: 0, items: [] },
-          ],
-        })
-      : response({}, 503)
-  );
-  mount(React.createElement(Alerts));
-  expect(await screen.findByRole('link', { name: /Test Trainee/ })).toHaveAttribute(
-    'href',
-    '/admin/trainees/manage-user?email=test%40example.test'
-  );
-  expect(await screen.findByText(/CRM follow-up alerts unavailable/)).toBeInTheDocument();
-  expect(screen.getByText('Trainers without a batch')).toBeInTheDocument();
-});
-
-test('dashboard alert skeletons do not fabricate zero counts while pending', () => {
-  global.fetch = jest.fn(() => new Promise(() => {}));
-  mount(React.createElement(Alerts));
-  expect(screen.getByRole('status', { name: 'Loading LMS alerts' })).toHaveAttribute(
-    'aria-busy',
-    'true'
-  );
-  expect(screen.getByRole('status', { name: 'Loading follow-up alerts' })).toHaveAttribute(
-    'aria-busy',
-    'true'
-  );
-  expect(screen.queryByText('Nothing needs attention.')).not.toBeInTheDocument();
-});
-
-test('dashboard alerts distinguish an unavailable count from an empty group', async () => {
-  global.fetch = jest.fn(async (url) =>
-    url.startsWith('/api/admin')
-      ? response({
-          groups: [
-            { title: 'Unknown count', count: null, items: [] },
-            { title: 'Empty group', count: 0, items: [] },
-          ],
-        })
-      : response({ count: 0, items: [] })
-  );
-  mount(React.createElement(Alerts));
-  const unknown = await screen.findByRole('region', { name: 'Unknown count' });
-  expect(within(unknown).getByText('Unavailable')).toBeInTheDocument();
-  expect(within(unknown).queryByText('Nothing needs attention.')).not.toBeInTheDocument();
-  const empty = screen.getByRole('region', { name: 'Empty group' });
-  expect(within(empty).getByText('0')).toBeInTheDocument();
-  expect(within(empty).getByText('Nothing needs attention.')).toBeInTheDocument();
+test('attendance shows a retryable error when the request fails', async () => {
+  mockPost.mockReset().mockRejectedValue(new Error('503'));
+  mount(React.createElement(Attendance, { email: 'one@example.test' }));
+  expect(await screen.findByText('Attendance could not load right now.')).toBeInTheDocument();
 });
 test('trainee cards open a profile with courses, attendance, certificates, and assignment controls', async () => {
+  mockPost.mockReset().mockResolvedValue({ data: { matched: true, percentage: null, counts: {} } });
   global.fetch = jest.fn(async (url) => {
     if (url.includes('user-activity')) return response({ items: [], nextCursor: null });
-    if (url.includes('lms-attendance'))
-      return response({ matched: true, percentage: null, counts: {} });
     return response({
       user: {
         id: 't1',
