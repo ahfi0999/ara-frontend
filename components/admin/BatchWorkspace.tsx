@@ -254,8 +254,10 @@ export default function BatchWorkspace({ initial }: { initial: BatchIndex }) {
     setMarks({});
     setNotice('');
     setRosterSearch('');
-    if (batchId && router.query.tab === 'trainees') {
-      setOpenTabs((current) => ({ ...current, [batchId]: 'trainees' }));
+    // A link can open one of the batch's tabs, e.g. ?tab=attendance from the Attendance page.
+    const linkedTab = typeof router.query.tab === 'string' ? router.query.tab : '';
+    if (batchId && DETAIL_TABS.includes(linkedTab)) {
+      setOpenTabs((current) => ({ ...current, [batchId]: linkedTab }));
     }
     if (!batchId) {
       setLoading(false);
