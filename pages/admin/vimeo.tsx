@@ -144,7 +144,7 @@ export default function VimeoPage() {
                 Class recordings run on their own
               </h2>
               <p className={css.heroSub}>
-                Zoom records to the cloud, the LMS finds the batch, Vimeo stores the video, trainees watch it in their course.
+                Zoom records to the cloud, the LMS copies every recording to Vimeo, and you add it to a course from the topic’s Add link.
               </p>
             </div>
             <div className={css.heroActions}>
@@ -172,8 +172,10 @@ export default function VimeoPage() {
             </div>
             <div className={css.step}>
               <span className={css.stepIcon}><IconLink size={20} /></span>
-              <strong className={css.stepValue}>{(t.ready ?? 0) + (t.copying ?? 0)}</strong>
-              <span className={css.stepLabel}>Classes matched to a batch</span>
+              <strong className={css.stepValue}>
+                {(t.ready ?? 0) + (t.copying ?? 0) + (t.waiting ?? 0) + (t.failed ?? 0)}
+              </strong>
+              <span className={css.stepLabel}>Recordings found</span>
             </div>
             <div className={css.step}>
               <span className={css.stepIcon}><IconBrandVimeo size={20} /></span>
@@ -226,11 +228,12 @@ export default function VimeoPage() {
             <strong className={css.statValue}>{hours(t.minutes)}</strong>
             <span className={css.statHint}>recorded and stored</span>
           </div>
-          <div className={`${css.stat} ${t.waiting ? css.warn : ''}`}>
-            <span className={css.statLabel}><IconFolders size={16} /> Waiting for a batch</span>
+          <div className={`${css.stat} ${t.failed ? css.warn : ''}`}>
+            <span className={css.statLabel}><IconFolders size={16} /> Waiting to copy</span>
             <strong className={css.statValue}>{t.waiting ?? 0}</strong>
             <span className={css.statHint}>
-              {t.waiting ? <Link href="/admin/zoom?tab=recordings">Choose their batch →</Link> : 'nothing waiting'}
+              {t.waiting ? 'copied at the next check' : 'nothing waiting'}
+              {t.failed ? ` · ${t.failed} failed` : ''}
               {t.ignored ? ` · ${t.ignored} not a class` : ''}
             </span>
           </div>
@@ -398,15 +401,16 @@ export default function VimeoPage() {
             <div>
               <p className={css.sectionLabel}>What the LMS can do in Vimeo</p>
               <div className={css.scopes}>
-                {['upload', 'create', 'edit', 'interact', 'private', 'video_files'].map((x) => (
+                {['upload', 'create', 'edit', 'interact', 'private', 'video_files', 'delete'].map((x) => (
                   <span key={x} className={`${css.scope} ${s.scopes?.includes(x) ? '' : css.scopeOff}`}>
                     {s.scopes?.includes(x) ? '✓' : '✕'} {x.replace('_', ' ')}
                   </span>
                 ))}
-                <span className={`${css.scope} ${css.scopeOff}`}>✕ delete</span>
               </div>
               <p className={css.note}>
-                No delete permission: the LMS can never remove a video.
+                {s.scopes?.includes('delete')
+                  ? 'Delete is on: recordings not used in any course can be deleted from Zoom → Recordings.'
+                  : 'Delete is off: to delete unused recordings from the LMS, generate a Vimeo token with Delete ticked and paste it here.'}
                 {s.source === 'settings file' && ' Connected through the backend settings file.'}
               </p>
             </div>

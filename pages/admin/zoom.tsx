@@ -381,7 +381,7 @@ export default function ZoomPage({
             <Tabs.Tab value="activity">Activity</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="recordings">
-            <ZoomRecordings batches={batches} />
+            <ZoomRecordings />
           </Tabs.Panel>
           <Tabs.Panel value="accounts">
             <section className={`${ui.card} ${ui.cardPad}`} aria-labelledby="zoom-accounts-title">
