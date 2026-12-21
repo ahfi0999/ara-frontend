@@ -14,7 +14,7 @@ type LessonRecording = {
 };
 
 /**
- * "Use class recording": an occasional fallback that fills a lesson's video link with a class
+ * "Use class recording": an occasional fallback for trainers that fills a lesson's video link with a class
  * recording. Lists only ready recordings already shared with this course's batches, grouped by
  * batch and searchable by date or title. Batch trainees see their recordings in the course
  * player automatically, so this is only needed to make a recording a lesson for every batch.

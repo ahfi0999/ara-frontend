@@ -7,7 +7,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(300px, 380px);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
@@ -25,9 +25,6 @@
 }
 .main .error {
   color: #c2132a;
-}
-.batch {
-  min-width: 0;
 }
 @media (max-width: 62em) {
   .row {
@@ -55,20 +52,11 @@
   border: 0;
 }
 
-.share {
-  display: grid;
-  gap: 6px;
-}
-.shareActions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.restore {
+.actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
 }
 .layout {
   margin: 12px 0 0;
@@ -77,4 +65,28 @@
   background: var(--ui-canvas);
   font-size: 13.5px;
   line-height: 1.6;
+}
+
+/* Zoom account and date filters, then the status tabs. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters > * {
+  width: 260px;
+}
+@media (max-width: 36em) {
+  .filters,
+  .filters > * {
+    width: 100%;
+  }
 }

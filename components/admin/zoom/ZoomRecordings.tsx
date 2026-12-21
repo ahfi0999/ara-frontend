@@ -9,8 +9,15 @@ import { EmptyState, StatusBadge } from '../../ui/Patterns';
 import ListPager, { pageSlice } from '../../ui/ListPager';
 import ui from '../comms/workspace.module.css';
 import css from './ZoomRecordings.module.css';
+import {
+  accountKey,
+  accountOptions,
+  dayOptions,
+  recordingDay,
+  recordingStatus,
+  type RecordingStatus as Status,
+} from './recording-status';
 
-type Status = 'WAITING' | 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED' | 'IGNORED';
 type Recording = {
   id: string;
   topic: string;
@@ -22,35 +29,31 @@ type Recording = {
   batchId: number | null;
   batchName: string | null;
   courseTitle: string | null;
+  zoomAccountId: string | null;
   zoomAccount: string | null;
   playerUrl: string | null;
 };
 type Sync = { accounts: number; found: number; started: number; ready: number; failed: number; errors: string[] };
-type View = 'review' | 'shared' | 'ignored' | 'all';
+type View = 'all' | 'ready' | 'copying' | 'ignored';
 
-const label: Record<Status, string> = {
-  WAITING: 'Needs batch',
-  UPLOADING: 'Copying to Vimeo',
-  PROCESSING: 'Vimeo processing',
-  READY: 'Ready',
-  FAILED: 'Failed',
-  IGNORED: 'Not a class',
-};
+const COPYING: Status[] = ['WAITING', 'UPLOADING', 'PROCESSING'];
 const PAGE = 10;
 const reason = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Please try again.';
 
 /**
- * Admin view of the Zoom → Vimeo → LMS recording pipeline.
- * Recordings of meetings added under Classes are copied and shared automatically.
- * Any other Zoom recording waits here: choose the batch to share it with (it is copied then),
- * or mark it "Not a class" (internal meetings) so it never reaches trainees.
+ * Admin view of the Zoom → Vimeo recording pipeline. Every Zoom recording is copied to Vimeo
+ * automatically; admins add one to a course lesson from the lesson's "Add link" picker.
+ * "Not a class" sets internal meetings aside so they are never copied or offered.
  */
-export default function ZoomRecordings({ batches }: { batches: { value: string; label: string }[] }) {
+export default function ZoomRecordings() {
   const client = useQueryClient();
   const [summary, setSummary] = useState<Sync | null>(null);
-  const [view, setView] = useState<View>('review');
+  const [view, setView] = useState<View>('all');
   const [page, setPage] = useState(1);
+  // Narrow the list: one Zoom account, then one day (empty = all).
+  const [account, setAccount] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   // Preview inside the LMS: the videos are locked to play only on the LMS domain.
   const [watching, setWatching] = useState<Recording | null>(null);
   const list = useQuery({
@@ -69,26 +72,33 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
     onError: (error) => notify({ title: 'Check failed', message: reason(error), type: 'error' }),
   });
   const update = useMutation({
-    mutationFn: async ({ id, ...body }: { id: string; trainingBatchId?: number; hidden?: boolean; notAClass?: boolean }) =>
+    mutationFn: async ({ id, ...body }: { id: string; hidden?: boolean; notAClass?: boolean }) =>
       (await http.patch(`/api/zoom/recordings/${id}`, body)).data,
     onSuccess: (_, vars) => {
-      if (vars.trainingBatchId) notify({ message: 'Shared with the batch. Copying to Vimeo if needed.', type: 'success' });
-      if (vars.notAClass) notify({ message: 'Marked as not a class. Trainees will never see it.', type: 'success' });
+      if (vars.notAClass) notify({ message: 'Marked as not a class. It will not be offered for lessons.', type: 'success' });
+      if (vars.notAClass === false) notify({ message: 'Restored. It is copied to Vimeo if needed.', type: 'success' });
       client.invalidateQueries({ queryKey: ['zoom-recordings'] });
     },
     onError: (error) => notify({ title: 'Could not update', message: reason(error), type: 'error' }),
   });
 
   const data = list.data;
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data]);
+  const accounts = useMemo(() => accountOptions(items), [items]);
+  const ofAccount = useMemo(() => (account ? items.filter((r) => accountKey(r) === account) : items), [items, account]);
+  const days = useMemo(() => dayOptions(ofAccount), [ofAccount]);
+  const filtered = useMemo(
+    () => (day ? ofAccount.filter((r) => recordingDay(r.recordedAt) === day) : ofAccount),
+    [ofAccount, day]
+  );
   const groups = useMemo(
     () => ({
-      review: items.filter((r) => r.status !== 'IGNORED' && !r.batchId),
-      shared: items.filter((r) => r.status !== 'IGNORED' && r.batchId),
-      ignored: items.filter((r) => r.status === 'IGNORED'),
-      all: items,
+      all: filtered.filter((r) => r.status !== 'IGNORED'),
+      ready: filtered.filter((r) => r.status === 'READY'),
+      copying: filtered.filter((r) => COPYING.includes(r.status)),
+      ignored: filtered.filter((r) => r.status === 'IGNORED'),
     }),
-    [items]
+    [filtered]
   );
   const shown = groups[view];
   const visible = pageSlice(shown, page, PAGE);
@@ -101,8 +111,8 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
             Class recordings
           </h2>
           <p className={ui.cardSub}>
-            Recordings of meetings added under Classes are shared with that batch automatically.
-            For any other Zoom recording, choose the batch to share it with, or mark it as not a class.
+            Every Zoom recording is copied to Vimeo automatically. To use one in a course, open the course’s
+            Modules and press Add link on the topic. Mark internal meetings as not a class.
           </p>
         </div>
         <Button size="sm" variant="default" leftIcon={<IconRefresh size={16} />} loading={sync.isPending}
@@ -114,7 +124,7 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
         <Alert color="yellow" mb="md">Class recordings are not switched on yet for this environment.</Alert>
       )}
       {data && data.available && !data.vimeoReady && (
-        <Alert color="yellow" mb="md">Add the Vimeo access token in the backend settings to start copying recordings.</Alert>
+        <Alert color="yellow" mb="md">Connect Vimeo in Setup → Vimeo to start copying recordings.</Alert>
       )}
       {summary && (
         <Alert color={summary.errors.length ? 'yellow' : 'green'} mb="md" withCloseButton onClose={() => setSummary(null)}>
@@ -125,9 +135,39 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
           ))}
         </Alert>
       )}
+      <div className={css.toolbar}>
+        <div className={css.filters}>
+          <Select
+            aria-label="Zoom account"
+            placeholder="All Zoom accounts"
+            data={accounts}
+            value={account}
+            onChange={(value) => {
+              setAccount(value);
+              setDay(null);
+              setPage(1);
+            }}
+            clearable
+            radius="xl"
+          />
+          <Select
+            aria-label="Date"
+            placeholder="All dates"
+            data={days}
+            value={day}
+            onChange={(value) => {
+              setDay(value);
+              setPage(1);
+            }}
+            clearable
+            searchable
+            nothingFound="No recordings on that date"
+            maxDropdownHeight={280}
+            radius="xl"
+          />
+        </div>
       <SegmentedControl
         radius="xl"
-        mb="md"
         styles={{
           indicator: { background: 'var(--ui-primary)' },
           label: { fontWeight: 600 },
@@ -140,20 +180,21 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
           setPage(1);
         }}
         data={[
-          { value: 'review', label: `Needs batch · ${groups.review.length}` },
-          { value: 'shared', label: `Shared · ${groups.shared.length}` },
-          { value: 'ignored', label: `Not a class · ${groups.ignored.length}` },
           { value: 'all', label: `All · ${groups.all.length}` },
+          { value: 'ready', label: `Ready · ${groups.ready.length}` },
+          { value: 'copying', label: `Copying · ${groups.copying.length}` },
+          { value: 'ignored', label: `Not a class · ${groups.ignored.length}` },
         ]}
       />
+      </div>
       {!shown.length ? (
         <EmptyState
           icon={<IconVideo size={24} stroke={1.6} />}
-          title={view === 'review' ? 'Nothing waiting' : 'No recordings here'}
+          title={view === 'copying' ? 'Nothing copying' : 'No recordings here'}
           description={
-            view === 'review'
-              ? 'New Zoom recordings that are not linked to a class appear here for you to review.'
-              : 'Recordings appear here after the next check.'
+            view === 'ignored'
+              ? 'Recordings you mark as not a class appear here.'
+              : 'New Zoom cloud recordings appear here after the next check.'
           }
         />
       ) : (
@@ -167,11 +208,12 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
                     {dayjs(r.recordedAt).format('D MMM YYYY, h:mm A')}
                     {r.durationMinutes ? ` · ${r.durationMinutes} min` : ''}
                     {r.zoomAccount ? ` · ${r.zoomAccount}` : ''}
+                    {r.batchName ? ` · ${r.batchName}` : ''}
                   </small>
                   {r.status === 'FAILED' && r.error && <small className={css.error}>{r.error}</small>}
                 </div>
                 <div className={css.state}>
-                  <StatusBadge status={label[r.status]} />
+                  <StatusBadge status={recordingStatus[r.status]} />
                   {r.status === 'READY' && r.playerUrl && (
                     <Button size="xs" radius="xl" leftIcon={<IconPlayerPlayFilled size={12} />}
                       onClick={() => setWatching(r)}>
@@ -179,38 +221,26 @@ export default function ZoomRecordings({ batches }: { batches: { value: string; 
                     </Button>
                   )}
                 </div>
-                {r.status === 'IGNORED' ? (
-                  <div className={css.restore}>
+                <div className={css.actions}>
+                  {r.status === 'IGNORED' ? (
                     <Button size="xs" variant="default" radius="xl"
                       onClick={() => update.mutate({ id: r.id, notAClass: false })}>
                       Restore
                     </Button>
-                  </div>
-                ) : (
-                  <div className={css.share}>
-                    <Select
-                      label="Show to batch"
-                      placeholder="Choose the batch"
-                      size="sm"
-                      value={r.batchId ? String(r.batchId) : null}
-                      data={batches}
-                      searchable
-                      maxDropdownHeight={280}
-                      dropdownPosition="bottom"
-                      onChange={(value) => value && update.mutate({ id: r.id, trainingBatchId: Number(value) })}
-                    />
-                    <div className={css.shareActions}>
+                  ) : (
+                    <>
+                      {/* Classes of a batch also show in that batch's recordings; this hides one there. */}
                       {r.batchId ? (
-                        <Switch size="sm" label="Visible to trainees" checked={!r.hidden}
+                        <Switch size="sm" label="Visible to batch" checked={!r.hidden}
                           onChange={(e) => update.mutate({ id: r.id, hidden: !e.currentTarget.checked })} />
                       ) : null}
                       <Button size="xs" variant="subtle" color="gray"
                         onClick={() => update.mutate({ id: r.id, notAClass: true })}>
                         Not a class
                       </Button>
-                    </div>
-                  </div>
-                )}
+                    </>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

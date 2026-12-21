@@ -29,6 +29,7 @@ import { modals, openContextModal } from '@mantine/modals';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import RecordingLinkPicker from './RecordingLinkPicker';
+import AddRecordingLink from './AddRecordingLink';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 import { z } from 'zod';
@@ -139,6 +140,15 @@ function EditModule(props: EditTopicsProps) {
       cancelProps: { variant: 'default' },
       onConfirm: () => remove(index),
     });
+  };
+
+  // A class recording picked for a lesson: fill its link, and name an empty lesson after the class
+  // (a title already typed is kept).
+  const applyRecording = (index: number, url: string, title: string) => {
+    setValue(`topics.${index}.videoLink`, url, { shouldDirty: true, shouldValidate: true });
+    if (!getValues(`topics.${index}.title`)?.trim()) {
+      setValue(`topics.${index}.title`, title, { shouldDirty: true, shouldValidate: true });
+    }
   };
 
   const router = useRouter();
@@ -276,16 +286,17 @@ function EditModule(props: EditTopicsProps) {
                         {...register(`topics.${index}.videoLink`)}
                         error={formState.errors?.topics?.[index]?.videoLink?.message}
                       />
-                      <RecordingLinkPicker
-                        trainingProgramId={props.trainingProgramId}
-                        onPick={(url, title) => {
-                          setValue(`topics.${index}.videoLink`, url, { shouldDirty: true, shouldValidate: true });
-                          // Name an empty lesson after the class; keep any title already typed.
-                          if (!getValues(`topics.${index}.title`)?.trim()) {
-                            setValue(`topics.${index}.title`, title, { shouldDirty: true, shouldValidate: true });
-                          }
-                        }}
-                      />
+                      {props.trainerMode ? (
+                        <RecordingLinkPicker
+                          trainingProgramId={props.trainingProgramId}
+                          onPick={(url, title) => applyRecording(index, url, title)}
+                        />
+                      ) : (
+                        <AddRecordingLink
+                          trainingProgramId={props.trainingProgramId}
+                          onPick={(url, title) => applyRecording(index, url, title)}
+                        />
+                      )}
                     </td>
                     <td>
                       {props.trainerMode && topic.id ? null : (
