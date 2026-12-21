@@ -401,15 +401,16 @@ export default function VimeoPage() {
             <div>
               <p className={css.sectionLabel}>What the LMS can do in Vimeo</p>
               <div className={css.scopes}>
-                {['upload', 'create', 'edit', 'interact', 'private', 'video_files'].map((x) => (
+                {['upload', 'create', 'edit', 'interact', 'private', 'video_files', 'delete'].map((x) => (
                   <span key={x} className={`${css.scope} ${s.scopes?.includes(x) ? '' : css.scopeOff}`}>
                     {s.scopes?.includes(x) ? '✓' : '✕'} {x.replace('_', ' ')}
                   </span>
                 ))}
-                <span className={`${css.scope} ${css.scopeOff}`}>✕ delete</span>
               </div>
               <p className={css.note}>
-                No delete permission: the LMS can never remove a video.
+                {s.scopes?.includes('delete')
+                  ? 'Delete is on: recordings not used in any course can be deleted from Zoom → Recordings.'
+                  : 'Delete is off: to delete unused recordings from the LMS, generate a Vimeo token with Delete ticked and paste it here.'}
                 {s.source === 'settings file' && ' Connected through the backend settings file.'}
               </p>
             </div>

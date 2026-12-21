@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 
 /** Class recording states (backend "ClassRecording".status) and how admins see them. */
-export type RecordingStatus = 'WAITING' | 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED' | 'IGNORED';
+export type RecordingStatus = 'WAITING' | 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED' | 'IGNORED' | 'DELETED';
 
 export const recordingStatus: Record<RecordingStatus, string> = {
   WAITING: 'Waiting to copy',
@@ -10,6 +10,7 @@ export const recordingStatus: Record<RecordingStatus, string> = {
   READY: 'Ready',
   FAILED: 'Copy failed',
   IGNORED: 'Not a class',
+  DELETED: 'Deleted',
 };
 
 /** The calendar day of a recording in the viewer's time zone, e.g. "2026-12-18". */

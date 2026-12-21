@@ -26,6 +26,15 @@
 .main .error {
   color: #c2132a;
 }
+.main .used {
+  color: var(--ui-primary);
+  font-weight: 600;
+}
+.hint {
+  margin: -4px 0 14px;
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
 @media (max-width: 62em) {
   .row {
     grid-template-columns: 1fr;

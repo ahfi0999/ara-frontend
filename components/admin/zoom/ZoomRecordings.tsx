@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Modal, SegmentedControl, Select, Switch } from '@mantine/core';
+import { ActionIcon, Alert, Button, Modal, SegmentedControl, Select, Switch, Text, Tooltip } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { IconPlayerPlayFilled, IconRefresh, IconVideo } from '@tabler/icons-react';
+import { IconPlayerPlayFilled, IconRefresh, IconTrash, IconVideo } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import http from '../../../lib/http-client';
 import { notify } from '../../../lib/notify';
 import { EmptyState, StatusBadge } from '../../ui/Patterns';
 import ListPager, { pageSlice } from '../../ui/ListPager';
 import ui from '../comms/workspace.module.css';
+import { DIALOG_WIDTH, confirmClassNames, confirmDanger } from '../admin-dialog';
 import css from './ZoomRecordings.module.css';
 import {
   accountKey,
@@ -32,19 +34,36 @@ type Recording = {
   zoomAccountId: string | null;
   zoomAccount: string | null;
   playerUrl: string | null;
+  /** Course lessons whose link points at this recording's Vimeo video. */
+  usedIn: { courseId: number; course: string; module: string; topic: string }[];
 };
 type Sync = { accounts: number; found: number; started: number; ready: number; failed: number; errors: string[] };
-type View = 'all' | 'ready' | 'copying' | 'ignored';
+type View = 'all' | 'ready' | 'copying' | 'unused' | 'ignored';
 
 const COPYING: Status[] = ['WAITING', 'UPLOADING', 'PROCESSING'];
 const PAGE = 10;
+
+/** Something trainees can reach: a course lesson links to it, or its batch can watch it. */
+const inUse = (r: Recording) =>
+  r.usedIn.length > 0 || (!!r.batchId && !r.hidden && r.status === 'READY');
+/** Why a recording cannot be deleted right now, or null when it can. */
+const keepReason = (r: Recording) => {
+  if (r.usedIn.length) {
+    const [first] = r.usedIn;
+    return `Used in ${first.course} › ${first.module}${r.usedIn.length > 1 ? ` and ${r.usedIn.length - 1} more` : ''}. Remove it from the lesson first.`;
+  }
+  if (inUse(r)) return 'Its batch can watch it. Turn off “Visible to batch” first.';
+  if (r.status === 'UPLOADING' || r.status === 'PROCESSING') return 'Still copying to Vimeo.';
+  return null;
+};
 const reason = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Please try again.';
 
 /**
  * Admin view of the Zoom → Vimeo recording pipeline. Every Zoom recording is copied to Vimeo
  * automatically; admins add one to a course lesson from the lesson's "Add link" picker.
- * "Not a class" sets internal meetings aside so they are never copied or offered.
+ * "Not a class" sets internal meetings aside so they are never copied or offered. Recordings no
+ * course lesson or batch uses can be deleted from Vimeo to free space (Vimeo keeps them in Trash).
  */
 export default function ZoomRecordings() {
   const client = useQueryClient();
@@ -81,6 +100,31 @@ export default function ZoomRecordings() {
     },
     onError: (error) => notify({ title: 'Could not update', message: reason(error), type: 'error' }),
   });
+  const remove = useMutation({
+    mutationFn: async (id: string) => (await http.delete(`/api/zoom/recordings/${id}`)).data,
+    onSuccess: () => {
+      notify({ message: 'Deleted from Vimeo. Vimeo keeps it in Trash for 30 days.', type: 'success' });
+      client.invalidateQueries({ queryKey: ['zoom-recordings'] });
+    },
+    onError: (error) => notify({ title: 'Could not delete', message: reason(error), type: 'error' }),
+  });
+  const confirmDelete = (r: Recording) =>
+    modals.openConfirmModal({
+      title: 'Delete this recording?',
+      withCloseButton: false,
+      size: DIALOG_WIDTH,
+      classNames: confirmClassNames,
+      children: (
+        <Text size="sm" color="dimmed">
+          “{r.topic}” from {dayjs(r.recordedAt).format('D MMM YYYY, h:mm A')} will be deleted from Vimeo and
+          removed from this list. It is not used in any course. Vimeo keeps it in Trash for 30 days.
+        </Text>
+      ),
+      labels: { confirm: 'Delete recording', cancel: 'Cancel' },
+      confirmProps: { className: confirmDanger },
+      cancelProps: { variant: 'default' },
+      onConfirm: () => remove.mutate(r.id),
+    });
 
   const data = list.data;
   const items = useMemo(() => data?.items ?? [], [data]);
@@ -96,6 +140,8 @@ export default function ZoomRecordings() {
       all: filtered.filter((r) => r.status !== 'IGNORED'),
       ready: filtered.filter((r) => r.status === 'READY'),
       copying: filtered.filter((r) => COPYING.includes(r.status)),
+      // In Vimeo (or set aside) but in no course and no batch: candidates to delete.
+      unused: filtered.filter((r) => (r.status === 'READY' || r.status === 'IGNORED') && !inUse(r)),
       ignored: filtered.filter((r) => r.status === 'IGNORED'),
     }),
     [filtered]
@@ -183,18 +229,29 @@ export default function ZoomRecordings() {
           { value: 'all', label: `All · ${groups.all.length}` },
           { value: 'ready', label: `Ready · ${groups.ready.length}` },
           { value: 'copying', label: `Copying · ${groups.copying.length}` },
+          { value: 'unused', label: `Not used · ${groups.unused.length}` },
           { value: 'ignored', label: `Not a class · ${groups.ignored.length}` },
         ]}
       />
       </div>
+      {view === 'unused' && !!shown.length && (
+        <p className={css.hint}>
+          Not in any course lesson or batch. Watch to check, then delete the ones you don’t need to free Vimeo space.
+          New recordings show here until you add them to a course.
+        </p>
+      )}
       {!shown.length ? (
         <EmptyState
           icon={<IconVideo size={24} stroke={1.6} />}
-          title={view === 'copying' ? 'Nothing copying' : 'No recordings here'}
+          title={
+            view === 'copying' ? 'Nothing copying' : view === 'unused' ? 'Every recording is in use' : 'No recordings here'
+          }
           description={
             view === 'ignored'
               ? 'Recordings you mark as not a class appear here.'
-              : 'New Zoom cloud recordings appear here after the next check.'
+              : view === 'unused'
+                ? 'Each recording in Vimeo is linked from a course lesson or watched by a batch.'
+                : 'New Zoom cloud recordings appear here after the next check.'
           }
         />
       ) : (
@@ -211,6 +268,14 @@ export default function ZoomRecordings() {
                     {r.batchName ? ` · ${r.batchName}` : ''}
                   </small>
                   {r.status === 'FAILED' && r.error && <small className={css.error}>{r.error}</small>}
+                  {r.usedIn.length ? (
+                    <small className={css.used}>
+                      Used in {r.usedIn[0].course} › {r.usedIn[0].module} › {r.usedIn[0].topic}
+                      {r.usedIn.length > 1 ? ` and ${r.usedIn.length - 1} more` : ''}
+                    </small>
+                  ) : r.status === 'READY' && !inUse(r) ? (
+                    <small>Not used in any course</small>
+                  ) : null}
                 </div>
                 <div className={css.state}>
                   <StatusBadge status={recordingStatus[r.status]} />
@@ -240,6 +305,23 @@ export default function ZoomRecordings() {
                       </Button>
                     </>
                   )}
+                  {/* A wrapper so the tooltip still explains a disabled button. */}
+                  <Tooltip label={keepReason(r) ?? 'Delete from Vimeo'} multiline width={260} withArrow>
+                    <span>
+                      <ActionIcon
+                        aria-label={`Delete recording ${r.topic}`}
+                        color="red"
+                        variant="subtle"
+                        radius="xl"
+                        size={36}
+                        disabled={!!keepReason(r)}
+                        loading={remove.isPending && remove.variables === r.id}
+                        onClick={() => confirmDelete(r)}
+                      >
+                        <IconTrash size={17} />
+                      </ActionIcon>
+                    </span>
+                  </Tooltip>
                 </div>
               </li>
             ))}
