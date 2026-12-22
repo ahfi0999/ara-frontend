@@ -271,11 +271,11 @@ test('opens a class to show who joined, for how long, and flags who left early',
   expect(screen.getByText('2 times')).toBeInTheDocument();
   expect(screen.getByText('8:01 PM–8:48 PM, 8:49 PM–9:35 PM')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Download Excel' })).toBeEnabled();
-  // Came late and left early are counted apart, past the 10 minute grace time.
+  // Came late and left early are counted apart, past the 10 minute grace time, from the trainer.
   expect(screen.getByText('Came late')).toBeInTheDocument();
-  expect(screen.getByText('Joined over 10 min after the start')).toBeInTheDocument();
+  expect(screen.getByText('Joined over 10 min after the trainer came in')).toBeInTheDocument();
   expect(screen.getByText('Left early')).toBeInTheDocument();
-  expect(screen.getByText('Left over 10 min before the end')).toBeInTheDocument();
+  expect(screen.getByText('Left over 10 min before the trainer left')).toBeInTheDocument();
   expect(screen.getByText('Late by 21 min')).toBeInTheDocument();
   expect(screen.getByText('Left 20 min early')).toBeInTheDocument();
   expect(screen.queryByText('Late by 1 min')).not.toBeInTheDocument();

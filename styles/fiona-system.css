@@ -441,6 +441,8 @@ button:disabled {
 .ui-table-region {
   max-width: 100%;
   overflow-x: auto;
+  /* Never a second up-down scroller inside the page: the mouse wheel always scrolls the page. */
+  overflow-y: hidden;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-card);
   background: var(--ui-surface);
@@ -701,6 +703,11 @@ button:disabled {
 }
 .ui-motion [data-reveal='in'] {
   opacity: 1;
+  transform: none;
+}
+/* Table rows only fade in. Moved down, they stick out of their table box, which then scrolls on
+   its own and catches the mouse wheel, so the page feels stuck. */
+.ui-motion tbody > tr[data-reveal] {
   transform: none;
 }
 /* Page head: eyebrow, title, subtitle and actions rise in turn. */

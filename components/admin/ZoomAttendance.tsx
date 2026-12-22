@@ -282,6 +282,8 @@ function ClassAttendance({
   const grace = data?.graceMinutes ?? 10;
   const late = people.filter((p) => p.lateMinutes > grace).length;
   const early = people.filter((p) => p.earlyMinutes > grace).length;
+  // Late and early are counted from the trainer; without one, from the class's own start and end.
+  const trainer = Boolean(data?.hostPresence);
   const average = people.length
     ? Math.round(people.reduce((sum, p) => sum + p.minutes, 0) / people.length)
     : 0;
@@ -324,8 +326,8 @@ function ClassAttendance({
       label: 'Came late',
       value: late.toLocaleString(),
       note: late
-        ? `Joined over ${grace} min after the start`
-        : `Everyone joined within ${grace} min`,
+        ? `Joined over ${grace} min after ${trainer ? 'the trainer came in' : 'the start'}`
+        : `Everyone joined within ${grace} min of ${trainer ? 'the trainer' : 'the start'}`,
       icon: <IconAlertTriangle size={22} stroke={1.8} />,
       tone: late ? styles.iconRed : '',
     },
@@ -333,8 +335,8 @@ function ClassAttendance({
       label: 'Left early',
       value: early.toLocaleString(),
       note: early
-        ? `Left over ${grace} min before the end`
-        : 'Everyone stayed to the end',
+        ? `Left over ${grace} min before ${trainer ? 'the trainer left' : 'the end'}`
+        : `Everyone stayed until ${trainer ? 'the trainer left' : 'the end'}`,
       icon: <IconDoorExit size={22} stroke={1.8} />,
       tone: early ? styles.iconOrange : '',
     },
