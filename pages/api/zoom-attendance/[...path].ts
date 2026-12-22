@@ -1,7 +1,7 @@
 import { backendApi } from '../../../lib/backend-api';
 
-/** Zoom class attendance: GET accounts, POST classes | report | export (Excel). */
-const ALLOWED = ['accounts', 'classes', 'report', 'export'];
+/** Zoom class attendance: GET accounts, POST classes | report | export | export-range (Excel). */
+const ALLOWED = ['accounts', 'classes', 'report', 'export', 'export-range'];
 
 export default backendApi(
   (req) => {

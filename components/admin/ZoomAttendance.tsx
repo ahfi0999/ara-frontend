@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ActionIcon, Button, Group, Select, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Group, Menu, Select, Text, TextInput } from '@mantine/core';
 import {
   IconAlertTriangle,
+  IconChalkboard,
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconClockHour4,
+  IconDoorExit,
   IconDownload,
   IconPlayerPlay,
+  IconUserOff,
   IconUsers,
   IconVideo,
   IconX,
@@ -16,6 +20,7 @@ import {
 import http from '../../lib/http-client';
 import { notify } from '../../lib/notify';
 import { DataTable, EmptyState, ErrorState, LoadingState, SearchField } from '../ui/Patterns';
+import RecordingPlayerModal from '../RecordingPlayerModal';
 import styles from './People.module.css';
 
 /** Below this share of the class, a person is flagged as having left early or come late. */
@@ -44,6 +49,8 @@ type Person = {
   lastLeave: string;
   minutes: number;
   share: number;
+  lateMinutes: number;
+  earlyMinutes: number;
   spans: [string, string][];
 };
 type Report = {
@@ -56,6 +63,9 @@ type Report = {
   minutes: number;
   sessions: number;
   recording: Recording;
+  graceMinutes: number;
+  /** When the host (the trainer's Zoom user) was in the class; null when they never joined. */
+  hostPresence?: Omit<Person, 'key'> | null;
   people: Person[];
 };
 
@@ -87,6 +97,37 @@ const clock = (value: string) =>
   });
 const length = (minutes: number) =>
   minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
+const shortDay = (value: string) =>
+  new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+/** Periods for the "every day this class was held" download, counted in India dates. */
+const periods = () => {
+  const today = todayInIndia();
+  const monthStart = `${today.slice(0, 8)}01`;
+  const lastMonthEnd = shiftDay(monthStart, -1);
+  return [
+    { label: 'Last 7 days', start: shiftDay(today, -6), end: today },
+    { label: 'Last 30 days', start: shiftDay(today, -29), end: today },
+    { label: 'This month', start: monthStart, end: today },
+    { label: 'Last month', start: `${lastMonthEnd.slice(0, 8)}01`, end: lastMonthEnd },
+  ];
+};
+/** Error replies to file downloads arrive as a Blob; read the API's message out of it. */
+const blobProblem = async (error: unknown) => {
+  const data = (error as { response?: { data?: unknown } })?.response?.data;
+  if (data instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await data.text());
+      if (parsed?.message) return String(parsed.message);
+    } catch {
+      // fall through to the generic message
+    }
+  }
+  return 'The Excel file could not be made. Try again.';
+};
 const times = (count: number) => (count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`);
 const problem = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -118,14 +159,86 @@ function Share({ person }: { person: Person }) {
   );
 }
 
-function RecordingCell({ recording }: { recording: Recording }) {
+function TimeFlag({ kind, minutes }: { kind: 'late' | 'early'; minutes: number }) {
+  return kind === 'late' ? (
+    <span className={`${styles.flag} ${styles.flagLate}`}>
+      <IconClockHour4 size={13} stroke={2} aria-hidden="true" />
+      Late by {length(minutes)}
+    </span>
+  ) : (
+    <span className={`${styles.flag} ${styles.flagEarly}`}>
+      <IconDoorExit size={13} stroke={2} aria-hidden="true" />
+      Left {length(minutes)} early
+    </span>
+  );
+}
+
+/** The trainer (host) of the class: when they joined and left, or a warning that they never did. */
+function HostStrip({ report }: { report: Report }) {
+  const host = report.hostPresence;
+  const grace = report.graceMinutes ?? 10;
+  if (!host) {
+    return (
+      <div className={`${styles.hostStrip} ${styles.hostMissing}`} role="status">
+        <span className={`${styles.iconCircle} ${styles.iconRed}`} aria-hidden="true">
+          <IconUserOff size={22} stroke={1.8} />
+        </span>
+        <div>
+          <span className={styles.statLabel}>Trainer (host)</span>
+          <strong className={styles.hostName}>
+            {report.host || 'The host'} did not join this class
+          </strong>
+          <span className={styles.statNote}>
+            Zoom shows no one signed in as the host while the class ran.
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.hostStrip}>
+      <span className={`${styles.iconCircle} ${styles.iconNavy}`} aria-hidden="true">
+        <IconChalkboard size={22} stroke={1.8} />
+      </span>
+      <div>
+        <span className={styles.statLabel}>Trainer (host)</span>
+        <strong className={styles.hostName}>{host.name}</strong>
+      </div>
+      <div>
+        <span className={styles.statLabel}>Joined</span>
+        <span className={styles.hostTime}>{clock(host.firstJoin)}</span>
+        {host.lateMinutes > grace && <TimeFlag kind="late" minutes={host.lateMinutes} />}
+      </div>
+      <div>
+        <span className={styles.statLabel}>Left</span>
+        <span className={styles.hostTime}>{clock(host.lastLeave)}</span>
+        {host.earlyMinutes > grace && <TimeFlag kind="early" minutes={host.earlyMinutes} />}
+      </div>
+      <div>
+        <span className={styles.statLabel}>In class</span>
+        <span className={styles.hostTime}>
+          {length(host.minutes)} · {host.share}%
+        </span>
+        {host.joins > 1 && (
+          <span className={styles.cellSub}>Rejoined {times(host.joins - 1)}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RecordingCell({
+  recording,
+  onWatch,
+}: {
+  recording: Recording;
+  onWatch: (url: string) => void;
+}) {
   if (recording?.playerUrl) {
+    const url = recording.playerUrl;
     return (
       <Button
-        component="a"
-        href={recording.playerUrl}
-        target="_blank"
-        rel="noopener noreferrer"
+        onClick={() => onWatch(url)}
         variant="subtle"
         size="sm"
         leftIcon={<IconPlayerPlay size={14} />}
@@ -143,15 +256,16 @@ function ClassAttendance({
   day,
   meetingId,
   onClose,
+  onWatch,
 }: {
   accountId: string;
   day: string;
   meetingId: string;
   onClose: () => void;
+  onWatch: (url: string, title: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState(false);
-  const body = { accountId, date: day, meetingId };
   const query = useQuery({
     queryKey: ['zoom-attendance', 'report', accountId, day, meetingId],
     queryFn: async () =>
@@ -165,27 +279,38 @@ function ClassAttendance({
     `${p.name} ${p.email}`.toLowerCase().includes(search.trim().toLowerCase())
   );
   const low = people.filter((p) => p.share < LOW_SHARE).length;
+  const grace = data?.graceMinutes ?? 10;
+  const late = people.filter((p) => p.lateMinutes > grace).length;
+  const early = people.filter((p) => p.earlyMinutes > grace).length;
   const average = people.length
     ? Math.round(people.reduce((sum, p) => sum + p.minutes, 0) / people.length)
     : 0;
 
-  const download = async () => {
+  const download = async (path: string, payload: object, fallbackName: string) => {
     setDownloading(true);
     try {
-      const response = await http.post(`${API}/export`, body, { responseType: 'blob' });
+      const response = await http.post(`${API}/${path}`, payload, { responseType: 'blob' });
       const named = /filename="([^"]+)"/.exec(response.headers?.['content-disposition'] ?? '');
       const url = URL.createObjectURL(response.data as Blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = named?.[1] ?? `attendance-${day}.xlsx`;
+      link.download = named?.[1] ?? fallbackName;
       link.click();
       URL.revokeObjectURL(url);
-    } catch {
-      notify({ type: 'error', message: 'The Excel file could not be made. Try again.' });
+    } catch (error) {
+      notify({ type: 'error', message: await blobProblem(error) });
     } finally {
       setDownloading(false);
     }
   };
+  const downloadDay = () =>
+    download('export', { accountId, date: day, meetingId }, `attendance-${day}.xlsx`);
+  const downloadPeriod = (start: string, end: string) =>
+    download(
+      'export-range',
+      { accountId, meetingId, start, end },
+      `attendance-${start}-to-${end}.xlsx`
+    );
 
   const stats = [
     {
@@ -196,11 +321,22 @@ function ClassAttendance({
       tone: styles.iconNavy,
     },
     {
-      label: 'Left early or came late',
-      value: low.toLocaleString(),
-      note: low ? `In class for under ${LOW_SHARE}% of it` : 'Everyone stayed most of the class',
+      label: 'Came late',
+      value: late.toLocaleString(),
+      note: late
+        ? `Joined over ${grace} min after the start`
+        : `Everyone joined within ${grace} min`,
       icon: <IconAlertTriangle size={22} stroke={1.8} />,
-      tone: low ? styles.iconRed : '',
+      tone: late ? styles.iconRed : '',
+    },
+    {
+      label: 'Left early',
+      value: early.toLocaleString(),
+      note: early
+        ? `Left over ${grace} min before the end`
+        : 'Everyone stayed to the end',
+      icon: <IconDoorExit size={22} stroke={1.8} />,
+      tone: early ? styles.iconOrange : '',
     },
     {
       label: 'Average time in class',
@@ -229,10 +365,7 @@ function ClassAttendance({
         <Group spacing={10}>
           {data?.recording?.playerUrl && (
             <Button
-              component="a"
-              href={data.recording.playerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={() => onWatch(data.recording!.playerUrl!, `${data.topic} · ${longDay(data.date)}`)}
               variant="default"
               size="sm"
               leftIcon={<IconPlayerPlay size={14} />}
@@ -240,16 +373,40 @@ function ClassAttendance({
               Watch recording
             </Button>
           )}
-          <Button
-            variant="default"
-            size="sm"
-            leftIcon={<IconDownload size={14} />}
-            loading={downloading}
-            disabled={!people.length}
-            onClick={download}
-          >
-            Download Excel
-          </Button>
+          <Menu position="bottom-end" width={290} radius="lg" shadow="md" withinPortal>
+            <Menu.Target>
+              <Button
+                variant="default"
+                size="sm"
+                leftIcon={<IconDownload size={14} />}
+                rightIcon={<IconChevronDown size={14} />}
+                loading={downloading}
+              >
+                Download Excel
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>This class on</Menu.Label>
+              <Menu.Item disabled={!people.length} onClick={downloadDay}>
+                {longDay(day)}
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Label>Every day this class ran</Menu.Label>
+              {periods().map((period) => (
+                <Menu.Item
+                  key={period.label}
+                  onClick={() => downloadPeriod(period.start, period.end)}
+                  rightSection={
+                    <Text size="xs" color="dimmed">
+                      {shortDay(period.start)} – {shortDay(period.end)}
+                    </Text>
+                  }
+                >
+                  {period.label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
           <Button
             variant="subtle"
             color="gray"
@@ -262,6 +419,7 @@ function ClassAttendance({
         </Group>
       </div>
 
+      {data && !query.isError && <HostStrip report={data} />}
       {query.isLoading ? (
         <LoadingState label="Reading attendance from Zoom" rows={5} />
       ) : query.isError ? (
@@ -274,7 +432,7 @@ function ClassAttendance({
         />
       ) : (
         <>
-          <div className={styles.stats}>
+          <div className={`${styles.stats} ${styles.stats4}`}>
             {stats.map((stat) => (
               <div key={stat.label} className={styles.stat}>
                 <span className={`${styles.iconCircle} ${stat.tone}`} aria-hidden="true">
@@ -320,8 +478,16 @@ function ClassAttendance({
                       </Text>
                       {p.email && <span className={styles.cellSub}>{p.email}</span>}
                     </td>
-                    <td>{clock(p.firstJoin)}</td>
-                    <td>{clock(p.lastLeave)}</td>
+                    <td>
+                      <span className={styles.timeValue}>{clock(p.firstJoin)}</span>
+                      {p.lateMinutes > grace && <TimeFlag kind="late" minutes={p.lateMinutes} />}
+                    </td>
+                    <td>
+                      <span className={styles.timeValue}>{clock(p.lastLeave)}</span>
+                      {p.earlyMinutes > grace && (
+                        <TimeFlag kind="early" minutes={p.earlyMinutes} />
+                      )}
+                    </td>
                     <td>
                       <Share person={p} />
                     </td>
@@ -348,6 +514,7 @@ export default function ZoomAttendance() {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [day, setDay] = useState(todayInIndia);
   const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [watching, setWatching] = useState<{ url: string; title: string } | null>(null);
   const today = todayInIndia();
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today;
 
@@ -514,7 +681,10 @@ export default function ZoomAttendance() {
                     </td>
                     <td>{length(c.minutes)}</td>
                     <td>
-                      <RecordingCell recording={c.recording} />
+                      <RecordingCell
+                        recording={c.recording}
+                        onWatch={(url) => setWatching({ url, title: `${c.topic} · ${longDay(day)}` })}
+                      />
                     </td>
                     <td className={styles.actionsCell}>
                       <Button
@@ -542,8 +712,10 @@ export default function ZoomAttendance() {
           day={day}
           meetingId={meetingId}
           onClose={() => setMeetingId(null)}
+          onWatch={(url, title) => setWatching({ url, title })}
         />
       )}
+      <RecordingPlayerModal url={watching?.url} title={watching?.title ?? ''} onClose={() => setWatching(null)} />
     </>
   );
 }
