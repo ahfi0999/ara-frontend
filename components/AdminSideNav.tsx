@@ -6,6 +6,7 @@ import {
   IconBook2,
   IconBrandSlack,
   IconBrandVimeo,
+  IconSparkles,
   IconCalendarCheck,
   IconChartBar,
   IconLayoutDashboard,
@@ -78,6 +79,7 @@ export const adminSections: NavSection[] = [
     items: [
       { label: 'Zoom Accounts', icon: IconVideo, href: '/admin/zoom' },
       { label: 'Vimeo', icon: IconBrandVimeo, href: '/admin/vimeo' },
+      { label: 'AI', icon: IconSparkles, href: '/admin/ai' },
     ],
   },
   {

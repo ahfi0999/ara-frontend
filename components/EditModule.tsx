@@ -30,6 +30,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import RecordingLinkPicker from './RecordingLinkPicker';
 import AddRecordingLink from './AddRecordingLink';
+import TopicNameSuggestions from './TopicNameSuggestions';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 import { z } from 'zod';
@@ -151,6 +152,14 @@ function EditModule(props: EditTopicsProps) {
     }
   };
 
+  // Suggested names come from a lesson's link only when it was added or changed in this edit.
+  const watchedTopics = watch('topics') ?? [];
+  const moduleTitle = watch('title') ?? '';
+  const savedLink = (id: number | undefined) =>
+    id ? props.module.topics.find((t) => t.id === id)?.videoLink ?? null : null;
+  const applySuggestion = (index: number, title: string) =>
+    setValue(`topics.${index}.title`, title, { shouldDirty: true, shouldValidate: true });
+
   const router = useRouter();
   const refreshData = () => {
     router.replace(router.asPath);
@@ -249,6 +258,18 @@ function EditModule(props: EditTopicsProps) {
                         aria-label={`Topic ${index + 1}`}
                         {...register(`topics.${index}.title`)}
                         error={formState.errors?.topics?.[index]?.title?.message}
+                      />
+                      <TopicNameSuggestions
+                        trainingProgramId={props.trainingProgramId}
+                        link={(() => {
+                          const link = watchedTopics[index]?.videoLink ?? null;
+                          return link && link !== savedLink(topic.id) ? link : null;
+                        })()}
+                        moduleTitle={moduleTitle}
+                        earlierTopics={watchedTopics.slice(0, index).map((t) => t?.title ?? '')}
+                        current={watchedTopics[index]?.title ?? ''}
+                        onUse={(title) => applySuggestion(index, title)}
+                        showSetupHint={!props.trainerMode}
                       />
                       {
                         // Show attachments only if topic is already created
