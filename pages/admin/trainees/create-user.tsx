@@ -71,13 +71,23 @@ export default function CreateUserPage({ roles, creationRole }: Props) {
           ? { name: `${profile.firstName} ${profile.lastName}`, profile }
           : { phone, address }),
       });
-      notify({
-        title: 'Success',
-        message: response.data.traineeId
-          ? `Trainee created: ${response.data.traineeId}`
-          : `${roleLabel} created successfully`,
-        type: 'success',
-      });
+      const created = response.data.traineeId
+        ? `Trainee created: ${response.data.traineeId}.`
+        : `${roleLabel} created.`;
+      if (response.data.welcomeEmailSent === false) {
+        // The account exists; only the welcome email failed. Say why so it can be fixed or resent.
+        notify({
+          title: 'Account created, but the welcome email was not sent',
+          message: `${created} ${response.data.welcomeEmailProblem || 'The email service did not answer.'} They can use "Forgot password" on the sign-in page.`,
+          type: 'warning',
+        });
+      } else {
+        notify({
+          title: 'Success',
+          message: `${created} A welcome email with a link to set their password was sent to ${form.email}.`,
+          type: 'success',
+        });
+      }
       if (isTrainee) {
         const returnBatch = router.query.returnBatch;
         if (typeof returnBatch === 'string' && /^[1-9]\d*$/.test(returnBatch)) {

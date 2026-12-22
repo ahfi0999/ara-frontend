@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { IconPlayerPlayFilled, IconVideo } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import http from '../../lib/http-client';
+import RecordingPlayerModal from '../RecordingPlayerModal';
 import ui from '../../styles/learner-ui.module.css';
 import css from './ClassRecordings.module.css';
 
@@ -18,10 +20,12 @@ export type ClassRecording = {
 
 /**
  * Recordings of past live classes for the viewer's batches. Learners open them on the
- * watch page; trainers (source="trainer") get the same list for the batches they run.
+ * watch page; trainers (source="trainer") get the same list for the batches they run and
+ * watch in a player on this page (Vimeo copies only play embedded on our own site).
  * Renders nothing when there are no recordings yet.
  */
 export default function ClassRecordings({ source = 'learner' }: { source?: 'learner' | 'trainer' }) {
+  const [watching, setWatching] = useState<ClassRecording | null>(null);
   const query = useQuery({
     queryKey: ['class-recordings', source],
     queryFn: async () =>
@@ -70,14 +74,24 @@ export default function ClassRecordings({ source = 'learner' }: { source?: 'lear
                   {body}
                 </Link>
               ) : (
-                <a href={item.playerUrl || '#'} target="_blank" rel="noreferrer" className={css.item}>
+                <button
+                  type="button"
+                  className={css.item}
+                  disabled={!item.playerUrl}
+                  onClick={() => setWatching(item)}
+                >
                   {body}
-                </a>
+                </button>
               )}
             </li>
           );
         })}
       </ul>
+      <RecordingPlayerModal
+        url={watching?.playerUrl}
+        title={watching ? `${watching.topic} · ${dayjs(watching.recordedAt).format('D MMM YYYY')}` : ''}
+        onClose={() => setWatching(null)}
+      />
     </section>
   );
 }

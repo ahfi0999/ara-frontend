@@ -23,6 +23,13 @@
   text-decoration: none;
   transition: border-color 0.2s, background-color 0.2s;
 }
+button.item {
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .item:hover,
 .item:focus-visible {
   border-color: var(--ui-primary);

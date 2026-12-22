@@ -168,7 +168,7 @@ const CLASS = {
   sessions: 2,
   recording: { status: 'READY', playerUrl: 'https://player.vimeo.com/video/1' },
 };
-const person = (name: string, minutes: number, share: number, joins = 1) => ({
+const person = (name: string, minutes: number, share: number, joins = 1, late = 1, early = 0) => ({
   key: name,
   name,
   email: '',
@@ -177,6 +177,8 @@ const person = (name: string, minutes: number, share: number, joins = 1) => ({
   lastLeave: '2026-12-18T16:05:00Z',
   minutes,
   share,
+  lateMinutes: late,
+  earlyMinutes: early,
   spans:
     joins > 1
       ? [
@@ -186,7 +188,20 @@ const person = (name: string, minutes: number, share: number, joins = 1) => ({
       : [['2026-12-18T14:31:00Z', '2026-12-18T16:05:00Z']],
 });
 
-function zoomReplies(classes: unknown[] = [CLASS]) {
+const HOST = {
+  name: 'Fiona Solutions',
+  email: 'host@fiona.example',
+  joins: 1,
+  firstJoin: '2026-12-18T14:45:00Z',
+  lastLeave: '2026-12-18T16:05:00Z',
+  minutes: 80,
+  share: 84,
+  lateMinutes: 15,
+  earlyMinutes: 0,
+  spans: [['2026-12-18T14:45:00Z', '2026-12-18T16:05:00Z']],
+};
+
+function zoomReplies(classes: unknown[] = [CLASS], hostPresence: unknown = HOST) {
   get.mockImplementation((url: string) =>
     url === '/api/zoom-attendance/accounts'
       ? Promise.resolve({ data: ACCOUNTS })
@@ -199,9 +214,14 @@ function zoomReplies(classes: unknown[] = [CLASS]) {
         data: {
           ...CLASS,
           date: '2026-12-18',
-          people: [person('Asha', 93, 98, 2), person("Gayathri's iPhone", 54, 57)],
+          graceMinutes: 10,
+          hostPresence,
+          people: [person('Asha', 93, 98, 2), person("Gayathri's iPhone", 54, 57, 1, 21, 20)],
         },
       });
+    }
+    if (url.startsWith('/api/zoom-attendance/export')) {
+      return Promise.resolve({ data: new Blob(['xlsx']), headers: {} });
     }
     return Promise.reject(new Error(url));
   });
@@ -219,16 +239,20 @@ test('lists the classes held on a date for the chosen Zoom account', async () =>
   expect(body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(screen.getByText('8:00 PM to 9:35 PM')).toBeInTheDocument();
   expect(screen.getByText('Reconnected once')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Watch' })).toHaveAttribute(
-    'href',
-    'https://player.vimeo.com/video/1'
-  );
 
   fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
   await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
   const earlier = new Date(`${body.date}T00:00:00Z`);
   earlier.setUTCDate(earlier.getUTCDate() - 1);
   expect(post.mock.calls[1][1].date).toBe(earlier.toISOString().slice(0, 10));
+
+  // Vimeo copies only play embedded on our site, so Watch opens a player here, not a new tab.
+  expect(screen.queryByRole('link', { name: 'Watch' })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Watch' }));
+  expect(await screen.findByTitle(/^ServiceNow 8pm · /)).toHaveAttribute(
+    'src',
+    'https://player.vimeo.com/video/1'
+  );
 });
 
 test('opens a class to show who joined, for how long, and flags who left early', async () => {
@@ -247,6 +271,52 @@ test('opens a class to show who joined, for how long, and flags who left early',
   expect(screen.getByText('2 times')).toBeInTheDocument();
   expect(screen.getByText('8:01 PM–8:48 PM, 8:49 PM–9:35 PM')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Download Excel' })).toBeEnabled();
+  // Came late and left early are counted apart, past the 10 minute grace time.
+  expect(screen.getByText('Came late')).toBeInTheDocument();
+  expect(screen.getByText('Joined over 10 min after the start')).toBeInTheDocument();
+  expect(screen.getByText('Left early')).toBeInTheDocument();
+  expect(screen.getByText('Left over 10 min before the end')).toBeInTheDocument();
+  expect(screen.getByText('Late by 21 min')).toBeInTheDocument();
+  expect(screen.getByText('Left 20 min early')).toBeInTheDocument();
+  expect(screen.queryByText('Late by 1 min')).not.toBeInTheDocument();
+});
+
+test('downloads one class or every day it ran in a period', async () => {
+  // Mantine menus measure themselves; jsdom has no ResizeObserver.
+  global.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  URL.createObjectURL = jest.fn(() => 'blob:attendance');
+  URL.revokeObjectURL = jest.fn();
+  zoomReplies();
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'View attendance' }));
+  await screen.findByText("Gayathri's iPhone");
+
+  fireEvent.click(screen.getByRole('button', { name: 'Download Excel' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: /Last 7 days/ }));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/zoom-attendance/export-range',
+      expect.objectContaining({ accountId: 'fiona', meetingId: '97697255995' }),
+      { responseType: 'blob' }
+    )
+  );
+  const { start, end } = post.mock.calls[post.mock.calls.length - 1][1];
+  expect((Date.parse(end) - Date.parse(start)) / 86400000).toBe(6);
+
+  // The open menu hides the page from the accessibility tree while it closes.
+  fireEvent.click(screen.getByRole('button', { name: 'Download Excel', hidden: true }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/ }));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/zoom-attendance/export',
+      expect.objectContaining({ accountId: 'fiona', meetingId: '97697255995' }),
+      { responseType: 'blob' }
+    )
+  );
 });
 
 test("shows Zoom's reason when attendance cannot be read", async () => {
@@ -274,4 +344,19 @@ test('points to Zoom Accounts when none is connected', async () => {
     'href',
     '/admin/zoom'
   );
+});
+
+test('shows when the trainer (host) joined and warns when they never did', async () => {
+  zoomReplies();
+  const { unmount } = renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'View attendance' }));
+  expect(await screen.findByText('Trainer (host)')).toBeInTheDocument();
+  expect(screen.getByText('Late by 15 min')).toBeInTheDocument();
+  expect(screen.getByText('1 h 20 min · 84%')).toBeInTheDocument();
+  unmount();
+
+  zoomReplies([CLASS], null);
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'View attendance' }));
+  expect(await screen.findByText('Fiona Solutions did not join this class')).toBeInTheDocument();
 });
