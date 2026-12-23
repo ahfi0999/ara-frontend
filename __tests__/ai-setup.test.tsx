@@ -3,7 +3,13 @@ import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), query: {}, asPath: '/admin/ai' }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    query: {},
+    asPath: '/admin/ai',
+    events: { on: jest.fn(), off: jest.fn(), emit: jest.fn() },
+  }),
 }));
 jest.mock('../lib/page-auth', () => ({ withPageAuthRequired: () => jest.fn() }));
 jest.mock('../lib/auth-utils', () => ({ checkAuthorizationForPage: jest.fn() }));
@@ -23,7 +29,8 @@ jest.mock('../lib/http-client', () => ({
 jest.mock('../lib/notify', () => ({ notify: jest.fn() }));
 /* eslint-disable import/first */
 import AiPage from '../pages/admin/ai';
-import TopicNameSuggestions, { isVimeoLink } from '../components/TopicNameSuggestions';
+import TopicNameSuggestions, { isVimeoLink, needsName } from '../components/TopicNameSuggestions';
+import EditModule from '../components/EditModule';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 /* eslint-enable import/first */
@@ -234,6 +241,92 @@ test('asks again once AI is connected, but keeps names it already has', async ()
   leaveWithNames();
 
   wrap(editor, client); // names are kept: the AI is not asked again
+  expect(await screen.findByRole('button', { name: 'Flow triggers' })).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
+test('knows a topic that still has no real name', () => {
+  expect(needsName('FionaSloutions-005(ServiceNow-8pm) (21 Dec 2026)')).toBe(true);
+  expect(needsName('Batch 7 review (3 May 2027)')).toBe(true);
+  expect(needsName('  ')).toBe(true);
+  expect(needsName(null)).toBe(true);
+  expect(needsName('Introduction to ITSM')).toBe(false);
+  expect(needsName('Flows (part 2)')).toBe(false);
+});
+
+test('in the course editor, a topic still named after its class gets names by itself; a named one asks with the sparkle', async () => {
+  post.mockResolvedValue({ data: { titles: ['Testing Now Assist skills'], source: 'vimeo' } });
+  wrap(
+    <EditModule
+      trainingProgramId={2}
+      moduleId={2}
+      module={{
+        id: 2,
+        title: 'Unit:1',
+        topics: [
+          { id: 2, title: 'Intro to ITSM', videoLink: 'https://player.vimeo.com/video/1257070200', attachments: [] },
+          {
+            id: 4,
+            title: 'FionaSloutions-005(ServiceNow-8pm) (21 Dec 2026)',
+            videoLink: 'https://player.vimeo.com/video/1257102474',
+            attachments: [],
+          },
+          { id: 7, title: 'Reading list', videoLink: null, attachments: [] },
+        ],
+      }}
+    />
+  );
+  const pick = await screen.findByRole('button', { name: 'Testing Now Assist skills' });
+  expect(post).toHaveBeenCalledTimes(1); // only the topic that needs a name
+  expect(post.mock.calls[0][1]).toMatchObject({
+    link: 'https://player.vimeo.com/video/1257102474',
+    module: 'Unit:1',
+    topics: ['Intro to ITSM'],
+  });
+  expect(screen.queryByRole('button', { name: 'Suggest names for topic 3' })).not.toBeInTheDocument();
+
+  fireEvent.click(pick); // the picked name is filled in and the choices stay in view
+  expect(screen.getByRole('textbox', { name: 'Topic 2' })).toHaveValue('Testing Now Assist skills');
+  expect(screen.getByRole('button', { name: 'Testing Now Assist skills' })).toHaveAttribute('aria-pressed', 'true');
+
+  post.mockResolvedValue({ data: { titles: ['Introduction to ITSM'], source: 'vimeo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest names for topic 1' }));
+  expect(await screen.findByRole('button', { name: 'Introduction to ITSM' })).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls[1][1]).toMatchObject({ link: 'https://player.vimeo.com/video/1257070200', topics: [] });
+});
+
+test('the sparkle asks for a saved link, and asks again when there were no captions yet', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = (requested: number) => (
+    <MantineProvider>
+      <QueryClientProvider client={client}>
+        <TopicNameSuggestions
+          trainingProgramId={7}
+          link="https://vimeo.com/1257052440"
+          autoAsk={false}
+          requested={requested}
+          moduleTitle=""
+          earlierTopics={[]}
+          current="Flows"
+          onUse={jest.fn()}
+        />
+      </QueryClientProvider>
+    </MantineProvider>
+  );
+  post.mockResolvedValue({ data: { titles: [], reason: 'no-transcript' } });
+  const { rerender } = render(view(0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 700);
+  });
+  expect(post).not.toHaveBeenCalled(); // a saved, named topic is not asked about by itself
+
+  rerender(view(1));
+  expect(await screen.findByText('No captions for this video yet, so no name suggestion.')).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(1);
+
+  post.mockResolvedValue({ data: { titles: ['Flow triggers'], source: 'vimeo' } });
+  rerender(view(2));
   expect(await screen.findByRole('button', { name: 'Flow triggers' })).toBeInTheDocument();
   expect(post).toHaveBeenCalledTimes(2);
 });

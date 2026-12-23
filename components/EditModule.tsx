@@ -30,7 +30,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import RecordingLinkPicker from './RecordingLinkPicker';
 import AddRecordingLink from './AddRecordingLink';
-import TopicNameSuggestions from './TopicNameSuggestions';
+import TopicNameSuggestions, { SuggestNamesButton, isVimeoLink, needsName } from './TopicNameSuggestions';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
 import { z } from 'zod';
@@ -39,7 +39,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { attachmentSchema, idSchema, updateModuleSchema } from '../lib/schemas/zod-schemas';
 import DownloadFile from './DownloadFile';
 import DownloadFileLink from './DownloadFileLink';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import useUnsavedChangesGuard from '../lib/use-unsaved-changes';
 
 const formInputSchema = updateModuleSchema.pick({
@@ -152,13 +152,18 @@ function EditModule(props: EditTopicsProps) {
     }
   };
 
-  // Suggested names come from a lesson's link only when it was added or changed in this edit.
+  // Suggested names for a lesson's Vimeo video come by themselves when its link was added or changed
+  // in this edit, or when the lesson has no real name yet (see needsName); otherwise the sparkle
+  // button in the name box asks for them.
   const watchedTopics = watch('topics') ?? [];
   const moduleTitle = watch('title') ?? '';
   const savedLink = (id: number | undefined) =>
     id ? props.module.topics.find((t) => t.id === id)?.videoLink ?? null : null;
   const applySuggestion = (index: number, title: string) =>
     setValue(`topics.${index}.title`, title, { shouldDirty: true, shouldValidate: true });
+  const [nameRequests, setNameRequests] = useState<Record<string, number>>({});
+  const requestNames = (key: string) =>
+    setNameRequests((asked) => ({ ...asked, [key]: (asked[key] ?? 0) + 1 }));
 
   const router = useRouter();
   const refreshData = () => {
@@ -249,6 +254,8 @@ function EditModule(props: EditTopicsProps) {
               {fields.map((topic, index) => {
                 const attachments =
                   props.module.topics.find((t) => t.id === topic.id)?.attachments ?? [];
+                const link = watchedTopics[index]?.videoLink ?? null;
+                const name = watchedTopics[index]?.title ?? '';
 
                 return (
                   <tr key={topic.key}>
@@ -258,16 +265,24 @@ function EditModule(props: EditTopicsProps) {
                         aria-label={`Topic ${index + 1}`}
                         {...register(`topics.${index}.title`)}
                         error={formState.errors?.topics?.[index]?.title?.message}
+                        rightSectionWidth={44}
+                        rightSection={
+                          isVimeoLink(link) ? (
+                            <SuggestNamesButton
+                              topic={index + 1}
+                              onClick={() => requestNames(topic.key)}
+                            />
+                          ) : undefined
+                        }
                       />
                       <TopicNameSuggestions
                         trainingProgramId={props.trainingProgramId}
-                        link={(() => {
-                          const link = watchedTopics[index]?.videoLink ?? null;
-                          return link && link !== savedLink(topic.id) ? link : null;
-                        })()}
+                        link={link}
+                        autoAsk={Boolean(link && link !== savedLink(topic.id)) || needsName(name)}
+                        requested={nameRequests[topic.key] ?? 0}
                         moduleTitle={moduleTitle}
                         earlierTopics={watchedTopics.slice(0, index).map((t) => t?.title ?? '')}
-                        current={watchedTopics[index]?.title ?? ''}
+                        current={name}
                         onUse={(title) => applySuggestion(index, title)}
                         showSetupHint={!props.trainerMode}
                       />
