@@ -48,8 +48,10 @@ const PROVIDERS = [
   { id: 'other', label: 'Other (OpenAI-compatible)', keysUrl: '', needsAddress: true },
 ];
 
-function wrap(ui: React.ReactElement) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function wrap(
+  ui: React.ReactElement,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   return render(
     <MantineProvider>
       <QueryClientProvider client={client}>{ui}</QueryClientProvider>
@@ -68,7 +70,11 @@ test('connects a provider: paste the key, check it, pick a small model, test and
   get.mockResolvedValue({ data: { connected: false, editable: true, providers: PROVIDERS } });
   post.mockResolvedValue({ data: { models: ['claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-5-5'] } });
   put.mockResolvedValue({ data: { message: 'AI connected: Claude (Anthropic) · claude-haiku-5-5' } });
-  wrap(<AiPage />);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // A topic opened before AI was connected got "set up AI"; connecting must clear that answer.
+  const earlier = ['topic-suggestions', 7, 'https://vimeo.com/1257052440'];
+  client.setQueryData(earlier, { titles: [], reason: 'not-set-up' });
+  wrap(<AiPage />, client);
 
   expect(await screen.findByText('AI not connected')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Get an API key/ })).toHaveAttribute(
@@ -97,6 +103,7 @@ test('connects a provider: paste the key, check it, pick a small model, test and
       baseUrl: undefined,
     })
   );
+  await waitFor(() => expect(client.getQueryData(earlier)).toBeUndefined());
 });
 
 test('shows the saved provider without its key, and Other asks for its address', async () => {
@@ -200,4 +207,33 @@ test('points admins to Setup -> AI when no provider is connected', async () => {
     />
   );
   expect(await screen.findByRole('link', { name: 'set up AI' })).toHaveAttribute('href', '/admin/ai');
+});
+
+test('asks again once AI is connected, but keeps names it already has', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const editor = (
+    <TopicNameSuggestions
+      trainingProgramId={7}
+      link="https://vimeo.com/1257052440"
+      moduleTitle=""
+      earlierTopics={[]}
+      current=""
+      onUse={jest.fn()}
+      showSetupHint
+    />
+  );
+  post.mockResolvedValue({ data: { titles: [], reason: 'not-set-up' } });
+  const { unmount: leaveBeforeSetup } = wrap(editor, client);
+  expect(await screen.findByRole('link', { name: 'set up AI' })).toBeInTheDocument();
+  leaveBeforeSetup(); // the admin follows "set up AI", connects a provider and comes back
+
+  post.mockResolvedValue({ data: { titles: ['Flow triggers'], source: 'vimeo' } });
+  const { unmount: leaveWithNames } = wrap(editor, client);
+  expect(await screen.findByRole('button', { name: 'Flow triggers' })).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(2);
+  leaveWithNames();
+
+  wrap(editor, client); // names are kept: the AI is not asked again
+  expect(await screen.findByRole('button', { name: 'Flow triggers' })).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(2);
 });

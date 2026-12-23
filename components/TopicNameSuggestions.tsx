@@ -57,7 +57,9 @@ export default function TopicNameSuggestions({
         })
       ).data,
     enabled: asking,
-    staleTime: Infinity,
+    // Names are kept; "set up AI" or "no captions yet" is asked again, e.g. after AI is connected.
+    staleTime: (q) => (q.state.data?.titles?.length ? Infinity : 0),
+    refetchOnWindowFocus: (q) => !q.state.data?.titles?.length,
     gcTime: 30 * 60000,
     retry: false,
   });
