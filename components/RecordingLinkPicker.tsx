@@ -7,6 +7,8 @@ import http from '../lib/http-client';
 type LessonRecording = {
   id: string;
   topic: string;
+  /** What the class was about, suggested by AI from its captions (Setup -> AI). */
+  aiTitle?: string | null;
   recordedAt: string;
   durationMinutes: number | null;
   batchName: string | null;
@@ -52,7 +54,7 @@ export default function RecordingLinkPicker({
       data={items.map((r) => ({
         value: r.id,
         group: r.batchName || 'Batch',
-        label: `${dayjs(r.recordedAt).format('D MMM YYYY')} · ${r.topic}${r.durationMinutes ? ` · ${r.durationMinutes} min` : ''}`,
+        label: `${dayjs(r.recordedAt).format('D MMM YYYY')} · ${r.aiTitle || r.topic}${r.durationMinutes ? ` · ${r.durationMinutes} min` : ''}`,
       }))}
       onChange={(id) => {
         const pick = items.find((r) => r.id === id);

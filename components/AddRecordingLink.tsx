@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, Center, Loader, Modal, Select } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { IconArrowLeft, IconCheck, IconPlayerPlayFilled, IconVideo } from '@tabler/icons-react';
+import { IconArrowLeft, IconCheck, IconPlayerPlayFilled, IconSparkles, IconVideo } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import http from '../lib/http-client';
 import { notify } from '../lib/notify';
@@ -21,6 +21,8 @@ import css from './AddRecordingLink.module.css';
 type Recording = {
   id: string;
   topic: string;
+  /** What the class was about, suggested by AI from its captions (Setup -> AI). */
+  aiTitle?: string | null;
   recordedAt: string;
   durationMinutes: number | null;
   status: RecordingStatus;
@@ -97,7 +99,7 @@ export default function AddRecordingLink({
         size={preview ? 'xl' : DIALOG_WIDTH}
         radius={24}
         classNames={dialogClassNames}
-        title={preview ? `${preview.topic} · ${dayjs(preview.recordedAt).format('D MMM YYYY')}` : 'Add a class recording'}
+        title={preview ? `${preview.aiTitle || preview.topic} · ${dayjs(preview.recordedAt).format('D MMM YYYY')}` : 'Add a class recording'}
       >
         {preview ? (
           <>
@@ -162,8 +164,12 @@ export default function AddRecordingLink({
                     return (
                       <li key={r.id} className={css.row}>
                         <div className={css.info}>
-                          <strong title={r.topic}>{r.topic}</strong>
+                          <strong title={r.aiTitle || r.topic}>
+                            {r.aiTitle && <IconSparkles size={13} className={css.spark} aria-label="Suggested by AI" />}
+                            {r.aiTitle || r.topic}
+                          </strong>
                           <small>
+                            {r.aiTitle ? `${r.topic} · ` : ''}
                             {dayjs(r.recordedAt).format('h:mm A')}
                             {r.durationMinutes ? ` · ${r.durationMinutes} min` : ''}
                             {ready ? '' : ' · can be used once it is ready in Vimeo'}

@@ -86,3 +86,11 @@
     justify-content: flex-end;
   }
 }
+
+/* AI-suggested class name (Setup -> AI) */
+.spark {
+  flex: none;
+  margin-right: 5px;
+  vertical-align: -1px;
+  color: var(--ui-primary);
+}
