@@ -40,6 +40,8 @@ type Status = {
   maxBytes?: number;
   domains: string[];
   error?: string;
+  /** Test sites keep at most this many videos in Vimeo; 0 or missing means no limit. */
+  maxVideos?: number;
 };
 type Meeting = { name: string; videos: number; minutes: number; lastRecorded: string; batches: string[]; internal: boolean };
 type Video = {
@@ -232,7 +234,9 @@ export default function VimeoPage() {
             <span className={css.statLabel}><IconFolders size={16} /> Waiting to copy</span>
             <strong className={css.statValue}>{t.waiting ?? 0}</strong>
             <span className={css.statHint}>
-              {t.waiting ? 'copied at the next check' : 'nothing waiting'}
+              {s.maxVideos
+                ? `test site: keeps at most ${s.maxVideos} videos in Vimeo`
+                : t.waiting ? 'copied at the next check' : 'nothing waiting'}
               {t.failed ? ` · ${t.failed} failed` : ''}
               {t.ignored ? ` · ${t.ignored} not a class` : ''}
             </span>

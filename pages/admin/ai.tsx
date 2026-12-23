@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Anchor, Button, Group, PasswordInput, SegmentedControl, Select, Text, TextInput } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { IconExternalLink, IconKey, IconListDetails, IconMessageChatbot, IconSparkles } from '@tabler/icons-react';
+import { IconExternalLink, IconKey, IconLink, IconListDetails, IconSparkles } from '@tabler/icons-react';
 import AdminLayout from '../../layouts/admin-layout';
 import { withPageAuthRequired } from '../../lib/page-auth';
 import { checkAuthorizationForPage } from '../../lib/auth-utils';
@@ -35,6 +35,8 @@ const reason = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Please try again.';
 
 /** Setup -> AI: which AI provider the LMS uses, with a key that is tested before it is saved. */
+const SUBTITLE = 'The AI that names class topics from what was taught.';
+
 export default function AiPage() {
   const client = useQueryClient();
   const status = useQuery({ queryKey: ['ai-settings'], queryFn: async () => (await http.get<Status>('/api/ai')).data });
@@ -121,7 +123,7 @@ export default function AiPage() {
 
   if (status.isLoading || !s) {
     return (
-      <AdminLayout eyebrow="Setup" title="AI" subtitle="The AI the LMS uses to suggest topic names and answer Fiona AI.">
+      <AdminLayout eyebrow="Setup" title="AI" subtitle={SUBTITLE}>
         <ModuleLoading name="AI" />
       </AdminLayout>
     );
@@ -134,8 +136,7 @@ export default function AiPage() {
       classNames: confirmClassNames,
       children: (
         <Text size="sm" color="dimmed">
-          Topic name suggestions stop, and Fiona AI goes back to the server settings (if it has a
-          key there).
+          Topic name suggestions stop. You can connect again at any time.
         </Text>
       ),
       labels: { confirm: 'Disconnect', cancel: 'Cancel' },
@@ -147,9 +148,9 @@ export default function AiPage() {
   const canFind = (key.trim().length >= 10 || keepsKey) && (!chosen?.needsAddress || address.trim().startsWith('https://'));
 
   return (
-    <AdminLayout eyebrow="Setup" title="AI" subtitle="The AI the LMS uses to suggest topic names and answer Fiona AI.">
+    <AdminLayout eyebrow="Setup" title="AI" subtitle={SUBTITLE}>
       <div className={css.page}>
-        <section className={`${ui.card} ${ui.cardPad}`} aria-labelledby="ai-title">
+        <section className={`${ui.card} ${ui.cardPad} ${css.status}`} aria-labelledby="ai-title">
           <div className={ui.cardHead}>
             <Group spacing={14} noWrap>
               <span className={css.iconCircle} aria-hidden="true">
@@ -260,7 +261,7 @@ export default function AiPage() {
               {models.length > 0 && (
                 <Select
                   label="Model"
-                  description="A small, fast model is enough for naming topics. It also answers Fiona AI."
+                  description="A small, fast model is enough for naming topics."
                   data={models}
                   value={model}
                   onChange={setModel}
@@ -308,17 +309,20 @@ export default function AiPage() {
                 <span>
                   When you add a Vimeo link to a topic, it reads what was said in the class (Vimeo’s
                   captions, or Zoom’s transcript) and suggests three names. Nothing is filled in
-                  until you pick one. The Add link list also shows what each class was about.
+                  until you pick one.
                 </span>
               </div>
             </li>
             <li>
               <span className={css.useIcon} aria-hidden="true">
-                <IconMessageChatbot size={18} />
+                <IconLink size={18} />
               </span>
               <div>
-                <strong>Fiona AI</strong>
-                <span>Answers trainees’ software questions.</span>
+                <strong>Class names in Add link</strong>
+                <span>
+                  Each new class video gets a short name from what was taught, so the Add link list
+                  shows what every class was about, not just the date.
+                </span>
               </div>
             </li>
           </ul>
