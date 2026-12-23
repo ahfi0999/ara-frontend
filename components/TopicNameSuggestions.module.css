@@ -48,7 +48,8 @@
   border-color: var(--ui-primary);
 }
 .chip:focus-visible,
-.dismiss:focus-visible {
+.dismiss:focus-visible,
+.ask:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -72,8 +73,26 @@
 .dismiss:hover {
   background: var(--ui-subtle);
 }
+/* The sparkle button in a topic's name box: ask for name suggestions. */
+.ask {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ui-primary);
+  cursor: pointer;
+  transition: background var(--ui-dur-fast) var(--ui-ease-out);
+}
+.ask:hover {
+  background: var(--ui-primary-soft);
+}
 @media (prefers-reduced-motion: reduce) {
-  .chip {
+  .chip,
+  .ask {
     transition: none;
   }
 }

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Loader } from '@mantine/core';
+import { Loader, Tooltip } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { IconCheck, IconSparkles, IconX } from '@tabler/icons-react';
@@ -13,16 +13,45 @@ type Answer = { titles: string[]; source?: 'vimeo' | 'zoom'; reason?: string };
 export const isVimeoLink = (link: string | null | undefined) =>
   /vimeo\.com\/(?:video\/|(?:[\w-]+\/)*)\d{6,12}(?=[/?#]|$)/i.test(link ?? '');
 
+/**
+ * A topic nobody has named yet: no name, or the class's own name that "Add link" fills in,
+ * like "FionaSolutions-005(ServiceNow-8pm) (21 Dec 2026)".
+ */
+export const needsName = (title: string | null | undefined) =>
+  !title?.trim() || /\(\d{1,2} [A-Z][a-z]{2} \d{4}\)$/.test(title.trim());
+
 const problem = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
 
+/** "Set up AI" and failures are asked again soon; "no captions yet" after a while. */
+const askAgainSoon = (data?: Answer) => !data || data.reason === 'not-set-up';
+
+/** The ✨ in a topic's name box: suggest names for a topic, also one that already has a name. */
+export function SuggestNamesButton({ topic, onClick }: { topic: number; onClick: () => void }) {
+  return (
+    <Tooltip label="Suggest names from the class" withinPortal>
+      <button
+        type="button"
+        className={css.ask}
+        onClick={onClick}
+        aria-label={`Suggest names for topic ${topic}`}
+      >
+        <IconSparkles size={16} aria-hidden="true" />
+      </button>
+    </Tooltip>
+  );
+}
+
 /**
- * Under a topic's name: when a Vimeo link is added, AI (Setup -> AI) reads what was said in that
- * class and suggests names. Nothing is filled in until the editor picks one.
+ * Under a topic's name: AI (Setup -> AI) reads what was said in the class video and suggests names.
+ * It asks by itself when a Vimeo link is added or changed, or when the topic has no real name yet;
+ * for a named topic, the editor asks with ✨. Nothing is filled in until a name is picked.
  */
 export default function TopicNameSuggestions({
   trainingProgramId,
   link,
+  autoAsk = true,
+  requested = 0,
   moduleTitle,
   earlierTopics,
   current,
@@ -30,8 +59,12 @@ export default function TopicNameSuggestions({
   showSetupHint = false,
 }: {
   trainingProgramId: number;
-  /** The lesson's link, only when it was added or changed in this edit (saved links are not re-asked). */
+  /** The lesson's link; names are suggested for Vimeo videos only. */
   link: string | null;
+  /** Ask without being told: the link was added or changed in this edit, or the topic needs a name. */
+  autoAsk?: boolean;
+  /** How many times the editor pressed ✨ (SuggestNamesButton) for this topic. */
+  requested?: number;
   moduleTitle: string;
   /** Names of the topics above this one, so suggestions follow the same style and order. */
   earlierTopics: string[];
@@ -40,9 +73,12 @@ export default function TopicNameSuggestions({
   showSetupHint?: boolean;
 }) {
   const [debounced] = useDebouncedValue(link?.trim() ?? '', 600);
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => setHidden(false), [debounced]);
-  const asking = isVimeoLink(debounced);
+  const [open, setOpen] = useState(autoAsk);
+  // Stays open once asked, also after a name is picked (the topic then no longer needs one).
+  useEffect(() => {
+    if (autoAsk) setOpen(true);
+  }, [autoAsk, debounced]);
+  const asking = open && isVimeoLink(debounced);
 
   const query = useQuery({
     // Keyed on the link only: typing other topic names must not ask the AI again.
@@ -57,14 +93,30 @@ export default function TopicNameSuggestions({
         })
       ).data,
     enabled: asking,
-    // Names are kept; "set up AI" or "no captions yet" is asked again, e.g. after AI is connected.
-    staleTime: (q) => (q.state.data?.titles?.length ? Infinity : 0),
-    refetchOnWindowFocus: (q) => !q.state.data?.titles?.length,
+    // Names are kept; "set up AI" is asked again at once (e.g. after AI is connected).
+    staleTime: (q) =>
+      q.state.data?.titles?.length ? Infinity : askAgainSoon(q.state.data) ? 0 : 5 * 60000,
+    refetchOnWindowFocus: (q) => askAgainSoon(q.state.data),
     gcTime: 30 * 60000,
     retry: false,
   });
 
-  if (!asking || hidden) return null;
+  // ✨ opens the suggestions, and asks again when the last answer had no names.
+  const latest = useRef(query);
+  latest.current = query;
+  useEffect(() => {
+    if (!requested) return;
+    setOpen(true);
+    const { isError, data, refetch } = latest.current;
+    if (isError || (data && !data.titles.length)) refetch();
+  }, [requested]);
+
+  if (!asking) return null;
+  const note = (text: string) => (
+    <div className={css.row}>
+      <span className={css.muted}>{text}</span>
+    </div>
+  );
   if (query.isLoading) {
     return (
       <div className={css.row} role="status">
@@ -75,32 +127,28 @@ export default function TopicNameSuggestions({
   }
   if (query.isError) {
     const message = problem(query.error);
-    return message ? (
-      <div className={css.row}>
-        <span className={css.muted}>No name suggestion: {message}</span>
-      </div>
-    ) : null;
+    if (message) return note(`No name suggestion: ${message}`);
+    return requested ? note('No name suggestion right now. Try again in a moment.') : null;
   }
   const answer = query.data;
   if (!answer) return null;
   if (answer.reason === 'not-set-up') {
-    return showSetupHint ? (
-      <div className={css.row}>
-        <IconSparkles size={15} className={css.spark} aria-hidden="true" />
-        <span className={css.muted}>
-          Get topic name suggestions from the class: <Link href="/admin/ai">set up AI</Link>
-        </span>
-      </div>
-    ) : null;
+    if (showSetupHint) {
+      return (
+        <div className={css.row}>
+          <IconSparkles size={15} className={css.spark} aria-hidden="true" />
+          <span className={css.muted}>
+            Get topic name suggestions from the class: <Link href="/admin/ai">set up AI</Link>
+          </span>
+        </div>
+      );
+    }
+    return requested ? note('Name suggestions are off until an admin sets up AI.') : null;
   }
   if (answer.reason === 'no-transcript') {
-    return (
-      <div className={css.row}>
-        <span className={css.muted}>No captions for this video yet, so no name suggestion.</span>
-      </div>
-    );
+    return note('No captions for this video yet, so no name suggestion.');
   }
-  if (!answer.titles.length) return null;
+  if (!answer.titles.length) return note('No name suggestion this time.');
 
   return (
     <div className={css.row} aria-label="Suggested topic names">
@@ -125,7 +173,7 @@ export default function TopicNameSuggestions({
           </button>
         );
       })}
-      <button type="button" className={css.dismiss} onClick={() => setHidden(true)} aria-label="Hide suggestions">
+      <button type="button" className={css.dismiss} onClick={() => setOpen(false)} aria-label="Hide suggestions">
         <IconX size={13} />
       </button>
     </div>
