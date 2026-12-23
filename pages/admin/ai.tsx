@@ -97,6 +97,7 @@ export default function AiPage() {
       setEditing(false);
       notify({ title: 'AI connected', message: data.message, type: 'success' });
       client.invalidateQueries({ queryKey: ['ai-settings'] });
+      client.removeQueries({ queryKey: ['topic-suggestions'] }); // topics opened earlier ask again
     },
     onError: (error) => notify({ title: 'Not saved', message: reason(error), type: 'error' }),
   });
@@ -112,6 +113,7 @@ export default function AiPage() {
     onSuccess: () => {
       notify({ message: 'AI disconnected', type: 'success' });
       client.invalidateQueries({ queryKey: ['ai-settings'] });
+      client.removeQueries({ queryKey: ['topic-suggestions'] });
     },
     onError: (error) => notify({ title: 'Could not disconnect', message: reason(error), type: 'error' }),
   });
