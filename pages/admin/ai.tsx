@@ -20,7 +20,7 @@ type Status = {
   connected: boolean;
   editable: boolean;
   providers: Provider[];
-  source?: 'admin' | 'settings file';
+  source?: 'admin';
   provider?: ProviderId;
   providerLabel?: string;
   model?: string;
@@ -163,9 +163,7 @@ export default function AiPage() {
                 <p className={ui.cardSub}>
                   {!s.connected
                     ? 'Pick a provider and paste its API key to turn on topic name suggestions.'
-                    : s.source === 'settings file'
-                      ? 'Using the OpenAI key from the server settings. Connect a provider here to choose your own.'
-                      : `Key ending …${s.keyEnding || '••••'} · saved encrypted, never shown again`}
+                    : `Key ending …${s.keyEnding || '••••'} · saved encrypted, never shown again`}
                 </p>
               </div>
             </Group>
@@ -284,8 +282,8 @@ export default function AiPage() {
           )}
           {!s.editable && (
             <Alert color="yellow" radius="md" mt="md">
-              Saving an AI key here needs the settings table in the database. Until then the server
-              settings are used.
+              Saving an AI key here needs the settings table in the database. Until then the AI
+              stays off.
             </Alert>
           )}
         </section>
